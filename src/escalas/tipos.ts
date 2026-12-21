@@ -123,6 +123,11 @@ export interface DefinicaoEscala {
   unidade?: string;
   /** Avisos gerais exibidos no topo da escala (ex.: pendências de conferência). */
   avisos?: string[];
+  /**
+   * Como o resultado aparece na lista de escalas, quando a faixa numérica não diz nada
+   * (ex.: "código W-I-fI"). Sem este campo, a lista mostra o intervalo do escore.
+   */
+  descricaoResultado?: string;
 }
 
 /** Respostas de uma avaliação: id do item -> pontos escolhidos ou valor medido. */

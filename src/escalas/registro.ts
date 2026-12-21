@@ -1,4 +1,10 @@
+import { apache2 } from './apache2';
+import { bps } from './bps';
+import { braden } from './braden';
 import { camicu } from './camicu';
+import { curb65 } from './curb65';
+import { glasgow } from './glasgow';
+import { nihss } from './nihss';
 import { cpax } from './cpax';
 import { fssicu } from './fssicu';
 import { ims } from './ims';
@@ -9,7 +15,23 @@ import { rass } from './rass';
 import type { DefinicaoEscala } from './tipos';
 
 /** Todas as escalas disponíveis no app. Para adicionar uma, crie o arquivo de definição e inclua aqui. */
-export const escalas: DefinicaoEscala[] = [perme, ims, fssicu, cpax, mrc, preensao, rass, camicu];
+export const escalas: DefinicaoEscala[] = [
+  perme,
+  ims,
+  fssicu,
+  cpax,
+  mrc,
+  preensao,
+  rass,
+  camicu,
+  // Escalas das fichas do site Calculadoras de Enfermagem, implementadas a partir das fontes originais.
+  glasgow,
+  bps,
+  braden,
+  curb65,
+  nihss,
+  apache2,
+];
 
 export function buscarEscala(id: string): DefinicaoEscala | undefined {
   return escalas.find((e) => e.id === id);

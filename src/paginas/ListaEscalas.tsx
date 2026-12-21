@@ -14,7 +14,10 @@ export function ListaEscalas() {
               {e.nomeOriginal}
               {(() => {
                 const max = pontuacaoMaxima(e);
-                if (e.pontuacao?.modo === 'regra') return ' · resultado positivo ou negativo';
+                if (e.descricaoResultado) return ` · ${e.descricaoResultado}`;
+                if (e.pontuacao?.modo === 'regra' && pontuacaoMinima(e) === 0 && max === 1) {
+                  return ' · resultado positivo ou negativo';
+                }
                 return max !== null ? ` · ${pontuacaoMinima(e)} a ${max} pontos` : ` · medida em ${e.unidade ?? ''}`;
               })()}
             </span>

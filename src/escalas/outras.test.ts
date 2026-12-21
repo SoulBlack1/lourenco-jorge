@@ -20,12 +20,14 @@ import { rass } from './rass';
 import type { ItemOpcoes, Respostas } from './tipos';
 
 describe('todas as escalas registradas', () => {
-  it.each(escalas.map((e) => [e.id, e] as const))('%s tem definição coerente e citação com PMID e DOI', (_, escala) => {
+  it.each(escalas.map((e) => [e.id, e] as const))('%s tem definição coerente e citação com PMID ou DOI', (_, escala) => {
     expect(verificarDefinicao(escala)).toEqual([]);
     expect(escala.referencias.length).toBeGreaterThan(0);
+    // Ao menos uma referência com PMID ou DOI; fontes antigas ou brasileiras podem não ter nenhum dos dois.
+    expect(escala.referencias.some((r) => r.pmid || r.doi)).toBe(true);
     for (const r of escala.referencias) {
-      expect(r.pmid).toMatch(/^\d+$/);
-      expect(r.doi).toMatch(/^10\./);
+      if (r.pmid) expect(r.pmid).toMatch(/^\d+$/);
+      if (r.doi) expect(r.doi).toMatch(/^10\./);
     }
     expect(escala.direitos.length).toBeGreaterThan(0);
   });
