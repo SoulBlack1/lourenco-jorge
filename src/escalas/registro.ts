@@ -12,6 +12,18 @@ import { mrc } from './mrc';
 import { perme } from './perme';
 import { preensao } from './preensao';
 import { rass } from './rass';
+import { barthel } from './barthel';
+import { berg } from './berg';
+import { cornell } from './cornell';
+import { dorNumerica } from './dor-numerica';
+import { fugulin } from './fugulin';
+import { katz } from './katz';
+import { meem } from './meem';
+import { moca } from './moca';
+import { perroca } from './perroca';
+import { ramsay } from './ramsay';
+import { tinetti } from './tinetti';
+import { wifi } from './wifi';
 import type { DefinicaoEscala } from './tipos';
 
 /** Todas as escalas disponíveis no app. Para adicionar uma, crie o arquivo de definição e inclua aqui. */
@@ -31,6 +43,18 @@ export const escalas: DefinicaoEscala[] = [
   curb65,
   nihss,
   apache2,
+  dorNumerica,
+  ramsay,
+  fugulin,
+  perroca,
+  barthel,
+  katz,
+  berg,
+  tinetti,
+  meem,
+  moca,
+  cornell,
+  wifi,
 ];
 
 export function buscarEscala(id: string): DefinicaoEscala | undefined {

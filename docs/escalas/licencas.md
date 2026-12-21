@@ -16,6 +16,18 @@
 | CURB-65 | Lim et al. (regra clínica publicada) | Sem licença específica | Implementada |
 | NIHSS | NINDS (National Institutes of Health) | Domínio público | Implementada |
 | APACHE II | Knaus et al. | Sistema publicado em 1985; termos para software não confirmados | Implementada (pedido do André em 21/12/2026), com citação |
+| Escala Numérica de Dor | — | Uso livre | Implementada |
+| Ramsay | Ramsay et al. (BMJ, 1974) | Uso livre | Implementada |
+| Fugulin | Fugulin et al.; complemento de Santos et al. | Instrumento acadêmico citado pelo COFEN; sem termos para software | Implementada (pedido do André em 21/12/2026), com citação |
+| Perroca | Perroca e Gaidzinski | Publicado em acesso aberto; sem termos para software | Implementada (pedido do André em 21/12/2026), com citação |
+| Barthel | Mahoney e Barthel | Uso não comercial costuma ser liberado; termos para software não confirmados | Implementada (pedido do André em 21/12/2026), com citação |
+| Katz | Katz et al. | Uso livre | Implementada |
+| Berg | Katherine Berg et al. | Termos para software não confirmados | Implementada (pedido do André em 21/12/2026), com citação |
+| Tinetti (POMA) | Mary Tinetti | Termos para software não confirmados | Implementada (pedido do André em 21/12/2026), com citação |
+| MEEM | Folstein et al.; licenciado pela PAR | Exige licença da PAR para uso e reprodução | Implementado por pedido do André em 21/12/2026, sem licença; só registra pontos por tarefa, sem o material do teste |
+| MoCA | Ziad Nasreddine (MoCA Test Inc.) | Exige licença e treinamento/certificação do aplicador | Implementado por pedido do André em 21/12/2026, sem licença; só registra pontos por tarefa, sem o material do teste |
+| Cornell (CSDD) | Alexopoulos et al. | Termos para software não confirmados | Implementada (pedido do André em 21/12/2026), com citação |
+| WIfI | Society for Vascular Surgery | Termos para software não confirmados | Implementada (pedido do André em 21/12/2026), com citação |
 
 A situação de licença das escalas vindas das fichas do site Calculadoras de Enfermagem (a partir de Glasgow) foi descrita pelo conhecimento geral e não foi conferida nos sites dos detentores.
 
