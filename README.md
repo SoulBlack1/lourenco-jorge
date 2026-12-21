@@ -119,5 +119,9 @@ Para mudanças futuras no banco, crie uma migration nova em `supabase/migrations
    -- O papel 'coordenador' fica registrado, mas ainda não muda nada no app.
    update public.profissionais set papel = 'coordenador' where email = 'coordenacao@hospital.org';
    ```
-7. Na hospedagem do app, redirecionar qualquer caminho para `index.html` (o app usa rotas no navegador, como `/pacientes/...` e `/redefinir-senha`).
-8. Copiar `.env.example` para `.env.local` (ou colocar as duas variáveis no serviço que hospedar o app). Nunca use a chave secreta ou `service_role` no front.
+7. ~~Redirecionar qualquer caminho para `index.html`~~ (feito em `vercel.json`).
+8. ~~Configurar as variáveis na hospedagem~~ (`.env.production` já traz a URL e a chave publicável). Nunca use a chave secreta ou `service_role` no front.
+
+## Publicação (Vercel)
+
+`vercel.json` define o build (roda os testes antes), as rotas e os cabeçalhos de segurança, e pede aos buscadores que não indexem o app. Para publicar: na Vercel, **Add New → Project**, importar `SoulBlack1/lourenco-jorge` e clicar em **Deploy**. O domínio próprio entra em **Settings → Domains**; os registros de DNS que a Vercel mostrar vão para o registrador. Depois, atualize o item 4 acima com o endereço final.
