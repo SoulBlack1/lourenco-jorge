@@ -17,8 +17,7 @@ export interface OpcaoResposta {
   descricao?: string;
 }
 
-/** Um item pontuável da escala. */
-export interface ItemEscala {
+interface ItemBase {
   /** Identificador estável, usado como chave nas respostas salvas. Nunca renomeie depois de publicado. */
   id: string;
   /** Número do item na ficha original (ex.: "7", "7D"). */
@@ -27,14 +26,41 @@ export interface ItemEscala {
   enunciado: string;
   /** Instrução curta de aplicação, quando houver. */
   instrucao?: string;
-  /** Opções de resposta. A pontuação máxima do item é a maior `pontos` entre elas. */
-  opcoes: OpcaoResposta[];
   /**
-   * Se o texto das opções foi conferido contra a fonte publicada.
+   * Se o texto foi conferido contra a fonte publicada.
    * `false` faz a tela mostrar um aviso no item.
    */
   textoConferido: boolean;
+  /** Item que pode ficar em branco sem deixar a avaliação incompleta. */
+  opcional?: boolean;
 }
+
+/** Item respondido escolhendo uma opção com pontos. */
+export interface ItemOpcoes extends ItemBase {
+  tipo?: 'opcoes';
+  /** Opções de resposta. A pontuação máxima do item é a maior `pontos` entre elas. */
+  opcoes: OpcaoResposta[];
+}
+
+/** Item respondido com um valor medido (ex.: força em kg). */
+export interface ItemNumerico extends ItemBase {
+  tipo: 'numero';
+  unidade: string;
+  minimo: number;
+  maximo: number;
+  /** Incremento aceito no campo (ex.: 0.1). */
+  passo: number;
+}
+
+/** Um item da escala. */
+export type ItemEscala = ItemOpcoes | ItemNumerico;
+
+/**
+ * Como o escore da escala é obtido.
+ * - `soma` (padrão): soma dos itens.
+ * - `item`: o escore é o valor de um item (ex.: preensão da mão dominante).
+ */
+export type ModoPontuacao = { modo: 'soma' } | { modo: 'item'; itemId: string };
 
 /** Agrupamento de itens (domínio/categoria da escala). */
 export interface DominioEscala {
@@ -61,7 +87,7 @@ export interface Interpretacao {
 
 export interface Referencia {
   /** Para que serve a referência: escala original, validação brasileira, propriedade clínica... */
-  papel: 'original' | 'validacao-brasileira' | 'propriedades' | 'outra';
+  papel: 'original' | 'validacao-brasileira' | 'propriedades' | 'ponto-de-corte' | 'outra';
   autores: string;
   ano: number;
   titulo: string;
@@ -86,9 +112,13 @@ export interface DefinicaoEscala {
   dominios: DominioEscala[];
   interpretacao: Interpretacao;
   referencias: Referencia[];
+  /** Como calcular o escore. Padrão: soma dos itens. */
+  pontuacao?: ModoPontuacao;
+  /** Unidade do escore, quando não é "pontos" (ex.: "kg"). */
+  unidade?: string;
   /** Avisos gerais exibidos no topo da escala (ex.: pendências de conferência). */
   avisos?: string[];
 }
 
-/** Respostas de uma avaliação: id do item -> pontos escolhidos. */
+/** Respostas de uma avaliação: id do item -> pontos escolhidos ou valor medido. */
 export type Respostas = Record<string, number>;

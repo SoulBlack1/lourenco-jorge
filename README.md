@@ -1,6 +1,8 @@
 # Lourenço Jorge · Escalas de fisioterapia
 
-App para aplicar e registrar escalas fisioterapêuticas na UTI. Primeira escala: **Perme Escore** (Perme ICU Mobility Score).
+App para aplicar e registrar escalas fisioterapêuticas na UTI.
+
+Escalas disponíveis: **Perme Escore**, **Escala de Mobilidade em UTI (IMS)**, **MRC sum score** e **dinamometria de preensão palmar**. As que dependem de autorização para uso em software estão listadas em `docs/escalas/pendentes-licenca.md`.
 
 ## Stack
 
@@ -28,7 +30,10 @@ npm run build     # checagem de tipos + build
 ```
 src/escalas/tipos.ts        formato único de definição de escala
 src/escalas/pontuacao.ts    cálculo, validação de respostas e checagem da definição
-src/escalas/perme.ts        definição do Perme Escore
+src/escalas/perme.ts        Perme Escore
+src/escalas/ims.ts          Escala de Mobilidade em UTI
+src/escalas/mrc.ts          MRC sum score
+src/escalas/preensao.ts     preensão palmar (item numérico, em kg)
 src/escalas/registro.ts     lista de escalas do app
 src/lib/supabase.ts         cliente Supabase (só com variáveis de ambiente)
 src/lib/avaliacoes.ts       montagem e envio da avaliação para o banco
@@ -38,7 +43,7 @@ docs/escalas/               fontes e conferência de cada escala
 
 ## Como adicionar uma escala
 
-1. Crie `src/escalas/<id>.ts` exportando um `DefinicaoEscala` (domínios, itens, opções com pontos, interpretação, referências com PMID/DOI, direitos).
+1. Crie `src/escalas/<id>.ts` exportando um `DefinicaoEscala` (domínios, itens de opções ou numéricos, interpretação, referências com PMID/DOI, direitos). Use `pontuacao: { modo: 'item', itemId }` quando o resultado é um único item medido.
 2. Registre em `src/escalas/registro.ts`.
 3. Escreva `src/escalas/<id>.test.ts` conferindo mínimo, máximo e faixas por item contra a publicação.
 4. Documente fontes e o que foi conferido em `docs/escalas/<id>.md`.

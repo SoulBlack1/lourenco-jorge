@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { escalas } from '../escalas/registro';
-import { pontuacaoMaxima } from '../escalas/pontuacao';
+import { pontuacaoMaxima, pontuacaoMinima } from '../escalas/pontuacao';
 
 export function ListaEscalas() {
   return (
@@ -11,7 +11,11 @@ export function ListaEscalas() {
           <li key={e.id}>
             <Link to={`/escalas/${e.id}`}>{e.nome}</Link>
             <span className="meta">
-              {e.nomeOriginal} · 0 a {pontuacaoMaxima(e)} pontos
+              {e.nomeOriginal}
+              {(() => {
+                const max = pontuacaoMaxima(e);
+                return max !== null ? ` · ${pontuacaoMinima(e)} a ${max} pontos` : ` · medida em ${e.unidade ?? ''}`;
+              })()}
             </span>
           </li>
         ))}

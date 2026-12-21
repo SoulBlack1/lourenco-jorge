@@ -43,3 +43,6 @@ a { color: #0f4c81; }
 .salvar button:disabled { background: #9aaabb; cursor: not-allowed; }
 .sucesso { color: #1b7a3a; }
 .erro { color: #b3261e; }
+.campo-numero { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.campo-numero input { font: inherit; width: 120px; padding: 6px 8px; border: 1px solid #cfd8e3; border-radius: 6px; }
+.opcional { font-size: 0.8em; color: #5b6773; }

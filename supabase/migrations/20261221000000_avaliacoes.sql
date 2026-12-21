@@ -1,4 +1,4 @@
--- Avaliações de escalas fisioterapêuticas (Perme e as próximas).
+-- Avaliações de escalas fisioterapêuticas (Perme, IMS, MRC-SS, preensão palmar e as próximas).
 -- Ainda não aplicada em nenhum banco: o projeto Supabase do app não foi criado.
 
 create table if not exists public.avaliacoes (
@@ -6,9 +6,9 @@ create table if not exists public.avaliacoes (
   escala_id        text        not null,              -- ex.: 'perme' (id da definição no app)
   escala_versao    text        not null,              -- versão da definição usada no cálculo
   paciente_ref     text        not null,              -- identificador hospitalar (prontuário), sem nome
-  respostas        jsonb       not null,              -- { "<id do item>": pontos }
-  pontuacao_total  integer     not null,
-  pontuacao_maxima integer     not null,
+  respostas        jsonb       not null,              -- { "<id do item>": pontos ou valor medido }
+  pontuacao_total  numeric(7,1) not null,             -- escore, ou medida (ex.: kg) quando a escala é uma medida
+  pontuacao_maxima integer,                           -- nulo quando a escala não tem teto (ex.: preensão em kg)
   observacoes      text,
   avaliador_id     uuid        not null default auth.uid() references auth.users (id),
   avaliado_em      timestamptz not null default now(),
@@ -16,7 +16,8 @@ create table if not exists public.avaliacoes (
 
   constraint avaliacoes_respostas_objeto check (jsonb_typeof(respostas) = 'object'),
   constraint avaliacoes_pontuacao_valida check (
-    pontuacao_maxima > 0 and pontuacao_total between 0 and pontuacao_maxima
+    pontuacao_total >= 0
+    and (pontuacao_maxima is null or (pontuacao_maxima > 0 and pontuacao_total <= pontuacao_maxima))
   ),
   constraint avaliacoes_paciente_ref_preenchido check (length(btrim(paciente_ref)) > 0)
 );

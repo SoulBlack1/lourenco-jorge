@@ -1,11 +1,17 @@
 import { useMemo, useState } from 'react';
-import { calcularPontuacao } from '../escalas/pontuacao';
+import { calcularPontuacao, ehNumerico, todosOsItens } from '../escalas/pontuacao';
 import type { DefinicaoEscala, Respostas } from '../escalas/tipos';
 import { salvarAvaliacao } from '../lib/avaliacoes';
 import { supabaseConfigurado } from '../lib/supabase';
 
+function formatarNumero(n: number): string {
+  return Number.isInteger(n) ? String(n) : n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+}
+
 export function FormularioEscala({ escala }: { escala: DefinicaoEscala }) {
   const [respostas, setRespostas] = useState<Respostas>({});
+  /** Texto digitado nos campos numéricos, para aceitar valores parciais como "12,". */
+  const [rascunhos, setRascunhos] = useState<Record<string, string>>({});
   const [pacienteRef, setPacienteRef] = useState('');
   const [observacoes, setObservacoes] = useState('');
   const [status, setStatus] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
@@ -18,6 +24,40 @@ export function FormularioEscala({ escala }: { escala: DefinicaoEscala }) {
     setStatus(null);
   }
 
+  const itensNumericos = useMemo(
+    () => new Map(todosOsItens(escala).filter(ehNumerico).map((i) => [i.id, i])),
+    [escala],
+  );
+
+  const erroCampo = useMemo(() => {
+    const erros: Record<string, string> = {};
+    for (const [id, texto] of Object.entries(rascunhos)) {
+      const item = itensNumericos.get(id);
+      if (!item || texto.trim() === '') continue;
+      const valor = Number(texto.replace(',', '.'));
+      if (!Number.isFinite(valor) || valor < item.minimo || valor > item.maximo) {
+        erros[id] = `Use um valor entre ${item.minimo} e ${item.maximo}.`;
+      }
+    }
+    return erros;
+  }, [rascunhos, itensNumericos]);
+
+  function digitar(itemId: string, texto: string) {
+    setRascunhos((atual) => ({ ...atual, [itemId]: texto }));
+    setStatus(null);
+    const item = itensNumericos.get(itemId);
+    const valor = Number(texto.replace(',', '.'));
+    setRespostas((atual) => {
+      const proximo = { ...atual };
+      if (item && texto.trim() !== '' && Number.isFinite(valor) && valor >= item.minimo && valor <= item.maximo) {
+        proximo[itemId] = valor;
+      } else {
+        delete proximo[itemId];
+      }
+      return proximo;
+    });
+  }
+
   async function salvar() {
     setSalvando(true);
     setStatus(null);
@@ -25,6 +65,7 @@ export function FormularioEscala({ escala }: { escala: DefinicaoEscala }) {
       await salvarAvaliacao({ escala, respostas, pacienteRef, observacoes });
       setStatus({ tipo: 'ok', texto: 'Avaliação salva.' });
       setRespostas({});
+      setRascunhos({});
       setObservacoes('');
     } catch (e) {
       setStatus({ tipo: 'erro', texto: e instanceof Error ? e.message : 'Não foi possível salvar.' });
@@ -49,23 +90,41 @@ export function FormularioEscala({ escala }: { escala: DefinicaoEscala }) {
                 )}
               </p>
               {item.instrucao && <p className="instrucao">{item.instrucao}</p>}
-              <div className="opcoes">
-                {item.opcoes.map((opcao) => (
-                  <label key={opcao.pontos} className={respostas[item.id] === opcao.pontos ? 'opcao marcada' : 'opcao'}>
-                    <input
-                      type="radio"
-                      name={item.id}
-                      value={opcao.pontos}
-                      checked={respostas[item.id] === opcao.pontos}
-                      onChange={() => responder(item.id, opcao.pontos)}
-                    />
-                    <span className="rotulo">
-                      {opcao.rotulo} <span className="pontos">({opcao.pontos})</span>
-                    </span>
-                    {opcao.descricao && <span className="descricao">{opcao.descricao}</span>}
-                  </label>
-                ))}
-              </div>
+              {ehNumerico(item) ? (
+                <label className="campo-numero">
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={item.minimo}
+                    max={item.maximo}
+                    step={item.passo}
+                    value={rascunhos[item.id] ?? ''}
+                    onChange={(e) => digitar(item.id, e.target.value)}
+                    aria-invalid={erroCampo[item.id] ? true : undefined}
+                  />
+                  <span>{item.unidade}</span>
+                  {item.opcional && <span className="opcional">opcional</span>}
+                  {erroCampo[item.id] && <span className="erro">{erroCampo[item.id]}</span>}
+                </label>
+              ) : (
+                <div className="opcoes">
+                  {item.opcoes.map((opcao) => (
+                    <label key={opcao.pontos} className={respostas[item.id] === opcao.pontos ? 'opcao marcada' : 'opcao'}>
+                      <input
+                        type="radio"
+                        name={item.id}
+                        value={opcao.pontos}
+                        checked={respostas[item.id] === opcao.pontos}
+                        onChange={() => responder(item.id, opcao.pontos)}
+                      />
+                      <span className="rotulo">
+                        {opcao.rotulo} <span className="pontos">({opcao.pontos})</span>
+                      </span>
+                      {opcao.descricao && <span className="descricao">{opcao.descricao}</span>}
+                    </label>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
         </fieldset>
@@ -73,7 +132,8 @@ export function FormularioEscala({ escala }: { escala: DefinicaoEscala }) {
 
       <div className="resultado" aria-live="polite">
         <p className="total">
-          Escore: <strong>{resultado.total}</strong> de {resultado.maximo}
+          {escala.pontuacao?.modo === 'item' ? 'Resultado' : 'Escore'}: <strong>{formatarNumero(resultado.total)}</strong>
+          {resultado.maximo !== null ? ` de ${resultado.maximo}` : ` ${escala.unidade ?? ''}`}
         </p>
         {!resultado.completa && <p className="pendentes">Faltam {resultado.itensPendentes.length} itens.</p>}
         {resultado.faixa && <p>{resultado.faixa.texto}</p>}

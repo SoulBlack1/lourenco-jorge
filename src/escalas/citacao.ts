@@ -4,6 +4,7 @@ export const ROTULO_PAPEL: Record<Referencia['papel'], string> = {
   original: 'Escala original',
   'validacao-brasileira': 'Tradução, adaptação e validação brasileira',
   propriedades: 'Propriedades clínicas',
+  'ponto-de-corte': 'Ponto de corte',
   outra: 'Outra referência',
 };
 

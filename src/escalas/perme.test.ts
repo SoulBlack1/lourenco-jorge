@@ -9,7 +9,7 @@ import {
   todosOsItens,
   verificarDefinicao,
 } from './pontuacao';
-import type { Respostas } from './tipos';
+import type { ItemOpcoes, Respostas } from './tipos';
 
 function respostasCom(fn: (pontosMax: number) => number): Respostas {
   return Object.fromEntries(todosOsItens(perme).map((i) => [i.id, fn(pontuacaoMaximaItem(i))]));
@@ -94,7 +94,7 @@ describe('Perme Escore', () => {
   });
 
   it('pontua o item 15 pelas faixas de distância da ficha', () => {
-    const item15 = todosOsItens(perme).find((i) => i.id === 'item15_distancia_2min')!;
+    const item15 = todosOsItens(perme).find((i) => i.id === 'item15_distancia_2min') as ItemOpcoes;
     expect(item15.opcoes.map((o) => [o.pontos, o.rotulo])).toEqual([
       [0, 'Incapaz de deambular ou não avaliado'],
       [1, 'Entre 1 e 15 metros'],
