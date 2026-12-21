@@ -24,6 +24,13 @@ export function ListaEscalas() {
           </li>
         ))}
       </ul>
+      <h2>Formulários</h2>
+      <ul className="lista-escalas">
+        <li>
+          <Link to="/formularios/sbar">SBAR: passagem de plantão</Link>
+          <span className="meta">Situação, breve histórico, avaliação e recomendação</span>
+        </li>
+      </ul>
     </main>
   );
 }

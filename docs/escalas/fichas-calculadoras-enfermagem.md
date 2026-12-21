@@ -7,7 +7,7 @@ Onde o texto em português não foi lido na fonte, o item fica com `textoConferi
 | Ficha | No app | Situação |
 |---|---|---|
 | CAM-ICU | `cam-icu` (já existia no PR #1) | Pulada. A ficha do site não foi usada como ficha oficial |
-| SBAR | Formulário de passagem de plantão, fora das escalas | Ver lote 3 |
+| SBAR | Formulário de passagem de plantão em `/formularios/sbar`, fora das escalas | Ver lote 3 |
 
 ## Lote 1
 
@@ -99,3 +99,10 @@ Onde o texto em português não foi lido na fonte, o item fica com `textoConferi
 - Fonte: Mills et al. 2014 (PMID 24126108, resumo lido; texto pago).
 - O app mostra o código W-I-fI. O estágio clínico de 1 a 4 depende de uma tabela de 64 combinações que não foi lida; o app não calcula.
 - Diferença da ficha: infecção grau 1 descrita como "celulite < 2 cm" (critério publicado: eritema de mais de 0,5 a 2 cm). Só a página 1 da ficha foi enviada.
+
+## Lote 3
+
+### SBAR (`/formularios/sbar`)
+- Fonte: Haig, Sutton e Whittington 2006 (PMID 16617948).
+- Formulário de passagem de plantão separado das escalas: campos de texto em quatro seções (S, B, A, R) e um texto pronto para copiar. Não salva no banco e não gera pontuação.
+- Diferença da ficha: a ficha do site traz listas fixas de antibióticos, dispositivos e checklist pré-operatório próprias do site; o app usa campos livres por seção.

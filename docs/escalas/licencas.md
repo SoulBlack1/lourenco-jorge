@@ -28,6 +28,7 @@
 | MoCA | Ziad Nasreddine (MoCA Test Inc.) | Exige licença e treinamento/certificação do aplicador | Implementado por pedido do André em 21/12/2026, sem licença; só registra pontos por tarefa, sem o material do teste |
 | Cornell (CSDD) | Alexopoulos et al. | Termos para software não confirmados | Implementada (pedido do André em 21/12/2026), com citação |
 | WIfI | Society for Vascular Surgery | Termos para software não confirmados | Implementada (pedido do André em 21/12/2026), com citação |
+| SBAR (formulário) | Haig et al.; ferramenta do IHI | Uso livre | Implementado como formulário, sem pontuação |
 
 A situação de licença das escalas vindas das fichas do site Calculadoras de Enfermagem (a partir de Glasgow) foi descrita pelo conhecimento geral e não foi conferida nos sites dos detentores.
 
