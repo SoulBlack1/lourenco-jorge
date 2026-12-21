@@ -134,7 +134,12 @@ export function FormularioEscala({ escala }: { escala: DefinicaoEscala }) {
       <div className="resultado" aria-live="polite">
         {escala.pontuacao?.modo === 'regra' ? (
           <p className="total">
-            Resultado: <strong>{resultado.completa ? resultado.faixa?.texto : 'aguardando respostas'}</strong>
+            Resultado:{' '}
+            <strong>
+              {resultado.completa
+                ? (resultado.faixa?.texto ?? formatarNumero(resultado.total))
+                : 'aguardando respostas'}
+            </strong>
           </p>
         ) : (
           <p className="total">

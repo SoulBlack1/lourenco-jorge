@@ -46,3 +46,7 @@ a { color: #0f4c81; }
 .campo-numero { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .campo-numero input { font: inherit; width: 120px; padding: 6px 8px; border: 1px solid #cfd8e3; border-radius: 6px; }
 .opcional { font-size: 0.8em; color: #5b6773; }
+
+.campo-sbar { display: block; margin: 0.5rem 0; }
+.campo-sbar textarea { display: block; width: 100%; margin-top: 0.25rem; font: inherit; }
+.texto-sbar { white-space: pre-wrap; }
