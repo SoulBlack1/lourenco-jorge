@@ -4,10 +4,12 @@ import { FormularioEscala } from '../componentes/FormularioEscala';
 import { itensAConferir } from '../escalas/apresentacao';
 import { categoriaDaEscala } from '../escalas/categorias';
 import { buscarEscala } from '../escalas/registro';
+import { useCarregar } from '../lib/sessao';
 
 export function PaginaEscala() {
-  const { id = '' } = useParams();
+  const { id = '', pacienteId } = useParams();
   const escala = buscarEscala(id);
+  const paciente = useCarregar(pacienteId ? (b) => b.buscarPaciente(pacienteId) : null, [pacienteId]);
   if (!escala) {
     return (
       <main id="conteudo">
@@ -20,15 +22,25 @@ export function PaginaEscala() {
   const aConferir = itensAConferir(escala).length;
   return (
     <main id="conteudo" className="pagina-escala">
-      <nav className="trilha" aria-label="Trilha">
-        <Link to="/">Escalas</Link>
-        {categoria && (
-          <>
-            <span aria-hidden="true">/</span>
-            <Link to={`/?categoria=${categoria.id}`}>{categoria.nome}</Link>
-          </>
-        )}
-      </nav>
+      {pacienteId ? (
+        <nav className="trilha" aria-label="Trilha">
+          <Link to="/pacientes">Pacientes</Link>
+          <span aria-hidden="true">/</span>
+          <Link to={`/pacientes/${pacienteId}`}>{paciente.dados?.prontuario ?? 'Paciente'}</Link>
+          <span aria-hidden="true">/</span>
+          <Link to={`/pacientes/${pacienteId}/nova`}>Nova avaliação</Link>
+        </nav>
+      ) : (
+        <nav className="trilha" aria-label="Trilha">
+          <Link to="/">Escalas</Link>
+          {categoria && (
+            <>
+              <span aria-hidden="true">/</span>
+              <Link to={`/?categoria=${categoria.id}`}>{categoria.nome}</Link>
+            </>
+          )}
+        </nav>
+      )}
       <header className="cabecalho-escala">
         {escala.sigla && <span className="sigla">{escala.sigla}</span>}
         <h1>{escala.nome}</h1>
@@ -52,7 +64,7 @@ export function PaginaEscala() {
           ))}
         </div>
       )}
-      <FormularioEscala key={escala.id} escala={escala} />
+      <FormularioEscala key={`${escala.id}-${pacienteId ?? ''}`} escala={escala} pacienteFixo={pacienteId ? (paciente.dados ?? { id: pacienteId }) : undefined} />
     </main>
   );
 }

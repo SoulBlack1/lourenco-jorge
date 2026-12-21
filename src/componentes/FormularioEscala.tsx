@@ -1,9 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { itensAConferir, progressoGeral, progressoPorDominio } from '../escalas/apresentacao';
 import { calcularPontuacao, ehNumerico, pontuacaoMinima, todosOsItens } from '../escalas/pontuacao';
 import type { DefinicaoEscala, Respostas } from '../escalas/tipos';
-import { salvarAvaliacao } from '../lib/avaliacoes';
-import { supabaseConfigurado } from '../lib/supabase';
+import { montarRegistro } from '../lib/avaliacoes';
+import { useBackendAtivo, useCarregar, useSessao } from '../lib/sessao';
+import type { Paciente } from '../lib/tipos-dados';
 import { CampoNumerico, CampoOpcoes } from './CampoItem';
 import { PainelResultado, valorResultado } from './PainelResultado';
 
@@ -11,11 +13,28 @@ function rolarSuave(): ScrollBehavior {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 }
 
-export function FormularioEscala({ escala }: { escala: DefinicaoEscala }) {
+/** Valor de `<input type="datetime-local">` na hora local. */
+export function paraDataHoraLocal(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+interface PropsFormulario {
+  escala: DefinicaoEscala;
+  /** Paciente já escolhido (lançamento a partir da página do paciente). Só o id é obrigatório. */
+  pacienteFixo?: Pick<Paciente, 'id'> & Partial<Paciente>;
+}
+
+export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
+  const { backend: backendSessao, estado } = useSessao();
+  const backend = useBackendAtivo();
+  const pacientes = useCarregar(pacienteFixo ? null : (b) => b.listarPacientes(), [pacienteFixo?.id]);
+  const [pacienteEscolhido, setPacienteEscolhido] = useState('');
+  const [avaliadoEm, setAvaliadoEm] = useState(() => paraDataHoraLocal(new Date()));
+  const [salvoPara, setSalvoPara] = useState<string | null>(null);
   const [respostas, setRespostas] = useState<Respostas>({});
   /** Texto digitado nos campos numéricos, para aceitar valores parciais como "12,". */
   const [rascunhos, setRascunhos] = useState<Record<string, string>>({});
-  const [pacienteRef, setPacienteRef] = useState('');
   const [observacoes, setObservacoes] = useState('');
   const [status, setStatus] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -97,20 +116,27 @@ export function FormularioEscala({ escala }: { escala: DefinicaoEscala }) {
     setStatus(null);
   }
 
+  const pacienteId = pacienteFixo?.id ?? pacienteEscolhido;
+
   async function salvar() {
     if (!resultado.completa) {
       irParaProximoPendente();
       return;
     }
+    if (!backend) return;
     setSalvando(true);
     setStatus(null);
+    setSalvoPara(null);
     try {
-      await salvarAvaliacao({ escala, respostas, pacienteRef, observacoes });
+      const registro = montarRegistro({ escala, respostas, pacienteId, observacoes, avaliadoEm: new Date(avaliadoEm) });
+      await backend.salvarAvaliacao(registro);
       setStatus({ tipo: 'ok', texto: 'Avaliação salva.' });
+      setSalvoPara(pacienteId);
       setRespostas({});
       setRascunhos({});
       setObservacoes('');
       setMostrarPendentes(false);
+      setAvaliadoEm(paraDataHoraLocal(new Date()));
     } catch (e) {
       setStatus({ tipo: 'erro', texto: e instanceof Error ? e.message : 'Não foi possível salvar.' });
     } finally {
@@ -164,35 +190,72 @@ export function FormularioEscala({ escala }: { escala: DefinicaoEscala }) {
 
         <section className="salvar" aria-labelledby="titulo-salvar">
           <h2 id="titulo-salvar">Registrar avaliação</h2>
+          {pacienteFixo ? (
+            <p className="paciente-fixo">
+              Paciente: <strong>{pacienteFixo.prontuario ?? '…'}</strong>
+              {pacienteFixo.leito && !pacienteFixo.dataAlta && <span> · leito {pacienteFixo.leito}</span>}
+            </p>
+          ) : (
+            backend && (
+              <label>
+                Paciente
+                <select value={pacienteEscolhido} onChange={(e) => setPacienteEscolhido(e.target.value)}>
+                  <option value="">Escolha o paciente</option>
+                  {(pacientes.dados ?? [])
+                    .filter((p) => !p.dataAlta)
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.prontuario}
+                        {p.leito ? ` · leito ${p.leito}` : ''}
+                      </option>
+                    ))}
+                </select>
+                <small>
+                  Não está na lista? <Link to="/pacientes/novo">Cadastre o paciente</Link>.
+                </small>
+              </label>
+            )
+          )}
           <label>
-            Identificador do paciente (prontuário)
-            <input value={pacienteRef} onChange={(e) => setPacienteRef(e.target.value)} autoComplete="off" />
-            <small>Não escreva o nome do paciente.</small>
+            Data e hora da avaliação
+            <input type="datetime-local" value={avaliadoEm} max={paraDataHoraLocal(new Date())} onChange={(e) => setAvaliadoEm(e.target.value)} />
           </label>
           <label>
             Observações
             <textarea value={observacoes} onChange={(e) => setObservacoes(e.target.value)} rows={2} />
+            <small>Não escreva o nome do paciente.</small>
           </label>
           <button
             type="button"
             className="botao botao-primario"
             onClick={salvar}
-            disabled={!supabaseConfigurado || salvando}
+            disabled={!backend || salvando || !pacienteId}
             aria-describedby={!resultado.completa ? 'motivo-salvar' : undefined}
           >
             {salvando ? 'Salvando…' : 'Salvar avaliação'}
           </button>
-          {!resultado.completa && supabaseConfigurado && (
+          {!resultado.completa && backend && (
             <p id="motivo-salvar" className="dica">
               Faltam {resultado.itensPendentes.length} itens obrigatórios. Ao tocar em salvar, o app leva você ao primeiro.
             </p>
           )}
-          {!supabaseConfigurado && (
-            <p className="aviso">O banco ainda não está configurado. O cálculo funciona, mas a avaliação não é salva.</p>
+          {backend && !pacienteId && <p className="dica">Escolha o paciente para salvar.</p>}
+          {!backend && (
+            <p className="aviso">
+              {estado.tipo === 'carregando' || !backendSessao
+                ? 'Entre no app para salvar a avaliação. O cálculo funciona sem entrar.'
+                : 'Entre no app para salvar a avaliação.'}
+            </p>
           )}
           {status && (
             <p className={status.tipo === 'ok' ? 'sucesso' : 'erro'} role="status">
               {status.texto}
+              {status.tipo === 'ok' && salvoPara && (
+                <>
+                  {' '}
+                  <Link to={`/pacientes/${salvoPara}?escala=${escala.id}`}>Ver a evolução do paciente</Link>
+                </>
+              )}
             </p>
           )}
         </section>

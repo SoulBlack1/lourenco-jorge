@@ -1,38 +1,43 @@
 import { calcularPontuacao } from '../escalas/pontuacao';
 import type { DefinicaoEscala, Respostas } from '../escalas/tipos';
-import { supabase } from './supabase';
+import type { RegistroAvaliacao } from './tipos-dados';
 
 export interface NovaAvaliacao {
   escala: DefinicaoEscala;
   respostas: Respostas;
-  /** Identificador do paciente no hospital (ex.: prontuário). Não use nome. */
-  pacienteRef: string;
+  /** Id do paciente cadastrado no app. */
+  pacienteId: string;
+  /** Quando o atendimento foi feito. Padrão: agora. */
+  avaliadoEm?: Date;
   observacoes?: string;
+  /** Relógio injetável, para os testes. */
+  agora?: Date;
 }
 
+/** Tolerância para o relógio do aparelho adiantado em relação ao servidor. */
+const TOLERANCIA_FUTURO_MS = 5 * 60 * 1000;
+
 /** Monta a linha da tabela `avaliacoes`. Separado do envio para poder ser testado. */
-export function montarRegistro({ escala, respostas, pacienteRef, observacoes }: NovaAvaliacao) {
+export function montarRegistro({ escala, respostas, pacienteId, avaliadoEm, observacoes, agora = new Date() }: NovaAvaliacao): RegistroAvaliacao {
   const resultado = calcularPontuacao(escala, respostas);
   if (!resultado.completa) {
     throw new Error(`Avaliação incompleta: faltam ${resultado.itensPendentes.length} itens.`);
   }
-  const ref = pacienteRef.trim();
-  if (!ref) throw new Error('Informe o identificador do paciente.');
+  if (!pacienteId.trim()) throw new Error('Escolha o paciente.');
+  const quando = avaliadoEm ?? agora;
+  if (Number.isNaN(quando.getTime())) throw new Error('Data da avaliação inválida.');
+  if (quando.getTime() > agora.getTime() + TOLERANCIA_FUTURO_MS) {
+    throw new Error('A data da avaliação não pode estar no futuro.');
+  }
   return {
     escala_id: escala.id,
     escala_versao: escala.versao,
-    paciente_ref: ref,
+    paciente_id: pacienteId,
     respostas,
     pontuacao_total: resultado.total,
     pontuacao_maxima: resultado.maximo,
+    faixa_texto: resultado.faixa?.texto ?? null,
     observacoes: observacoes?.trim() || null,
+    avaliado_em: quando.toISOString(),
   };
-}
-
-export async function salvarAvaliacao(nova: NovaAvaliacao) {
-  if (!supabase) throw new Error('Supabase não configurado (VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY).');
-  const registro = montarRegistro(nova);
-  const { data, error } = await supabase.from('avaliacoes').insert(registro).select('id').single();
-  if (error) throw error;
-  return data as { id: string };
 }

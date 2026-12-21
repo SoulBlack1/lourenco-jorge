@@ -18,7 +18,7 @@ cp .env.example .env.local   # preencha com a URL e a chave pública do projeto 
 npm run dev
 ```
 
-Sem `.env.local` o app abre e calcula as escalas, mas não salva avaliações.
+Sem `.env.local` o app abre no **modo de demonstração**: o login é um botão, e pacientes e avaliações ficam guardados só no navegador (localStorage). Serve para ver o fluxo e os gráficos antes de o banco existir. Não use dados reais de pacientes nesse modo. Com as variáveis do Supabase preenchidas, o modo de demonstração some e o app passa a exigir e-mail e senha.
 
 ```bash
 npm test          # testes da pontuação
@@ -43,9 +43,19 @@ src/escalas/categorias.ts   agrupamento das escalas no catálogo da tela inicial
 src/escalas/apresentacao.ts funções de exibição (progresso, régua de faixas, layout das opções, busca)
 src/componentes/            formulário de lançamento, campos dos itens, painel de resultado, citação
 src/paginas/                catálogo, tela da escala e SBAR
+src/escalas/evolucao.ts     séries, faixas, % da amplitude e resumos para os gráficos de evolução
+src/componentes/GraficoEvolucao.tsx  gráfico de linha em SVG (faixas no fundo, mira, teclado, minigráfico)
+src/componentes/PainelPaciente.tsx   página de evolução: resumo por escala, gráfico por escala, visão combinada, histórico
+src/lib/tipos-dados.ts      tipos de profissional, paciente e avaliação + interface do back-end
+src/lib/backend-supabase.ts back-end real (Supabase Auth + tabelas)
+src/lib/backend-demo.ts     modo de demonstração (navegador, sem servidor)
+src/lib/dados-exemplo.ts    3 pacientes fictícios com avaliações válidas, para a demonstração
+src/lib/sessao.tsx          sessão do profissional (contexto React) e carregamento de dados
+src/lib/validacao.ts        regras do cadastro de paciente (iguais às do banco)
 src/lib/supabase.ts         cliente Supabase (só com variáveis de ambiente)
-src/lib/avaliacoes.ts       montagem e envio da avaliação para o banco
+src/lib/avaliacoes.ts       montagem da avaliação para gravar
 supabase/migrations/        SQL do banco (ainda não aplicado)
+supabase/testes/            testes das regras de acesso num Postgres local
 docs/escalas/               fontes e conferência de cada escala
 ```
 
@@ -67,6 +77,46 @@ A pontuação continua toda em `pontuacao.ts` e nas definições; a interface s�
 
 Itens cujo texto ainda não foi conferido na fonte levam `textoConferido: false`, e a tela mostra um aviso no item.
 
+## Login, pacientes e evolução
+
+- **Entrar** (`/entrar`): e-mail e senha do Supabase Auth, com “Esqueci minha senha” (link por e-mail que abre `/redefinir-senha`). Não há cadastro aberto: a coordenação cria o usuário e libera o acesso. Quem entrou mas ainda não foi liberado vê “Acesso aguardando liberação”. Todas as outras telas exigem login.
+- **Pacientes** (`/pacientes`): lista com busca por prontuário, leito ou iniciais e filtro internados / com alta / todos. Cada cartão mostra dia de internação, última avaliação e quantas escalas foram aplicadas. O paciente é identificado pelo prontuário; o app não guarda nome (iniciais opcionais, até 4 letras).
+- **Paciente** (`/pacientes/:id`): registrar ou desfazer alta; **resumo por escala** (último resultado, faixa, variação desde a anterior e desde a primeira, minigráfico); **evolução por escala** (gráfico com as faixas de interpretação no fundo quando a escala tem cortes, e tabela de valores); **visão combinada** (todas as escalas num eixo, em % da faixa de pontuação de cada uma, com legenda que liga e desliga as linhas); **histórico** completo.
+- **Nova avaliação** (`/pacientes/:id/nova` → `/pacientes/:id/avaliar/:escala`): o formulário do catálogo com o paciente fixo e a data/hora do atendimento (pode ser anterior ao registro, nunca no futuro). Pelo catálogo (`/escalas/:id`) também dá para salvar, escolhendo o paciente.
+
+Os gráficos mostram a variação com sinal (+5, −2), mas não dizem se é melhora ou piora: em algumas escalas subir é bom (Perme, MRC), em outras é ruim (dor, risco). Medidas sem pontuação máxima (preensão em kg) não entram na visão combinada. Resultados por regra (CAM-ICU) aparecem em degraus, com o significado nas faixas.
+
 ## Banco
 
-A migration `supabase/migrations/20261221000000_avaliacoes.sql` cria a tabela `avaliacoes` com RLS (cada avaliador vê e cria só as próprias). Ela ainda não foi aplicada: falta criar o projeto Supabase do app.
+Duas migrations, aplicadas em ordem:
+
+1. `20261221000000_avaliacoes.sql`: tabela `avaliacoes`.
+2. `20261221010000_profissionais_pacientes.sql`: tabelas `profissionais` e `pacientes`, avaliação ligada ao paciente (`paciente_id`) e regras de acesso da equipe:
+   - cada usuário novo do Supabase Auth ganha um cadastro em `profissionais` com `ativo = false`;
+   - profissional ativo vê e cadastra todos os pacientes e avaliações da equipe (para acompanhar a evolução feita por colegas);
+   - avaliação é gravada em nome de quem está logado e não é editada nem apagada pelo app; o prontuário não muda depois do cadastro;
+   - avaliação com data no futuro é recusada.
+
+`supabase/testes/rodar.sh` aplica as duas migrations num Postgres local descartável (com um mínimo simulado do Supabase) e confere essas regras:
+
+```bash
+PGHOST=localhost PGUSER=postgres supabase/testes/rodar.sh
+```
+
+Nada foi aplicado em banco remoto: o projeto Supabase do app ainda não existe.
+
+### O que falta fazer no Supabase
+
+1. Criar o projeto (de preferência na região São Paulo, `sa-east-1`).
+2. No SQL Editor, rodar as duas migrations na ordem acima (ou `supabase db push` com a CLI).
+3. Em Authentication → Sign In / Providers → Email: desligar o cadastro aberto (“Allow new users to sign up”), para só a coordenação criar usuários.
+4. Em Authentication → URL Configuration: colocar o endereço do app em Site URL e incluir `https://<endereço do app>/redefinir-senha` em Redirect URLs.
+5. Criar cada profissional em Authentication → Users → Add user (ou Invite). O nome vem de `nome` nos metadados do usuário, se houver; senão, da parte do e-mail antes do @ (dá para corrigir na tabela `profissionais`).
+6. Liberar o acesso na tabela `profissionais` (Table Editor) marcando `ativo = true`, ou pelo SQL Editor:
+   ```sql
+   update public.profissionais set ativo = true where email = 'fulana@hospital.org';
+   -- O papel 'coordenador' fica registrado, mas ainda não muda nada no app.
+   update public.profissionais set papel = 'coordenador' where email = 'coordenacao@hospital.org';
+   ```
+7. Na hospedagem do app, redirecionar qualquer caminho para `index.html` (o app usa rotas no navegador, como `/pacientes/...` e `/redefinir-senha`).
+8. Copiar a URL do projeto e a chave pública (anon/publishable) para `.env.local` (ou para as variáveis do serviço que hospedar o app). Nunca use a chave `service_role` no front.

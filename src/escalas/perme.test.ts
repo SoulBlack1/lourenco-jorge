@@ -116,12 +116,12 @@ describe('Perme Escore', () => {
 
   it('monta o registro do banco só com avaliação completa e paciente identificado', () => {
     const completas = respostasCom((m) => m);
-    expect(() => montarRegistro({ escala: perme, respostas: { item01_alerta: 2 }, pacienteRef: '123' })).toThrow(/incompleta/);
-    expect(() => montarRegistro({ escala: perme, respostas: completas, pacienteRef: '  ' })).toThrow(/paciente/);
-    expect(montarRegistro({ escala: perme, respostas: completas, pacienteRef: ' 123 ' })).toMatchObject({
+    expect(() => montarRegistro({ escala: perme, respostas: { item01_alerta: 2 }, pacienteId: 'p-123' })).toThrow(/incompleta/);
+    expect(() => montarRegistro({ escala: perme, respostas: completas, pacienteId: '  ' })).toThrow(/paciente/);
+    expect(montarRegistro({ escala: perme, respostas: completas, pacienteId: 'p-123' })).toMatchObject({
       escala_id: 'perme',
       escala_versao: perme.versao,
-      paciente_ref: '123',
+      paciente_id: 'p-123',
       pontuacao_total: 32,
       pontuacao_maxima: 32,
       observacoes: null,
