@@ -1,10 +1,11 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useSessao } from '../lib/sessao';
+import { ErroCarregar } from './ErroCarregar';
 import { PaginaAcessoPendente } from '../paginas/PaginaEntrar';
 
 /** Só mostra as rotas internas para profissional com acesso liberado. */
 export function RotaProtegida() {
-  const { estado } = useSessao();
+  const { estado, erro, recarregar, saiu } = useSessao();
   const local = useLocation();
   if (estado.tipo === 'carregando') {
     return (
@@ -15,7 +16,16 @@ export function RotaProtegida() {
       </main>
     );
   }
-  if (estado.tipo === 'anonimo') return <Navigate to="/entrar" replace state={{ de: local.pathname + local.search }} />;
+  if (estado.tipo === 'indisponivel') {
+    return (
+      <main id="conteudo" className="pagina-estreita">
+        <h1>Sem conexão</h1>
+        <p>Não foi possível verificar o seu acesso. Isso não quer dizer que você saiu do app.</p>
+        <ErroCarregar erro={erro} onTentar={recarregar} />
+      </main>
+    );
+  }
+  if (estado.tipo === 'anonimo') return <Navigate to="/entrar" replace state={saiu() ? null : { de: local.pathname + local.search }} />;
   if (estado.tipo === 'pendente') return <PaginaAcessoPendente email={estado.email} />;
   return <Outlet />;
 }

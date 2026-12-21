@@ -2,7 +2,7 @@ import { calcularPontuacao, ehNumerico, todosOsItens } from '../escalas/pontuaca
 import { buscarEscala } from '../escalas/registro';
 import type { DefinicaoEscala, Respostas } from '../escalas/tipos';
 import { PROFISSIONAL_DEMO } from './backend-demo';
-import type { AvaliacaoSalva, Paciente } from './tipos-dados';
+import type { AvaliacaoSalva, Internacao, Paciente } from './tipos-dados';
 
 /*
  * Pacientes e avaliações FICTÍCIOS para o modo de demonstração.
@@ -31,7 +31,7 @@ export function respostasDeNivel(escala: DefinicaoEscala, t: number): Respostas 
 }
 
 interface Plano {
-  paciente: Omit<Paciente, 'criadoEm' | 'dataInternacao' | 'dataAlta'> & { internadoHaDias: number; altaHaDias?: number };
+  paciente: Omit<Paciente, 'criadoEm' | 'internacaoId' | 'dataInternacao' | 'dataAlta'> & { internadoHaDias: number; altaHaDias?: number };
   /** Dias antes de hoje em que houve avaliação. */
   dias: number[];
   escalas: { id: string; niveis: number[] }[];
@@ -80,17 +80,29 @@ function isoData(d: Date): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-export function gerarDadosExemplo(hoje = new Date()): { pacientes: Paciente[]; avaliacoes: AvaliacaoSalva[] } {
+export function gerarDadosExemplo(hoje = new Date()): { pacientes: Paciente[]; internacoes: Internacao[]; avaliacoes: AvaliacaoSalva[] } {
   const pacientes: Paciente[] = [];
+  const internacoes: Internacao[] = [];
   const avaliacoes: AvaliacaoSalva[] = [];
   let contador = 0;
   for (const plano of PLANOS) {
     const { internadoHaDias, altaHaDias, ...dados } = plano.paciente;
-    pacientes.push({
+    const paciente: Paciente = {
       ...dados,
+      internacaoId: `${dados.id}-i1`,
       dataInternacao: isoData(dataLocal(internadoHaDias, hoje)),
       dataAlta: altaHaDias === undefined ? null : isoData(dataLocal(altaHaDias, hoje)),
       criadoEm: dataLocal(internadoHaDias, hoje, 8).toISOString(),
+    };
+    pacientes.push(paciente);
+    internacoes.push({
+      id: `${dados.id}-i1`,
+      pacienteId: dados.id,
+      leito: paciente.leito,
+      entrada: paciente.dataInternacao,
+      alta: paciente.dataAlta,
+      criadoEm: paciente.criadoEm,
+      altasDesfeitas: [],
     });
     plano.dias.forEach((dia, i) => {
       plano.escalas.forEach(({ id, niveis }, j) => {
@@ -107,16 +119,19 @@ export function gerarDadosExemplo(hoje = new Date()): { pacientes: Paciente[]; a
           escalaId: escala.id,
           escalaVersao: escala.versao,
           pacienteId: dados.id,
+          internacaoId: paciente.internacaoId,
           respostas,
           pontuacaoTotal: resultado.total,
           pontuacaoMaxima: resultado.maximo,
           faixaTexto: resultado.faixa?.texto ?? null,
           observacoes: i === 0 && j === 0 ? 'Exemplo fictício do modo de demonstração.' : null,
           avaliadoEm: quando.toISOString(),
+          avaliadorId: PROFISSIONAL_DEMO.id,
           avaliadorNome: PROFISSIONAL_DEMO.nome,
+          anulacao: null,
         });
       });
     });
   }
-  return { pacientes, avaliacoes };
+  return { pacientes, internacoes, avaliacoes };
 }

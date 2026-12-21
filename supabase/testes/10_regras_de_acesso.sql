@@ -76,7 +76,8 @@ do $$ begin
   end;
 end $$;
 
-update public.pacientes set data_alta = '2026-12-20', leito = null where prontuario = '12345';
+-- Versão antiga do site: ainda grava a alta em `pacientes`. A data tem de cobrir as avaliações já feitas.
+update public.pacientes set data_alta = (now() at time zone 'America/Sao_Paulo')::date, leito = null where prontuario = '12345';
 
 -- A Ana lê a avaliação com o nome do avaliador (o app usa este join).
 do $$ begin

@@ -27,13 +27,16 @@ function avaliacao(escalaId: string, total: number, quando: string, extra: Parti
     escalaId,
     escalaVersao: '1',
     pacienteId: 'p1',
+    internacaoId: 'i1',
     respostas: {},
     pontuacaoTotal: total,
     pontuacaoMaxima: null,
     faixaTexto: null,
     observacoes: null,
     avaliadoEm: quando,
+    avaliadorId: 'ana',
     avaliadorNome: 'Ana',
+    anulacao: null,
     ...extra,
   };
 }

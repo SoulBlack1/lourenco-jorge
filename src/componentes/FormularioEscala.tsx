@@ -1,12 +1,15 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { itensAConferir, progressoGeral, progressoPorDominio } from '../escalas/apresentacao';
 import { calcularPontuacao, ehNumerico, pontuacaoMinima, todosOsItens } from '../escalas/pontuacao';
 import type { DefinicaoEscala, Respostas } from '../escalas/tipos';
 import { montarRegistro } from '../lib/avaliacoes';
-import { useBackendAtivo, useCarregar, useSessao } from '../lib/sessao';
+import { ErroJaGravada, ErroSemConexao, mensagemDe } from '../lib/erros';
+import { apagarRascunho, chaveRascunho, gravarRascunho, lerRascunho } from '../lib/rascunho';
+import { useBackendAtivo, useSessao } from '../lib/sessao';
 import type { Paciente } from '../lib/tipos-dados';
 import { CampoNumerico, CampoOpcoes } from './CampoItem';
+import { SeletorPaciente } from './SeletorPaciente';
 import { PainelResultado, valorResultado } from './PainelResultado';
 
 function rolarSuave(): ScrollBehavior {
@@ -28,9 +31,14 @@ interface PropsFormulario {
 export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
   const { backend: backendSessao, estado } = useSessao();
   const backend = useBackendAtivo();
-  const pacientes = useCarregar(pacienteFixo ? null : (b) => b.listarPacientes(), [pacienteFixo?.id]);
   const [pacienteEscolhido, setPacienteEscolhido] = useState('');
-  const [avaliadoEm, setAvaliadoEm] = useState(() => paraDataHoraLocal(new Date()));
+  /** Nulo enquanto o profissional não mexe no campo: vale a hora em que o formulário foi aberto. */
+  const [dataDigitada, setDataDigitada] = useState<string | null>(null);
+  const [abertoEm, setAbertoEm] = useState(() => paraDataHoraLocal(new Date()));
+  /** Um id por avaliação, repetido em toda tentativa de salvar: reenviar não duplica. */
+  const [idAvaliacao, setIdAvaliacao] = useState<string>(() => crypto.randomUUID());
+  /** A tentativa anterior foi gravada com outras respostas; o profissional decide o que fazer. */
+  const [jaGravada, setJaGravada] = useState(false);
   const [salvoPara, setSalvoPara] = useState<string | null>(null);
   const [respostas, setRespostas] = useState<Respostas>({});
   /** Texto digitado nos campos numéricos, para aceitar valores parciais como "12,". */
@@ -42,6 +50,14 @@ export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
   const [mostrarPendentes, setMostrarPendentes] = useState(false);
   const [confirmandoLimpar, setConfirmandoLimpar] = useState(false);
   const formulario = useRef<HTMLFormElement>(null);
+
+  // Paciente com alta: a data padrão "agora" cairia fora da internação, então o campo começa vazio.
+  const avaliadoEm = dataDigitada ?? (pacienteFixo?.dataAlta ? '' : abertoEm);
+
+  const usuarioId = estado.tipo === 'ativo' ? estado.profissional.id : null;
+  const chave = usuarioId ? chaveRascunho(usuarioId, pacienteFixo?.id ?? null, escala.id) : null;
+  /** Rascunho de antes, esperando a decisão de recuperar ou descartar. */
+  const [antigo, setAntigo] = useState(() => (chave ? lerRascunho(chave, escala) : null));
 
   const resultado = useMemo(() => calcularPontuacao(escala, respostas), [escala, respostas]);
   const progresso = useMemo(() => progressoGeral(escala, respostas), [escala, respostas]);
@@ -68,6 +84,44 @@ export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
     }
     return erros;
   }, [rascunhos, itensNumericos]);
+
+  useEffect(() => {
+    // Enquanto há um rascunho antigo sem decisão, ele não é sobrescrito por um formulário vazio.
+    if (!chave || (antigo && !temRespostas)) return;
+    if (!temRespostas) {
+      apagarRascunho(chave);
+      return;
+    }
+    gravarRascunho(chave, {
+      versaoEscala: escala.versao,
+      respostas,
+      avaliadoEm: dataDigitada ?? abertoEm,
+      idAvaliacao,
+      pacienteId: pacienteFixo ? null : pacienteEscolhido || null,
+      salvoEm: new Date().toISOString(),
+    });
+  }, [chave, antigo, temRespostas, respostas, dataDigitada, abertoEm, idAvaliacao, pacienteEscolhido, pacienteFixo?.id, escala]);
+
+  function recuperar() {
+    if (!antigo) return;
+    setRespostas(antigo.respostas);
+    setRascunhos(
+      Object.fromEntries(
+        Object.entries(antigo.respostas)
+          .filter(([id]) => itensNumericos.has(id))
+          .map(([id, v]) => [id, String(v).replace('.', ',')]),
+      ),
+    );
+    setDataDigitada(antigo.avaliadoEm);
+    setIdAvaliacao(antigo.idAvaliacao);
+    if (antigo.pacienteId) setPacienteEscolhido(antigo.pacienteId);
+    setAntigo(null);
+  }
+
+  function descartar() {
+    if (chave) apagarRascunho(chave);
+    setAntigo(null);
+  }
 
   function responder(itemId: string, pontos: number) {
     setRespostas((atual) => ({ ...atual, [itemId]: pontos }));
@@ -124,11 +178,18 @@ export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
       return;
     }
     if (!backend) return;
+    if (!avaliadoEm) {
+      setStatus({ tipo: 'erro', texto: 'Informe a data e a hora em que a avaliação foi feita.' });
+      return;
+    }
     setSalvando(true);
     setStatus(null);
     setSalvoPara(null);
+    setJaGravada(false);
+    // Fixa a hora antes de enviar: a nova tentativa manda exatamente a mesma avaliação.
+    setDataDigitada(avaliadoEm);
     try {
-      const registro = montarRegistro({ escala, respostas, pacienteId, observacoes, avaliadoEm: new Date(avaliadoEm) });
+      const registro = montarRegistro({ id: idAvaliacao, escala, respostas, pacienteId, observacoes, avaliadoEm: new Date(avaliadoEm) });
       await backend.salvarAvaliacao(registro);
       setStatus({ tipo: 'ok', texto: 'Avaliação salva.' });
       setSalvoPara(pacienteId);
@@ -136,9 +197,20 @@ export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
       setRascunhos({});
       setObservacoes('');
       setMostrarPendentes(false);
-      setAvaliadoEm(paraDataHoraLocal(new Date()));
+      setDataDigitada(null);
+      setAbertoEm(paraDataHoraLocal(new Date()));
+      setIdAvaliacao(crypto.randomUUID());
+      setAntigo(null);
+      if (chave) apagarRascunho(chave);
     } catch (e) {
-      setStatus({ tipo: 'erro', texto: e instanceof Error ? e.message : 'Não foi possível salvar.' });
+      setJaGravada(e instanceof ErroJaGravada);
+      setStatus({
+        tipo: 'erro',
+        texto:
+          e instanceof ErroSemConexao
+            ? 'Sem conexão: não deu para confirmar se a avaliação foi salva. Suas respostas continuam aqui. Toque em salvar de novo quando a rede voltar; ela não será duplicada.'
+            : mensagemDe(e, 'Não foi possível salvar.'),
+      });
     } finally {
       setSalvando(false);
     }
@@ -149,6 +221,23 @@ export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
   return (
     <div className="lancamento">
       <form ref={formulario} className="formulario" onSubmit={(e) => e.preventDefault()} noValidate>
+        {antigo && !temRespostas && (
+          <div className="aviso aviso-acao aviso-rascunho" role="status">
+            <span>
+              Há {Object.keys(antigo.respostas).length === 1 ? '1 resposta não salva' : `${Object.keys(antigo.respostas).length} respostas não salvas`} de{' '}
+              {new Date(antigo.salvoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+              {pacienteFixo ? ' para este paciente' : ''}.
+            </span>
+            <span className="acoes-linha">
+              <button type="button" className="botao botao-primario" onClick={recuperar}>
+                Recuperar
+              </button>
+              <button type="button" className="botao" onClick={descartar}>
+                Descartar
+              </button>
+            </span>
+          </div>
+        )}
         {escala.dominios.map((dominio) => {
           const p = porDominio.get(dominio.id);
           return (
@@ -194,31 +283,16 @@ export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
             <p className="paciente-fixo">
               Paciente: <strong>{pacienteFixo.prontuario ?? '…'}</strong>
               {pacienteFixo.leito && !pacienteFixo.dataAlta && <span> · leito {pacienteFixo.leito}</span>}
+              {pacienteFixo.dataAlta && <span> · com alta; a data precisa estar dentro da internação</span>}
             </p>
           ) : (
             backend && (
-              <label>
-                Paciente
-                <select value={pacienteEscolhido} onChange={(e) => setPacienteEscolhido(e.target.value)}>
-                  <option value="">Escolha o paciente</option>
-                  {(pacientes.dados ?? [])
-                    .filter((p) => !p.dataAlta)
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.prontuario}
-                        {p.leito ? ` · leito ${p.leito}` : ''}
-                      </option>
-                    ))}
-                </select>
-                <small>
-                  Não está na lista? <Link to="/pacientes/novo">Cadastre o paciente</Link>.
-                </small>
-              </label>
+              <SeletorPaciente valor={pacienteEscolhido} onEscolher={setPacienteEscolhido} />
             )
           )}
           <label>
             Data e hora da avaliação
-            <input type="datetime-local" value={avaliadoEm} max={paraDataHoraLocal(new Date())} onChange={(e) => setAvaliadoEm(e.target.value)} />
+            <input type="datetime-local" value={avaliadoEm} max={paraDataHoraLocal(new Date())} onChange={(e) => setDataDigitada(e.target.value)} />
           </label>
           <label>
             Observações
@@ -257,6 +331,24 @@ export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
                 </>
               )}
             </p>
+          )}
+          {jaGravada && (
+            <div className="acoes-linha">
+              <Link to={`/pacientes/${pacienteId}?escala=${escala.id}`} className="botao">
+                Ver a que foi gravada
+              </Link>
+              <button
+                type="button"
+                className="botao"
+                onClick={() => {
+                  setIdAvaliacao(crypto.randomUUID());
+                  setJaGravada(false);
+                  setStatus({ tipo: 'erro', texto: 'Agora, salvar cria outra avaliação. Se a anterior estiver errada, anule-a no histórico do paciente.' });
+                }}
+              >
+                Salvar a tela como outra avaliação
+              </button>
+            </div>
           )}
         </section>
       </form>

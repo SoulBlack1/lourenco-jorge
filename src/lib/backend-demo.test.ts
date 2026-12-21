@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calcularPontuacao } from '../escalas/pontuacao';
+import { ErroJaGravada } from './erros';
 import { buscarEscala } from '../escalas/registro';
 import { montarRegistro } from './avaliacoes';
 import { avaliacaoDaLinha, pacienteDaLinha } from './backend-supabase';
@@ -58,13 +59,79 @@ describe('modo de demonstração', () => {
     expect(lidas[0]).not.toHaveProperty('criadoEm');
   });
 
-  it('registra alta e recusa alta antes da internação', async () => {
+  it('registra alta, recusa alta antes da internação e guarda a alta desfeita', async () => {
     const { backend } = novoBackend();
     await backend.entrar('', '');
     const p = await backend.criarPaciente({ prontuario: '1', dataInternacao: '2026-12-10' });
-    expect((await backend.atualizarPaciente(p.id, { dataAlta: '2026-12-18' })).dataAlta).toBe('2026-12-18');
-    await expect(backend.atualizarPaciente(p.id, { dataAlta: '2026-12-01' })).rejects.toThrow(/anterior/);
-    expect((await backend.atualizarPaciente(p.id, { dataAlta: null })).dataAlta).toBeNull();
+    await expect(backend.registrarAlta(p.internacaoId!, '2026-12-01')).rejects.toThrow(/anterior/);
+    await backend.registrarAlta(p.internacaoId!, '2026-12-18');
+    expect((await backend.buscarPaciente(p.id))!.dataAlta).toBe('2026-12-18');
+    await backend.desfazerAlta(p.internacaoId!);
+    const [i] = await backend.listarInternacoes(p.id);
+    expect(i).toMatchObject({ alta: null, altasDesfeitas: [{ altaAnterior: '2026-12-18', desfeitaPor: 'Profissional de demonstração' }] });
+  });
+
+  it('separa duas internações e liga cada avaliação ao seu período', async () => {
+    const { backend } = novoBackend();
+    await backend.entrar('', '');
+    const p = await backend.criarPaciente({ prontuario: '1', dataInternacao: '2026-12-01' });
+    await expect(backend.novaInternacao(p.id, { entrada: '2026-12-12' })).rejects.toThrow(/aberta/);
+    await backend.registrarAlta(p.internacaoId!, '2026-12-10');
+    await expect(backend.novaInternacao(p.id, { entrada: '2026-12-05' })).rejects.toThrow(/sobrepõem/);
+    await backend.novaInternacao(p.id, { entrada: '2026-12-15', leito: 'UTI 2' });
+    await expect(backend.desfazerAlta(p.internacaoId!)).rejects.toThrow(/última/);
+
+    const rass = buscarEscala('rass')!;
+    const salvar = (dia: string) =>
+      backend.salvarAvaliacao(montarRegistro({ escala: rass, respostas: { nivel: 0 }, pacienteId: p.id, avaliadoEm: new Date(`${dia}T15:00:00Z`), agora: new Date('2026-12-21T12:00:00Z') }));
+    await salvar('2026-12-08');
+    await salvar('2026-12-16');
+    await expect(salvar('2026-12-12')).rejects.toThrow(/fora do período/);
+    const [primeira, segunda] = await backend.listarInternacoes(p.id);
+    expect((await backend.listarAvaliacoes({ pacienteId: p.id })).map((a) => a.internacaoId)).toEqual([primeira!.id, segunda!.id]);
+    expect((await backend.buscarPaciente(p.id))!).toMatchObject({ leito: 'UTI 2', dataInternacao: '2026-12-15', dataAlta: null });
+  });
+
+  it('anulada sai do resumo, fica no histórico e não se anula de novo', async () => {
+    const { backend } = novoBackend();
+    await backend.entrar('', '');
+    const p = await backend.criarPaciente({ prontuario: '1', dataInternacao: '2026-12-01' });
+    const registro = montarRegistro({ escala: buscarEscala('rass')!, respostas: { nivel: 0 }, pacienteId: p.id, avaliadoEm: new Date('2026-12-20T12:00:00Z') });
+    await backend.salvarAvaliacao(registro);
+    await expect(backend.anularAvaliacao(registro.id, '  ')).rejects.toThrow(/motivo/);
+    await backend.anularAvaliacao(registro.id, 'paciente errado');
+    expect((await backend.listarPacientes()).itens[0]).toMatchObject({ avaliacoes: 0, escalas: 0, ultima: null });
+    expect((await backend.listarAvaliacoes({ pacienteId: p.id }))[0]!.anulacao).toMatchObject({ motivo: 'paciente errado' });
+    await expect(backend.anularAvaliacao(registro.id, 'outra vez')).rejects.toThrow(/já foi anulada/);
+  });
+
+  it('reenviar a mesma avaliação não duplica; com respostas diferentes, avisa', async () => {
+    const { backend } = novoBackend();
+    await backend.entrar('', '');
+    const p = await backend.criarPaciente({ prontuario: '1', dataInternacao: '2026-12-01' });
+    const registro = montarRegistro({ escala: buscarEscala('rass')!, respostas: { nivel: 0 }, pacienteId: p.id, avaliadoEm: new Date('2026-12-20T12:00:00Z') });
+    await backend.salvarAvaliacao(registro);
+    await expect(backend.salvarAvaliacao(registro)).resolves.toEqual({ id: registro.id });
+    await expect(backend.salvarAvaliacao({ ...registro, respostas: { nivel: 1 } })).rejects.toBeInstanceOf(ErroJaGravada);
+    expect(await backend.listarAvaliacoes({ pacienteId: p.id })).toHaveLength(1);
+  });
+
+  it('pagina a lista e conta certo com mais de 1.000 avaliações', async () => {
+    const { backend } = novoBackend();
+    await backend.entrar('', '');
+    const base = gerarDadosExemplo(new Date(2026, 11, 21, 15));
+    const pacientes = Array.from({ length: 120 }, (_, i) => ({ ...base.pacientes[0]!, id: `p${i}`, prontuario: `V-${i}` }));
+    const avaliacoes = pacientes.flatMap((p, i) =>
+      Array.from({ length: 10 }, (_, k) => ({ ...base.avaliacoes[0]!, id: `${p.id}-${k}`, pacienteId: p.id, avaliadoEm: new Date(Date.UTC(2026, 10, 1 + k, 0, i)).toISOString() })),
+    );
+    backend.importarExemplo({ pacientes, internacoes: [], avaliacoes });
+    const paginas = [0, 50, 100].map((deslocamento) => backend.listarPacientes({ deslocamento }));
+    const itens = (await Promise.all(paginas)).flatMap((x) => x.itens);
+    expect(new Set(itens.map((r) => r.paciente.id)).size).toBe(120);
+    for (const r of itens) {
+      const i = Number(r.paciente.id.slice(1));
+      expect(r).toMatchObject({ avaliacoes: 10, escalas: 1, ultima: new Date(Date.UTC(2026, 10, 10, 0, i)).toISOString() });
+    }
   });
 
   it('não salva avaliação de paciente inexistente', async () => {
@@ -79,11 +146,12 @@ describe('modo de demonstração', () => {
   it('importa exemplo sem duplicar e apaga tudo', async () => {
     const { backend, armazenamento } = novoBackend();
     await backend.entrar('', '');
-    const { pacientes, avaliacoes } = gerarDadosExemplo(new Date(2026, 11, 21, 15));
-    backend.importarExemplo(pacientes, avaliacoes);
-    backend.importarExemplo(pacientes, avaliacoes);
-    expect(await backend.listarPacientes()).toHaveLength(3);
-    expect(await backend.listarAvaliacoes()).toHaveLength(avaliacoes.length);
+    const exemplo = gerarDadosExemplo(new Date(2026, 11, 21, 15));
+    backend.importarExemplo(exemplo);
+    backend.importarExemplo(exemplo);
+    const { itens } = await backend.listarPacientes();
+    expect(itens).toHaveLength(3);
+    expect(itens.reduce((n, r) => n + r.avaliacoes, 0)).toBe(exemplo.avaliacoes.length);
     backend.apagarTudo();
     expect(armazenamento.dados.has(CHAVE_DEMO)).toBe(false);
   });
@@ -126,7 +194,7 @@ describe('validação do cadastro', () => {
   });
 
   it('só devolve os campos alterados', () => {
-    const atual = { id: 'x', prontuario: '1', iniciais: null, leito: 'A', dataInternacao: '2026-12-01', dataAlta: null, criadoEm: '' };
+    const atual = { id: 'x', prontuario: '1', iniciais: null, internacaoId: 'i', leito: 'A', dataInternacao: '2026-12-01', dataAlta: null, criadoEm: '' };
     expect(validarMudancas(atual, { leito: '  ' })).toEqual({ leito: null });
   });
 });
@@ -154,6 +222,9 @@ describe('leitura das linhas do Supabase', () => {
         escala_id: 'perme',
         escala_versao: '1',
         paciente_id: 'p',
+        internacao_id: 'i',
+        avaliador_id: 'u',
+        anulacoes: { motivo: 'engano', criado_em: '2026-12-21T10:00:00Z', profissionais: { nome: 'Eva' } },
         respostas: {},
         pontuacao_total: '12.5',
         pontuacao_maxima: 32,
@@ -162,9 +233,9 @@ describe('leitura das linhas do Supabase', () => {
         avaliado_em: '2026-12-20T10:00:00Z',
         profissionais: [{ nome: 'Ana' }],
       }),
-    ).toMatchObject({ escalaId: 'perme', pontuacaoTotal: 12.5, avaliadorNome: 'Ana' });
+    ).toMatchObject({ escalaId: 'perme', pontuacaoTotal: 12.5, avaliadorNome: 'Ana', anulacao: { motivo: 'engano', autorNome: 'Eva' } });
     expect(
-      pacienteDaLinha({ id: 'p', prontuario: '1', iniciais: null, leito: null, data_internacao: '2026-12-01', data_alta: null, criado_em: 'x' }),
+      pacienteDaLinha({ id: 'p', prontuario: '1', iniciais: null, internacao_id: 'i', leito: null, data_internacao: '2026-12-01', data_alta: null, criado_em: 'x' }),
     ).toMatchObject({ dataInternacao: '2026-12-01', dataAlta: null });
   });
 });

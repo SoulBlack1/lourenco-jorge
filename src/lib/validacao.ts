@@ -1,8 +1,8 @@
-import type { MudancasPaciente, NovoPaciente, Paciente } from './tipos-dados';
+import type { Internacao, MudancasPaciente, NovoPaciente, Paciente } from './tipos-dados';
 
 /*
  * Regras do cadastro de paciente, iguais às restrições da migration
- * `supabase/migrations/20261221222352_profissionais_pacientes.sql`.
+ * `20261221222352_profissionais_pacientes.sql` e, nas internações e anulações, às da fase 1 (`202612212330…` a `202612212331…`).
  */
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
@@ -59,9 +59,32 @@ export function validarMudancas(atual: Paciente, mudancas: MudancasPaciente): Mu
   if ('leito' in mudancas) limpo.leito = textoOuNulo(mudancas.leito);
   if ('iniciais' in mudancas) limpo.iniciais = validarIniciais(textoOuNulo(mudancas.iniciais));
   if ('dataInternacao' in mudancas) limpo.dataInternacao = validarData(textoOuNulo(mudancas.dataInternacao), 'Data de internação');
-  if ('dataAlta' in mudancas) limpo.dataAlta = validarData(textoOuNulo(mudancas.dataAlta), 'Data de alta');
   const internacao = 'dataInternacao' in limpo ? limpo.dataInternacao : atual.dataInternacao;
-  const alta = 'dataAlta' in limpo ? limpo.dataAlta : atual.dataAlta;
-  if (internacao && alta && alta < internacao) throw new Error('A data de alta não pode ser anterior à internação.');
+  if (internacao && atual.dataAlta && atual.dataAlta < internacao) throw new Error('A data de alta não pode ser anterior à internação.');
   return limpo;
+}
+
+export function validarMotivo(motivo: string): string {
+  const limpo = motivo.trim();
+  if (limpo.length < 5) throw new Error('Escreva o motivo da anulação (pelo menos 5 letras).');
+  if (limpo.length > 500) throw new Error('Motivo muito longo (até 500 letras).');
+  return limpo;
+}
+
+/** Data (AAAA-MM-DD) de um instante no fuso do hospital, como `privado.dia_local` no banco. */
+export function diaLocal(instante: string | Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(instante));
+}
+
+/** Ordem das internações: por entrada (sem data vem antes) e, no mesmo dia, por cadastro. */
+export function ordenarInternacoes<T extends Pick<Internacao, 'entrada' | 'criadoEm'>>(lista: T[]): T[] {
+  return [...lista].sort((a, b) => (a.entrada ?? '').localeCompare(b.entrada ?? '') || a.criadoEm.localeCompare(b.criadoEm));
+}
+
+/** Internação que contém a data do atendimento; no dia de alta e reinternação, a mais nova. */
+export function internacaoDaData(internacoes: Internacao[], avaliadoEm: string): Internacao | undefined {
+  const dia = diaLocal(avaliadoEm);
+  return ordenarInternacoes(internacoes)
+    .reverse()
+    .find((i) => (!i.entrada || i.entrada <= dia) && (!i.alta || dia <= i.alta));
 }

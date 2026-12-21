@@ -1,8 +1,10 @@
 import { calcularPontuacao } from '../escalas/pontuacao';
 import type { DefinicaoEscala, Respostas } from '../escalas/tipos';
-import type { RegistroAvaliacao } from './tipos-dados';
+import type { AvaliacaoSalva, RegistroAvaliacao } from './tipos-dados';
 
 export interface NovaAvaliacao {
+  /** Id desta avaliação, criado ao abrir o formulário. O mesmo id em toda tentativa evita duplicar. */
+  id?: string;
   escala: DefinicaoEscala;
   respostas: Respostas;
   /** Id do paciente cadastrado no app. */
@@ -18,7 +20,7 @@ export interface NovaAvaliacao {
 const TOLERANCIA_FUTURO_MS = 5 * 60 * 1000;
 
 /** Monta a linha da tabela `avaliacoes`. Separado do envio para poder ser testado. */
-export function montarRegistro({ escala, respostas, pacienteId, avaliadoEm, observacoes, agora = new Date() }: NovaAvaliacao): RegistroAvaliacao {
+export function montarRegistro({ id = crypto.randomUUID(), escala, respostas, pacienteId, avaliadoEm, observacoes, agora = new Date() }: NovaAvaliacao): RegistroAvaliacao {
   const resultado = calcularPontuacao(escala, respostas);
   if (!resultado.completa) {
     throw new Error(`Avaliação incompleta: faltam ${resultado.itensPendentes.length} itens.`);
@@ -30,6 +32,7 @@ export function montarRegistro({ escala, respostas, pacienteId, avaliadoEm, obse
     throw new Error('A data da avaliação não pode estar no futuro.');
   }
   return {
+    id,
     escala_id: escala.id,
     escala_versao: escala.versao,
     paciente_id: pacienteId,
@@ -40,4 +43,16 @@ export function montarRegistro({ escala, respostas, pacienteId, avaliadoEm, obse
     observacoes: observacoes?.trim() || null,
     avaliado_em: quando.toISOString(),
   };
+}
+
+/** A avaliação já gravada tem o mesmo conteúdo da que está sendo enviada? */
+export function mesmoConteudo(r: RegistroAvaliacao, salva: AvaliacaoSalva): boolean {
+  const chaves = new Set([...Object.keys(r.respostas), ...Object.keys(salva.respostas)]);
+  return (
+    r.escala_id === salva.escalaId &&
+    r.paciente_id === salva.pacienteId &&
+    new Date(r.avaliado_em).getTime() === new Date(salva.avaliadoEm).getTime() &&
+    r.observacoes === salva.observacoes &&
+    [...chaves].every((k) => r.respostas[k] === salva.respostas[k])
+  );
 }

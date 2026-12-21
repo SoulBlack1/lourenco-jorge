@@ -163,9 +163,10 @@ export interface ResumoEscala {
 
 /**
  * Uma linha por escala aplicada ao paciente, na ordem da primeira aplicação.
- * Escalas que não existem mais no app (id desconhecido) ficam de fora.
+ * Avaliações anuladas e escalas que não existem mais no app (id desconhecido) ficam de fora.
  */
-export function resumoPorEscala(avaliacoes: AvaliacaoSalva[], buscar: (id: string) => DefinicaoEscala | undefined): ResumoEscala[] {
+export function resumoPorEscala(todas: AvaliacaoSalva[], buscar: (id: string) => DefinicaoEscala | undefined): ResumoEscala[] {
+  const avaliacoes = todas.filter((a) => !a.anulacao);
   const ordem: string[] = [];
   for (const a of [...avaliacoes].sort((p, q) => p.avaliadoEm.localeCompare(q.avaliadoEm))) {
     if (!ordem.includes(a.escalaId)) ordem.push(a.escalaId);

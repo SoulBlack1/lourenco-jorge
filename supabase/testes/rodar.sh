@@ -6,8 +6,29 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 BANCO=lj_teste_migrations
-psql -d postgres -v ON_ERROR_STOP=1 -qc "drop database if exists $BANCO" -c "create database $BANCO"
-psql -d "$BANCO" -v ON_ERROR_STOP=1 -q -f testes/00_simular_supabase.sql
-for m in migrations/*.sql; do psql -d "$BANCO" -v ON_ERROR_STOP=1 -q -f "$m"; done
-psql -d "$BANCO" -v ON_ERROR_STOP=1 -q -f testes/10_regras_de_acesso.sql
+ULTIMA_ANTES_DA_FASE1=20261221222551
+sql() { psql -d "$BANCO" -v ON_ERROR_STOP=1 -q "$@"; }
+novo_banco() {
+  psql -d postgres -v ON_ERROR_STOP=1 -qc "drop database if exists $BANCO" -c "create database $BANCO"
+  sql -f testes/00_simular_supabase.sql
+}
+
+# 1. Banco novo com todas as migrations: regras de acesso.
+novo_banco
+for m in migrations/*.sql; do sql -f "$m"; done
+sql -f testes/10_regras_de_acesso.sql
+sql -f testes/20_fase1.sql
+
+# 2. Banco com dados anteriores à fase 1: nada pode se perder. Depois, a etapa 2 (colunas antigas).
+novo_banco
+for m in migrations/*.sql; do
+  sql -f "$m"
+  if [[ "$(basename "$m")" == ${ULTIMA_ANTES_DA_FASE1}_* ]]; then sql -f testes/30_dados_antigos.sql; fi
+done
+sql -f testes/31_migracao_dos_dados.sql
+if [[ -f pendentes/etapa2_remover_colunas_antigas.sql ]]; then
+  sql -f pendentes/etapa2_remover_colunas_antigas.sql
+  sql -f testes/32_etapa2.sql
+fi
+
 psql -d postgres -qc "drop database $BANCO"

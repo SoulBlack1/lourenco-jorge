@@ -54,8 +54,11 @@ src/lib/sessao.tsx          sessão do profissional (contexto React) e carregame
 src/lib/validacao.ts        regras do cadastro de paciente (iguais às do banco)
 src/lib/supabase.ts         cliente Supabase (só com variáveis de ambiente)
 src/lib/avaliacoes.ts       montagem da avaliação para gravar
-supabase/migrations/        SQL do banco (ainda não aplicado)
-supabase/testes/            testes das regras de acesso num Postgres local
+src/lib/rascunho.ts         rascunho das respostas não salvas (sessionStorage)
+src/lib/erros.ts            falha de rede x erro do banco x sessão encerrada
+supabase/migrations/        SQL do banco (ver em "Banco" o que já foi aplicado)
+supabase/pendentes/         SQL que não deve ser aplicado ainda
+supabase/testes/            testes das regras de acesso e da migração num Postgres local, e do app contra o banco
 docs/escalas/               fontes e conferência de cada escala
 ```
 
@@ -80,15 +83,23 @@ Itens cujo texto ainda não foi conferido na fonte levam `textoConferido: false`
 ## Login, pacientes e evolução
 
 - **Entrar** (`/entrar`): e-mail e senha do Supabase Auth, com “Esqueci minha senha” (link por e-mail que abre `/redefinir-senha`). Não há cadastro aberto: a coordenação cria o usuário e libera o acesso. Quem entrou mas ainda não foi liberado vê “Acesso aguardando liberação”. Todas as outras telas exigem login.
-- **Pacientes** (`/pacientes`): lista com busca por prontuário, leito ou iniciais e filtro internados / com alta / todos. Cada cartão mostra dia de internação, última avaliação e quantas escalas foram aplicadas. O paciente é identificado pelo prontuário; o app não guarda nome (iniciais opcionais, até 4 letras).
-- **Paciente** (`/pacientes/:id`): registrar ou desfazer alta; **resumo por escala** (último resultado, faixa, variação desde a anterior e desde a primeira, minigráfico); **evolução por escala** (gráfico com as faixas de interpretação no fundo quando a escala tem cortes, e tabela de valores); **visão combinada** (todas as escalas num eixo, em % da faixa de pontuação de cada uma, com legenda que liga e desliga as linhas); **histórico** completo.
-- **Nova avaliação** (`/pacientes/:id/nova` → `/pacientes/:id/avaliar/:escala`): o formulário do catálogo com o paciente fixo e a data/hora do atendimento (pode ser anterior ao registro, nunca no futuro). Pelo catálogo (`/escalas/:id`) também dá para salvar, escolhendo o paciente.
+- **Pacientes** (`/pacientes`): lista de 50 em 50, da avaliação mais recente para a mais antiga, com busca por prontuário, leito ou iniciais e filtro internados / com alta / todos, feitos no banco (view `resumo_pacientes`). O paciente é identificado pelo prontuário; o app não guarda nome (iniciais opcionais, até 4 letras).
+- **Paciente** (`/pacientes/:id`): mostra uma internação por vez, abrindo na última; com mais de uma, há um seletor. Traz **resumo por escala**, **evolução por escala**, **visão combinada** (em % da faixa de cada escala) e **histórico**. Variações são calculadas dentro da internação.
+- **Alta e reinternação**: “Registrar alta”, “Nova internação” (se o paciente voltou) e “Desfazer alta” (só na última, para alta registrada por engano; a data anterior e o autor ficam registrados).
+- **Nova avaliação** (`/pacientes/:id/nova` → `/pacientes/:id/avaliar/:escala`): a data do atendimento pode ser anterior ao registro, mas tem de cair dentro de uma internação. No dia em que houve alta e reinternação, a avaliação vai para a internação mais nova.
+- **Anulação**: no histórico, quem avaliou ou a coordenação anula uma avaliação errada, com motivo. Ela sai de gráficos, resumos e variações, continua no histórico e não pode ser “desanulada”.
+
+### Rede instável
+
+- Falha ao verificar a sessão não tira ninguém da tela: o app avisa e tenta de novo quando a rede volta. Só vai para o login quem está mesmo sem sessão.
+- As respostas ainda não salvas ficam num rascunho em `sessionStorage`, por profissional, paciente e escala, sem as observações. Some ao salvar, ao sair e quando outra pessoa entra na mesma aba.
+- Cada avaliação nasce com um id no aparelho. Reenviar com o mesmo id confirma a gravação em vez de duplicar; se as respostas mudaram depois da primeira tentativa, o app avisa.
 
 Os gráficos mostram a variação com sinal (+5, −2), mas não dizem se é melhora ou piora: em algumas escalas subir é bom (Perme, MRC), em outras é ruim (dor, risco). Medidas sem pontuação máxima (preensão em kg) não entram na visão combinada. Resultados por regra (CAM-ICU) aparecem em degraus, com o significado nas faixas.
 
 ## Banco
 
-Projeto Supabase: **lourenco-jorge** (`yvvlxazvbkjhazkuagxg`, região São Paulo). As três migrations abaixo já foram aplicadas nele em 21/12/2026, com os mesmos números de versão dos arquivos, e os avisos de segurança do Supabase ficaram sem pendências.
+Projeto Supabase: **lourenco-jorge** (`yvvlxazvbkjhazkuagxg`, região São Paulo). As sete migrations abaixo já foram aplicadas nele em 21/12/2026, com os mesmos números de versão dos arquivos, e os avisos de segurança do Supabase ficaram sem pendências.
 
 1. `20261221222051_avaliacoes.sql`: tabela `avaliacoes`.
 2. `20261221222352_profissionais_pacientes.sql`: tabelas `profissionais` e `pacientes`, avaliação ligada ao paciente (`paciente_id`) e regras de acesso da equipe:
@@ -98,13 +109,30 @@ Projeto Supabase: **lourenco-jorge** (`yvvlxazvbkjhazkuagxg`, região São Paulo
    - avaliação com data no futuro é recusada.
 3. `20261221222551_ajustes_seguranca.sql`: tira da API a função usada nas regras de acesso (fica no schema `privado`) e cria índices das chaves estrangeiras.
 
+Da fase 1 (o site anterior também funciona com elas):
+
+4. `20261221233054_seguranca_registro.sql`: a data de registro passa a ser só a do servidor; saem permissões que o app não usa.
+5. `20261221233124_internacoes.sql`: tabelas `internacoes` e `altas_desfeitas`; cria uma internação para cada paciente existente e liga as avaliações a ela. As colunas antigas de `pacientes` ficam sincronizadas.
+6. `20261221233132_resumo_pacientes.sql`: view `resumo_pacientes`, que respeita o RLS.
+7. `20261221233148_anulacoes.sql`: tabela `anulacoes`, só de inserção.
+
+Antes da fase 1, os dados foram copiados para o schema `copia_antes_fase1`, que a API não expõe; apague-o quando a fase 1 estiver estável.
+
+**Ainda não aplicada**, para alguns dias depois, com backup feito: `supabase/pendentes/etapa2_remover_colunas_antigas.sql`.
+
 `supabase/testes/rodar.sh` aplica as migrations num Postgres local descartável (com um mínimo simulado do Supabase) e confere essas regras:
 
 ```bash
 PGHOST=localhost PGUSER=postgres supabase/testes/rodar.sh
 ```
 
-Para mudanças futuras no banco, crie uma migration nova em `supabase/migrations/` e aplique com `supabase db push` (a CLI reconhece as três já aplicadas pelo número de versão).
+`supabase/testes/integracao.sh` roda o código do app contra PostgREST + Postgres locais, com o corte de 1.000 linhas da API (precisa do [PostgREST](https://github.com/PostgREST/postgrest/releases)):
+
+```bash
+PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres POSTGREST=/caminho/postgrest supabase/testes/integracao.sh
+```
+
+Para mudanças futuras no banco, crie uma migration nova em `supabase/migrations/` e aplique com `supabase db push` (a CLI reconhece as já aplicadas pelo número de versão).
 
 ### O que falta fazer no Supabase
 
