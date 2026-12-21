@@ -99,7 +99,7 @@ Os gráficos mostram a variação com sinal (+5, −2), mas não dizem se é mel
 
 ## Banco
 
-Projeto Supabase: **lourenco-jorge** (`yvvlxazvbkjhazkuagxg`, região São Paulo). As três primeiras migrations abaixo já foram aplicadas nele em 21/12/2026, com os mesmos números de versão dos arquivos, e os avisos de segurança do Supabase ficaram sem pendências.
+Projeto Supabase: **lourenco-jorge** (`yvvlxazvbkjhazkuagxg`, região São Paulo). As sete migrations abaixo já foram aplicadas nele em 21/12/2026, com os mesmos números de versão dos arquivos, e os avisos de segurança do Supabase ficaram sem pendências.
 
 1. `20261221222051_avaliacoes.sql`: tabela `avaliacoes`.
 2. `20261221222352_profissionais_pacientes.sql`: tabelas `profissionais` e `pacientes`, avaliação ligada ao paciente (`paciente_id`) e regras de acesso da equipe:
@@ -109,14 +109,16 @@ Projeto Supabase: **lourenco-jorge** (`yvvlxazvbkjhazkuagxg`, região São Paulo
    - avaliação com data no futuro é recusada.
 3. `20261221222551_ajustes_seguranca.sql`: tira da API a função usada nas regras de acesso (fica no schema `privado`) e cria índices das chaves estrangeiras.
 
-As da fase 1 **ainda não foram aplicadas** (tire este aviso quando forem). Aplicar as quatro, nesta ordem, **antes** de publicar o site da fase 1; o site anterior continua funcionando com elas:
+Da fase 1 (o site anterior também funciona com elas):
 
-4. `20261222100000_seguranca_registro.sql`: a data de registro passa a ser só a do servidor; saem permissões que o app não usa.
-5. `20261222100100_internacoes.sql`: tabelas `internacoes` e `altas_desfeitas`; cria uma internação para cada paciente existente e liga as avaliações a ela. As colunas antigas de `pacientes` ficam sincronizadas.
-6. `20261222100200_resumo_pacientes.sql`: view `resumo_pacientes`, que respeita o RLS.
-7. `20261222100300_anulacoes.sql`: tabela `anulacoes`, só de inserção.
+4. `20261221233054_seguranca_registro.sql`: a data de registro passa a ser só a do servidor; saem permissões que o app não usa.
+5. `20261221233124_internacoes.sql`: tabelas `internacoes` e `altas_desfeitas`; cria uma internação para cada paciente existente e liga as avaliações a ela. As colunas antigas de `pacientes` ficam sincronizadas.
+6. `20261221233132_resumo_pacientes.sql`: view `resumo_pacientes`, que respeita o RLS.
+7. `20261221233148_anulacoes.sql`: tabela `anulacoes`, só de inserção.
 
-Alguns dias depois, com backup feito: `supabase/pendentes/etapa2_remover_colunas_antigas.sql`.
+Antes da fase 1, os dados foram copiados para o schema `copia_antes_fase1`, que a API não expõe; apague-o quando a fase 1 estiver estável.
+
+**Ainda não aplicada**, para alguns dias depois, com backup feito: `supabase/pendentes/etapa2_remover_colunas_antigas.sql`.
 
 `supabase/testes/rodar.sh` aplica as migrations num Postgres local descartável (com um mínimo simulado do Supabase) e confere essas regras:
 

@@ -2,7 +2,7 @@ import type { Internacao, MudancasPaciente, NovoPaciente, Paciente } from './tip
 
 /*
  * Regras do cadastro de paciente, iguais às restrições da migration
- * `20261221222352_profissionais_pacientes.sql` e, nas internações e anulações, às da fase 1 (`202612221…`).
+ * `20261221222352_profissionais_pacientes.sql` e, nas internações e anulações, às da fase 1 (`202612212330…` a `202612212331…`).
  */
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
