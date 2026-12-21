@@ -15,8 +15,10 @@ export function PaginaSbar() {
   }
 
   return (
-    <main>
-      <Link to="/">← Escalas</Link>
+    <main id="conteudo">
+      <nav className="trilha" aria-label="Trilha">
+        <Link to="/">Escalas</Link>
+      </nav>
       <h1>SBAR: passagem de plantão</h1>
       <p>Situação, breve histórico, avaliação e recomendação. Não é escala e não gera pontuação.</p>
       <p className="citacao">{formatarReferencia(referenciaSbar)}</p>

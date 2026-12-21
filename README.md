@@ -39,16 +39,29 @@ src/escalas/cpax.ts         CPAx
 src/escalas/rass.ts         RASS (escore negativo a positivo)
 src/escalas/camicu.ts       CAM-ICU (resultado por regra)
 src/escalas/registro.ts     lista de escalas do app
+src/escalas/categorias.ts   agrupamento das escalas no catálogo da tela inicial
+src/escalas/apresentacao.ts funções de exibição (progresso, régua de faixas, layout das opções, busca)
+src/componentes/            formulário de lançamento, campos dos itens, painel de resultado, citação
+src/paginas/                catálogo, tela da escala e SBAR
 src/lib/supabase.ts         cliente Supabase (só com variáveis de ambiente)
 src/lib/avaliacoes.ts       montagem e envio da avaliação para o banco
 supabase/migrations/        SQL do banco (ainda não aplicado)
 docs/escalas/               fontes e conferência de cada escala
 ```
 
+## Interface de lançamento
+
+- **Catálogo** (`/`): escalas agrupadas por categoria, com busca por nome ou sigla (ignora acento) e filtro por categoria (`/?categoria=dor`). Cada cartão mostra quantos itens têm texto a conferir.
+- **Tela da escala** (`/escalas/:id`): citação dos autores e avisos no topo; itens com o controle adequado ao tipo de resposta (controle segmentado, cartões com descrição, régua de 0 a 10 ou campo numérico com − / + e deslizante, preso aos limites do item). O painel lateral mostra escore, faixa de interpretação, progresso e o botão que leva ao próximo item obrigatório sem resposta. Em telas estreitas o resultado fica fixo no rodapé.
+- Itens com `textoConferido: false` continuam com o selo “conferir na ficha oficial”, e a tela repete a contagem no topo e no painel.
+- Tema claro e escuro conforme o sistema, foco visível, navegação por teclado (setas entre as opções de um item) e alvos de toque de 44 px ou mais.
+
+A pontuação continua toda em `pontuacao.ts` e nas definições; a interface só lê o resultado.
+
 ## Como adicionar uma escala
 
 1. Crie `src/escalas/<id>.ts` exportando um `DefinicaoEscala` (domínios, itens de opções ou numéricos, interpretação, referências com PMID/DOI, direitos). Use `pontuacao: { modo: 'item', itemId }` quando o resultado é um único item medido, e `{ modo: 'regra', ... }` quando sai de um algoritmo.
-2. Registre em `src/escalas/registro.ts`.
+2. Registre em `src/escalas/registro.ts` e inclua o id numa categoria de `src/escalas/categorias.ts` (o teste falha se faltar).
 3. Escreva `src/escalas/<id>.test.ts` conferindo mínimo, máximo e faixas por item contra a publicação.
 4. Documente fontes e o que foi conferido em `docs/escalas/<id>.md`.
 
