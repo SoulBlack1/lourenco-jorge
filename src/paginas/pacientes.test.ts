@@ -7,12 +7,14 @@ import { criarBackendDemo, PROFISSIONAL_DEMO, type ArmazenamentoSimples } from '
 import { gerarDadosExemplo } from '../lib/dados-exemplo';
 import { ProvedorSessao } from '../lib/sessao';
 import type { EstadoAcesso } from '../lib/tipos-dados';
-import { ConteudoListaPacientes, filtrarPacientes, resumirPacientes } from './ListaPacientes';
+import { filtrarPacientes, resumirPacientes } from '../lib/resumo';
+import { ConteudoListaPacientes } from './ListaPacientes';
 import { PaginaEntrar } from './PaginaEntrar';
 import { PaginaEscala } from './PaginaEscala';
 
 const HOJE = new Date(2026, 11, 21, 15);
-const { pacientes, avaliacoes } = gerarDadosExemplo(HOJE);
+const { pacientes, internacoes, avaliacoes } = gerarDadosExemplo(HOJE);
+const acoes = { registrarAlta: async () => {}, desfazerAlta: async () => {}, novaInternacao: async () => {}, anular: async () => {} };
 
 function memoria(): ArmazenamentoSimples {
   const m = new Map<string, string>();
@@ -67,11 +69,16 @@ describe('lista de pacientes', () => {
 
   it('mostra os cartões com link para o paciente', () => {
     const html = renderToStaticMarkup(
-      createElement(MemoryRouter, null, createElement(ConteudoListaPacientes, { pacientes, avaliacoes, hoje: HOJE })),
+      createElement(MemoryRouter, null, createElement(ConteudoListaPacientes, {
+          itens: filtrarPacientes(resumos, 'internados', ''), total: 70, contagens: { internados: 70, alta: 1 }, filtro: 'internados',
+          onFiltro: () => {}, busca: '', onBusca: () => {}, onMais: () => {}, hoje: HOJE,
+        })),
     );
     expect(html).toContain('/pacientes/exemplo-p1"');
     expect(html).toContain('D13 de internação');
     expect(html).not.toContain('/pacientes/exemplo-p3"');
+    expect(html).toContain('Mostrando 2 de 70 pacientes.');
+    expect(html).toContain('Mostrar mais');
   });
 });
 
@@ -82,7 +89,7 @@ describe('painel de evolução do paciente', () => {
   function painel(escalaInicial?: string) {
     return texto(
       renderToStaticMarkup(
-        createElement(MemoryRouter, null, createElement(PainelPaciente, { paciente: p1, avaliacoes: doP1, hoje: HOJE, escalaInicial, onAlta: async () => {} })),
+        createElement(MemoryRouter, null, createElement(PainelPaciente, { paciente: p1, internacoes: internacoes.filter((i) => i.pacienteId === p1.id), avaliacoes: doP1, hoje: HOJE, escalaInicial, profissional: PROFISSIONAL_DEMO, acoes })),
       ),
     );
   }
@@ -112,24 +119,69 @@ describe('painel de evolução do paciente', () => {
 
   it('paciente sem avaliações mostra o convite para a primeira', () => {
     const html = renderToStaticMarkup(
-      createElement(MemoryRouter, null, createElement(PainelPaciente, { paciente: p1, avaliacoes: [], hoje: HOJE })),
+      createElement(MemoryRouter, null, createElement(PainelPaciente, { paciente: p1, internacoes: internacoes.filter((i) => i.pacienteId === p1.id), avaliacoes: [], hoje: HOJE })),
     );
     expect(html).toContain('Nenhuma avaliação registrada');
     expect(html).not.toContain('grafico-svg');
   });
 
-  it('paciente com alta não oferece nova avaliação e mostra a data da alta', () => {
+  it('paciente com alta oferece reinternação e só lançamento atrasado', () => {
     const p3 = pacientes[2]!;
     const html = renderToStaticMarkup(
       createElement(
         MemoryRouter,
         null,
-        createElement(PainelPaciente, { paciente: p3, avaliacoes: avaliacoes.filter((a) => a.pacienteId === p3.id), hoje: HOJE, onAlta: async () => {} }),
+        createElement(PainelPaciente, {
+          paciente: p3, internacoes: internacoes.filter((i) => i.pacienteId === p3.id),
+          avaliacoes: avaliacoes.filter((a) => a.pacienteId === p3.id), hoje: HOJE, acoes,
+        }),
       ),
     );
     expect(html).toContain('Alta em');
-    expect(html).toContain('Reabrir internação');
-    expect(html).not.toContain('/nova"');
+    expect(html).toContain('Nova internação');
+    expect(html).toContain('Desfazer alta');
+    expect(html).toContain('Lançar avaliação atrasada');
+    expect(html).not.toContain('Nova avaliação');
+  });
+});
+
+describe('internações e anulação no painel', () => {
+  const p1 = pacientes[0]!;
+  const i1 = internacoes.find((i) => i.pacienteId === p1.id)!;
+  const antiga = { ...i1, id: 'antiga', entrada: '2026-10-01', alta: '2026-10-10', criadoEm: '2026-10-01T12:00:00Z' };
+  const modelo = avaliacoes.find((a) => a.pacienteId === p1.id && a.escalaId === 'rass')!;
+  const pagina = (lista: typeof avaliacoes, profissional = PROFISSIONAL_DEMO) =>
+    texto(
+      renderToStaticMarkup(
+        createElement(MemoryRouter, null, createElement(PainelPaciente, { paciente: p1, internacoes: [antiga, i1], avaliacoes: lista, hoje: HOJE, profissional, acoes })),
+      ),
+    );
+
+  it('abre na internação atual, com o dia certo, sem misturar as avaliações da anterior', () => {
+    const html = pagina([
+      { ...modelo, id: 'x', escalaId: 'perme', internacaoId: 'antiga', pontuacaoTotal: 31, avaliadoEm: '2026-10-05T12:00:00Z' },
+      modelo,
+    ]);
+    expect(html).toContain('2 internações');
+    expect(html).toContain('1ª · 01/10/2026 a 10/10/2026');
+    expect(html).toContain('D13 de internação');
+    expect(html.match(/class="cartao-resumo"/g)).toHaveLength(1);
+    expect(html).not.toContain('Perme Escore');
+  });
+
+  it('anulada fica só no histórico, com motivo e autor, e não entra na variação', () => {
+    const anulada = { ...modelo, id: 'y', pontuacaoTotal: 4, avaliadoEm: new Date(new Date(modelo.avaliadoEm).getTime() + 36e5).toISOString(), anulacao: { motivo: 'paciente errado', autorNome: 'Eva', anuladaEm: HOJE.toISOString() } };
+    const html = pagina([modelo, anulada]);
+    expect(html).toContain('1 avaliação');
+    expect(html).not.toContain('desde a anterior');
+    expect(html).toContain('Anulada por Eva');
+    expect(html).toContain('Motivo: paciente errado');
+    expect(html.match(/aria-label="Anular /g)).toHaveLength(1);
+  });
+
+  it('quem não avaliou nem coordena não vê o botão de anular', () => {
+    expect(pagina([modelo], { ...PROFISSIONAL_DEMO, id: 'outra' })).not.toContain('aria-label="Anular ');
+    expect(pagina([modelo], { ...PROFISSIONAL_DEMO, id: 'outra', papel: 'coordenador' })).toContain('aria-label="Anular ');
   });
 });
 

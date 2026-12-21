@@ -20,3 +20,20 @@ export function escolherConexao(url: string | undefined, chave: string | undefin
   if (u && c) return { url: u, chave: c };
   return producao ? CONEXAO_PADRAO : null;
 }
+
+/** Wi-Fi ruim pode deixar um pedido pendurado por minutos; depois deste prazo ele vira falha de conexão. */
+export const PRAZO_REDE_MS = 20_000;
+
+export async function buscarComPrazo(entrada: RequestInfo | URL, opcoes: RequestInit = {}): Promise<Response> {
+  const controle = new AbortController();
+  const relogio = setTimeout(() => controle.abort(new DOMException('timed out', 'TimeoutError')), PRAZO_REDE_MS);
+  const cancelar = () => controle.abort(opcoes.signal?.reason);
+  if (opcoes.signal?.aborted) cancelar();
+  opcoes.signal?.addEventListener('abort', cancelar);
+  try {
+    return await fetch(entrada, { ...opcoes, signal: controle.signal });
+  } finally {
+    clearTimeout(relogio);
+    opcoes.signal?.removeEventListener('abort', cancelar);
+  }
+}

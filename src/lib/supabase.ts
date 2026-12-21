@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { escolherConexao } from './conexao';
+import { buscarComPrazo, escolherConexao } from './conexao';
 
 /**
  * Cliente Supabase do app. No site publicado ele sempre existe; em desenvolvimento,
@@ -11,6 +11,6 @@ const conexao = escolherConexao(
   import.meta.env.PROD,
 );
 
-export const supabase: SupabaseClient | null = conexao ? createClient(conexao.url, conexao.chave) : null;
+export const supabase: SupabaseClient | null = conexao ? createClient(conexao.url, conexao.chave, { global: { fetch: buscarComPrazo } }) : null;
 
 export const supabaseConfigurado = supabase !== null;

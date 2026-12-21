@@ -1,51 +1,30 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { normalizarBusca } from '../escalas/apresentacao';
+import { ErroCarregar } from '../componentes/ErroCarregar';
 import { diaDeInternacao, formatarData } from '../escalas/evolucao';
-import { useCarregar } from '../lib/sessao';
-import type { AvaliacaoSalva, Paciente } from '../lib/tipos-dados';
+import { mensagemDe } from '../lib/erros';
+import { useBackendAtivo, useCarregar, useEspera } from '../lib/sessao';
+import type { FiltroPacientes, ResumoPaciente } from '../lib/tipos-dados';
 
-type Filtro = 'internados' | 'alta' | 'todos';
+const POR_PAGINA = 50;
+const ROTULOS: Record<FiltroPacientes, string> = { internados: 'Internados', alta: 'Com alta', todos: 'Todos' };
 
-interface ResumoPaciente {
-  paciente: Paciente;
-  ultima: string | null;
-  escalas: number;
-  avaliacoes: number;
+interface PropsConteudo {
+  itens: ResumoPaciente[];
+  /** Pacientes que atendem ao filtro e à busca, em todas as páginas. */
+  total: number;
+  contagens: { internados: number; alta: number } | null;
+  filtro: FiltroPacientes;
+  onFiltro: (f: FiltroPacientes) => void;
+  busca: string;
+  onBusca: (texto: string) => void;
+  onMais?: () => void;
+  carregando?: boolean;
+  hoje?: Date;
 }
 
-export function resumirPacientes(pacientes: Paciente[], avaliacoes: AvaliacaoSalva[]): ResumoPaciente[] {
-  const porPaciente = new Map<string, AvaliacaoSalva[]>();
-  for (const a of avaliacoes) porPaciente.set(a.pacienteId, [...(porPaciente.get(a.pacienteId) ?? []), a]);
-  return pacientes.map((paciente) => {
-    const lista = porPaciente.get(paciente.id) ?? [];
-    const ultima = lista.reduce<string | null>((m, a) => (m === null || a.avaliadoEm > m ? a.avaliadoEm : m), null);
-    return { paciente, ultima, escalas: new Set(lista.map((a) => a.escalaId)).size, avaliacoes: lista.length };
-  });
-}
-
-export function filtrarPacientes(resumos: ResumoPaciente[], filtro: Filtro, busca: string): ResumoPaciente[] {
-  const alvo = normalizarBusca(busca);
-  return resumos
-    .filter((r) => (filtro === 'todos' ? true : filtro === 'alta' ? r.paciente.dataAlta !== null : r.paciente.dataAlta === null))
-    .filter((r) =>
-      !alvo
-        ? true
-        : [r.paciente.prontuario, r.paciente.leito, r.paciente.iniciais].some((t) => t && normalizarBusca(t).includes(alvo)),
-    )
-    .sort((a, b) => (b.ultima ?? '').localeCompare(a.ultima ?? '') || a.paciente.prontuario.localeCompare(b.paciente.prontuario));
-}
-
-const ROTULOS: Record<Filtro, string> = { internados: 'Internados', alta: 'Com alta', todos: 'Todos' };
-
-export function ConteudoListaPacientes({ pacientes, avaliacoes, hoje = new Date() }: { pacientes: Paciente[]; avaliacoes: AvaliacaoSalva[]; hoje?: Date }) {
-  const [parametros, setParametros] = useSearchParams();
-  const [busca, setBusca] = useState('');
-  const filtro = (['internados', 'alta', 'todos'] as const).find((f) => f === parametros.get('filtro')) ?? 'internados';
-  const resumos = useMemo(() => resumirPacientes(pacientes, avaliacoes), [pacientes, avaliacoes]);
-  const visiveis = useMemo(() => filtrarPacientes(resumos, filtro, busca), [resumos, filtro, busca]);
-  const contagem = (f: Filtro) => filtrarPacientes(resumos, f, '').length;
-
+export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFiltro, busca, onBusca, onMais, carregando = false, hoje = new Date() }: PropsConteudo) {
+  const contagem = (f: FiltroPacientes) => (!contagens ? '' : f === 'todos' ? contagens.internados + contagens.alta : contagens[f]);
   return (
     <>
       <div className="catalogo-filtros">
@@ -55,16 +34,16 @@ export function ConteudoListaPacientes({ pacientes, avaliacoes, hoje = new Date(
             <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" />
             <path d="M13 13l4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
-          <input type="search" placeholder="Buscar por prontuário, leito ou iniciais" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <input type="search" placeholder="Buscar por prontuário, leito ou iniciais" value={busca} onChange={(e) => onBusca(e.target.value)} />
         </label>
         <div className="chips" role="group" aria-label="Filtrar pacientes">
-          {(Object.keys(ROTULOS) as Filtro[]).map((f) => (
+          {(Object.keys(ROTULOS) as FiltroPacientes[]).map((f) => (
             <button
               key={f}
               type="button"
               className="chip"
               aria-pressed={filtro === f}
-              onClick={() => setParametros(f === 'internados' ? {} : { filtro: f }, { replace: true })}
+              onClick={() => onFiltro(f)}
             >
               {ROTULOS[f]} <span className="chip-contagem">{contagem(f)}</span>
             </button>
@@ -72,13 +51,17 @@ export function ConteudoListaPacientes({ pacientes, avaliacoes, hoje = new Date(
         </div>
       </div>
 
-      {visiveis.length === 0 ? (
-        <p className="vazio">
-          {pacientes.length === 0 ? 'Nenhum paciente cadastrado ainda.' : 'Nenhum paciente encontrado com esse filtro.'}
+      {itens.length === 0 ? (
+        <p className="vazio" role="status">
+          {carregando
+            ? 'Carregando pacientes…'
+            : contagens && contagens.internados + contagens.alta === 0
+              ? 'Nenhum paciente cadastrado ainda.'
+              : 'Nenhum paciente encontrado com esse filtro.'}
         </p>
       ) : (
         <ul className="grade-pacientes">
-          {visiveis.map(({ paciente: p, ultima, escalas, avaliacoes: n }) => {
+          {itens.map(({ paciente: p, ultima, escalas, avaliacoes: n }) => {
             const dia = diaDeInternacao(p.dataInternacao, hoje, p.dataAlta);
             return (
               <li key={p.id}>
@@ -106,14 +89,66 @@ export function ConteudoListaPacientes({ pacientes, avaliacoes, hoje = new Date(
           })}
         </ul>
       )}
+      {itens.length > 0 && (
+        <div className="paginacao">
+          <p className="dica" role="status">
+            {itens.length < total ? `Mostrando ${itens.length} de ${total} pacientes.` : total === 1 ? '1 paciente.' : `${total} pacientes.`}
+          </p>
+          {itens.length < total && onMais && (
+            <button type="button" className="botao" onClick={onMais} disabled={carregando}>
+              {carregando ? 'Carregando…' : 'Mostrar mais'}
+            </button>
+          )}
+        </div>
+      )}
     </>
   );
 }
 
+/** Páginas da lista já carregadas. Trocar o filtro ou a busca recomeça da primeira. */
+function usePaginas(filtro: FiltroPacientes, busca: string) {
+  const backend = useBackendAtivo();
+  const [lista, setLista] = useState<{ itens: ResumoPaciente[]; total: number } | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const pedido = useRef(0);
+
+  const buscar = useCallback(
+    async (jaCarregados: ResumoPaciente[]) => {
+      if (!backend) return;
+      const meu = ++pedido.current;
+      setCarregando(true);
+      setErro(null);
+      try {
+        const pagina = await backend.listarPacientes({ busca, filtro, limite: POR_PAGINA, deslocamento: jaCarregados.length });
+        if (meu !== pedido.current) return;
+        // Uma avaliação nova pode mudar a ordem entre uma página e outra; ninguém aparece duas vezes.
+        const ids = new Set(jaCarregados.map((r) => r.paciente.id));
+        setLista({ itens: [...jaCarregados, ...pagina.itens.filter((r) => !ids.has(r.paciente.id))], total: pagina.total });
+      } catch (e) {
+        if (meu === pedido.current) setErro(mensagemDe(e, 'Não foi possível carregar os pacientes.'));
+      } finally {
+        if (meu === pedido.current) setCarregando(false);
+      }
+    },
+    [backend, busca, filtro],
+  );
+
+  useEffect(() => {
+    setLista(null);
+    void buscar([]);
+  }, [buscar]);
+
+  const itens = lista?.itens ?? [];
+  return { itens, total: lista?.total ?? 0, erro, carregando, mais: () => void buscar(itens) };
+}
+
 export function ListaPacientes() {
-  const pacientes = useCarregar((b) => b.listarPacientes(), []);
-  const avaliacoes = useCarregar((b) => b.listarAvaliacoes(), []);
-  const erro = pacientes.erro ?? avaliacoes.erro;
+  const [parametros, setParametros] = useSearchParams();
+  const [busca, setBusca] = useState('');
+  const filtro = (['internados', 'alta', 'todos'] as const).find((f) => f === parametros.get('filtro')) ?? 'internados';
+  const lista = usePaginas(filtro, useEspera(busca, 300));
+  const contagens = useCarregar((b) => b.contarPacientes(), []);
   return (
     <main id="conteudo" className="catalogo">
       <header className="catalogo-cabecalho cabecalho-com-acao">
@@ -125,11 +160,25 @@ export function ListaPacientes() {
           Cadastrar paciente
         </Link>
       </header>
-      {erro && <p className="erro" role="alert">{erro}</p>}
-      {pacientes.dados && avaliacoes.dados ? (
-        <ConteudoListaPacientes pacientes={pacientes.dados} avaliacoes={avaliacoes.dados} />
-      ) : (
-        !erro && <p className="dica" role="status">Carregando pacientes…</p>
+      <ErroCarregar
+        erro={lista.erro ?? contagens.erro}
+        onTentar={() => {
+          lista.mais();
+          contagens.atualizar();
+        }}
+      />
+      {!(lista.erro && lista.itens.length === 0) && (
+        <ConteudoListaPacientes
+          itens={lista.itens}
+          total={lista.total}
+          contagens={contagens.dados}
+          filtro={filtro}
+          onFiltro={(f) => setParametros(f === 'internados' ? {} : { filtro: f }, { replace: true })}
+          busca={busca}
+          onBusca={setBusca}
+          onMais={lista.mais}
+          carregando={lista.carregando}
+        />
       )}
     </main>
   );

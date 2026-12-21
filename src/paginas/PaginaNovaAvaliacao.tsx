@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ErroCarregar } from '../componentes/ErroCarregar';
 import { escalaCombinaComBusca } from '../escalas/apresentacao';
 import { catalogo } from '../escalas/categorias';
 import { formatarData } from '../escalas/evolucao';
@@ -14,7 +15,7 @@ export function PaginaNovaAvaliacao() {
 
   const ultimaPorEscala = useMemo(() => {
     const m = new Map<string, string>();
-    for (const a of avaliacoes.dados ?? []) if ((m.get(a.escalaId) ?? '') < a.avaliadoEm) m.set(a.escalaId, a.avaliadoEm);
+    for (const a of avaliacoes.dados ?? []) if (!a.anulacao && (m.get(a.escalaId) ?? '') < a.avaliadoEm) m.set(a.escalaId, a.avaliadoEm);
     return m;
   }, [avaliacoes.dados]);
 
@@ -38,7 +39,13 @@ export function PaginaNovaAvaliacao() {
         <h1>Nova avaliação{p ? ` · ${p.prontuario}` : ''}</h1>
         <p>Escolha a escala. As que já foram aplicadas mostram a data da última avaliação.</p>
       </header>
-      {(paciente.erro || avaliacoes.erro) && <p className="erro" role="alert">{paciente.erro ?? avaliacoes.erro}</p>}
+      <ErroCarregar
+        erro={paciente.erro ?? avaliacoes.erro}
+        onTentar={() => {
+          paciente.atualizar();
+          avaliacoes.atualizar();
+        }}
+      />
       <div className="catalogo-filtros">
         <label className="busca">
           <span className="visualmente-oculto">Buscar escala</span>

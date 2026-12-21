@@ -576,7 +576,9 @@ fieldset { border: 1px solid var(--borda); border-radius: var(--raio-p); backgro
 .tabela th, .tabela td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--borda); vertical-align: top; }
 .tabela thead th { color: var(--texto-2); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
 .tabela td.numero { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
-.seletor-escala select { min-width: min(320px, 100%); }
+.seletor-escala { min-width: 0; max-width: 100%; }
+.seletor-escala select { width: 100%; max-width: 100%; text-overflow: ellipsis; }
+@media (min-width: 560px) { .seletor-escala select { min-width: 320px; } }
 
 @media (forced-colors: active) {
   .serie-linha { stroke: CanvasText; }
@@ -593,3 +595,32 @@ fieldset { border: 1px solid var(--borda); border-radius: var(--raio-p); backgro
   .item.pendente { margin-left: -10px; padding-left: 8px; }
   .catalogo-cabecalho h1, .cabecalho-escala h1 { font-size: 1.45rem; }
 }
+
+/* Fase 1: avisos com ação, paginação, internações, anulação */
+.aviso-acao { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin: 0 0 16px; }
+.aviso p { margin: 0 0 8px; }
+.faixa-conexao { position: sticky; top: 0; z-index: 12; }
+.paginacao { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 16px; }
+.seletor-internacao { margin: 12px 0 0; }
+.seletor-internacao .chips { margin-top: 6px; }
+.seletor-internacao .chip { min-height: 44px; }
+.texto-confirmar { margin: 0; max-width: 48ch; flex-basis: 100%; font-size: 0.92rem; }
+.confirmar-alta small { font-weight: 400; color: var(--texto-2); }
+.seletor-paciente { display: grid; gap: 12px; }
+.salvar .acoes-linha .botao { justify-self: auto; }
+.selo-anulada { background: var(--perigo-suave); color: var(--perigo); }
+.anulada td { color: var(--texto-2); border-bottom: 0; }
+.anulada .valor-historico { text-decoration: line-through; }
+.linha-motivo td { color: var(--texto-2); font-size: 0.86rem; padding-top: 0; white-space: normal; }
+.form-anular { display: grid; gap: 10px; padding: 6px 0; }
+/* Dentro da tabela que rola para o lado, o texto e o formulário ocupam só a largura visível. */
+.tabela-rolagem { container-type: inline-size; }
+.largura-visivel { position: sticky; left: 10px; width: calc(100cqi - 20px); max-width: 560px; white-space: normal; overflow-wrap: anywhere; }
+/* Fica à vista assim que a página abre, acima do resumo fixo do rodapé. */
+.aviso-rascunho {
+  position: fixed; z-index: 11; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto;
+  box-shadow: var(--sombra);
+}
+.form-anular label { display: grid; gap: 4px; font-weight: 600; font-size: 0.92rem; }
+.form-anular small { font-weight: 400; color: var(--texto-2); }
+.form-anular textarea { min-height: 44px; padding: 8px 10px; border: 1px solid var(--borda-forte); border-radius: var(--raio-p); background: var(--superficie); font-weight: 400; }

@@ -32,8 +32,7 @@ export function PaginaEntrar() {
       if (ehBackendDemo(backend)) {
         await backend.entrar('', '');
         if (carregarExemplo) {
-          const { pacientes, avaliacoes } = gerarDadosExemplo();
-          backend.importarExemplo(pacientes, avaliacoes);
+          backend.importarExemplo(gerarDadosExemplo());
         }
       } else {
         if (!email.trim() || !senha) throw new Error('Preencha e-mail e senha.');
@@ -75,7 +74,14 @@ export function PaginaEntrar() {
         <p className="entrar-sub">Fisioterapia · avaliação e evolução dos pacientes</p>
 
         {estado.tipo === 'carregando' && <p className="dica">Verificando a sessão…</p>}
-        {erroSessao && <p className="erro" role="alert">{erroSessao}</p>}
+        {erroSessao && (
+          <div className="aviso" role="alert">
+            <p>{erroSessao}</p>
+            <button type="button" className="botao" onClick={recarregar}>
+              Tentar de novo
+            </button>
+          </div>
+        )}
 
         {demo ? (
           <form onSubmit={entrar} className="form-entrar">
@@ -144,7 +150,7 @@ export function PaginaEntrar() {
 
 /** Entrou, mas o cadastro de profissional ainda não foi liberado pela coordenação. */
 export function PaginaAcessoPendente({ email }: { email: string }) {
-  const { backend, recarregar } = useSessao();
+  const { sair, recarregar } = useSessao();
   return (
     <main id="conteudo" className="pagina-entrar">
       <section className="cartao-entrar" aria-labelledby="titulo-pendente">
@@ -157,7 +163,7 @@ export function PaginaAcessoPendente({ email }: { email: string }) {
           <button type="button" className="botao botao-primario" onClick={recarregar}>
             Verificar de novo
           </button>
-          <button type="button" className="botao" onClick={() => backend?.sair()}>
+          <button type="button" className="botao" onClick={() => void sair().catch(() => recarregar())}>
             Sair
           </button>
         </div>

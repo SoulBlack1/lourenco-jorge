@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { Citacao } from '../componentes/Citacao';
+import { ErroCarregar } from '../componentes/ErroCarregar';
 import { FormularioEscala } from '../componentes/FormularioEscala';
 import { itensAConferir } from '../escalas/apresentacao';
 import { categoriaDaEscala } from '../escalas/categorias';
@@ -64,6 +65,7 @@ export function PaginaEscala() {
           ))}
         </div>
       )}
+      <ErroCarregar erro={paciente.erro} onTentar={paciente.atualizar} />
       <FormularioEscala key={`${escala.id}-${pacienteId ?? ''}`} escala={escala} pacienteFixo={pacienteId ? (paciente.dados ?? { id: pacienteId }) : undefined} />
     </main>
   );

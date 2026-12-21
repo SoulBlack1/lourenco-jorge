@@ -1,16 +1,25 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { ehBackendDemo } from '../lib/backend-demo';
+import { mensagemDe } from '../lib/erros';
+import { apagarTodosRascunhos } from '../lib/rascunho';
 import { useSessao } from '../lib/sessao';
 
 export function Topo() {
-  const { backend, estado } = useSessao();
+  const { backend, estado, erro, recarregar, sair: encerrar } = useSessao();
   const navegar = useNavigate();
   const [confirmandoApagar, setConfirmandoApagar] = useState(false);
+  const [erroSair, setErroSair] = useState<string | null>(null);
   const ativo = estado.tipo === 'ativo' ? estado.profissional : null;
 
   async function sair() {
-    await backend?.sair();
+    setErroSair(null);
+    try {
+      await encerrar();
+    } catch (e) {
+      setErroSair(`Você ainda não saiu. ${mensagemDe(e, 'Tente de novo.')}`);
+      return;
+    }
     navegar('/entrar', { replace: true });
   }
 
@@ -44,6 +53,14 @@ export function Topo() {
           )}
         </div>
       </header>
+      {ativo && (erroSair ?? erro) && (
+        <div className="faixa-demo faixa-conexao" role="alert">
+          <span>{erroSair ?? <><strong>{erro}</strong> O que está preenchido nesta tela continua aqui.</>}</span>
+          <button type="button" className="botao-topo" onClick={erroSair ? sair : recarregar}>
+            Tentar de novo
+          </button>
+        </div>
+      )}
       {ehBackendDemo(backend) && (
         <div className="faixa-demo" role="note">
           <span>
@@ -58,6 +75,7 @@ export function Topo() {
                   className="botao-topo perigo"
                   onClick={() => {
                     backend.apagarTudo();
+                    apagarTodosRascunhos();
                     setConfirmandoApagar(false);
                     navegar('/entrar', { replace: true });
                   }}

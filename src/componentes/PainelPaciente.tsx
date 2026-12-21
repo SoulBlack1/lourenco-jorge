@@ -5,111 +5,40 @@ import {
   amplitudeDaEscala,
   bandasDaEscala,
   coresDasEscalas,
-  diaDeInternacao,
   formatarData,
   formatarDataHora,
   formatarVariacao,
   normalizar,
   resumoPorEscala,
-  rotuloDoValor,
   type ResumoEscala,
 } from '../escalas/evolucao';
 import { buscarEscala } from '../escalas/registro';
-import type { AvaliacaoSalva, Paciente } from '../lib/tipos-dados';
+import type { AvaliacaoSalva, Internacao, Paciente, Profissional } from '../lib/tipos-dados';
+import { CabecalhoPaciente, SeletorInternacao } from './InternacaoPaciente';
+import { HistoricoAvaliacoes } from './HistoricoAvaliacoes';
 import { GraficoEvolucao, Minigrafico, type SerieGrafico } from './GraficoEvolucao';
+
+export interface AcoesPaciente {
+  registrarAlta(internacaoId: string, data: string): Promise<void>;
+  desfazerAlta(internacaoId: string): Promise<void>;
+  novaInternacao(dados: { leito: string; entrada: string }): Promise<void>;
+  anular(avaliacaoId: string, motivo: string): Promise<void>;
+}
 
 interface Props {
   paciente: Paciente;
+  /** Da mais antiga para a mais recente. */
+  internacoes: Internacao[];
   avaliacoes: AvaliacaoSalva[];
   hoje?: Date;
   /** Escala aberta no gráfico individual. Padrão: a avaliada mais recentemente. */
   escalaInicial?: string;
-  onAlta?: (data: string | null) => Promise<void>;
+  profissional?: Profissional;
+  acoes?: AcoesPaciente;
 }
 
 function nomeCurto(r: ResumoEscala): string {
   return r.escala.sigla ?? r.escala.nome;
-}
-
-function hojeISO(hoje: Date): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${hoje.getFullYear()}-${p(hoje.getMonth() + 1)}-${p(hoje.getDate())}`;
-}
-
-function dataCurta(iso: string): string {
-  return formatarData(new Date(`${iso}T12:00`).getTime(), true);
-}
-
-/** Cabeçalho com dados do paciente e as ações de alta e nova avaliação. */
-function CabecalhoPaciente({ paciente, hoje, onAlta }: { paciente: Paciente; hoje: Date; onAlta?: Props['onAlta'] }) {
-  const [registrandoAlta, setRegistrandoAlta] = useState(false);
-  const [dataAlta, setDataAlta] = useState(hojeISO(hoje));
-  const [erro, setErro] = useState<string | null>(null);
-  const dia = diaDeInternacao(paciente.dataInternacao, hoje, paciente.dataAlta);
-
-  async function salvarAlta(data: string | null) {
-    if (!onAlta) return;
-    setErro(null);
-    try {
-      await onAlta(data);
-      setRegistrandoAlta(false);
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível salvar.');
-    }
-  }
-
-  return (
-    <header className="cabecalho-paciente">
-      <div>
-        <p className="rotulo-secao">Paciente</p>
-        <h1>
-          {paciente.prontuario}
-          {paciente.iniciais && <span className="iniciais"> · {paciente.iniciais}</span>}
-        </h1>
-        <ul className="dados-paciente">
-          {paciente.leito && !paciente.dataAlta && <li>Leito {paciente.leito}</li>}
-          {paciente.dataInternacao && <li>Internação em {dataCurta(paciente.dataInternacao)}</li>}
-          {dia !== null && <li>{paciente.dataAlta ? `${dia} dias de internação` : `D${dia} de internação`}</li>}
-          {paciente.dataAlta && <li className="selo selo-alta">Alta em {dataCurta(paciente.dataAlta)}</li>}
-        </ul>
-      </div>
-      <div className="acoes-paciente">
-        {!paciente.dataAlta && (
-          <Link to={`/pacientes/${paciente.id}/nova`} className="botao botao-primario">
-            Nova avaliação
-          </Link>
-        )}
-        {onAlta &&
-          (paciente.dataAlta ? (
-            <button type="button" className="botao" onClick={() => salvarAlta(null)}>
-              Reabrir internação
-            </button>
-          ) : registrandoAlta ? (
-            <div className="confirmar-alta" role="group" aria-label="Registrar alta">
-              <label>
-                Data da alta
-                <input type="date" value={dataAlta} max={hojeISO(hoje)} onChange={(e) => setDataAlta(e.target.value)} />
-              </label>
-              <button type="button" className="botao botao-primario" onClick={() => salvarAlta(dataAlta)}>
-                Confirmar alta
-              </button>
-              <button type="button" className="botao" onClick={() => setRegistrandoAlta(false)}>
-                Cancelar
-              </button>
-            </div>
-          ) : (
-            <button type="button" className="botao" onClick={() => setRegistrandoAlta(true)}>
-              Registrar alta
-            </button>
-          ))}
-        {erro && (
-          <p className="erro" role="alert">
-            {erro}
-          </p>
-        )}
-      </div>
-    </header>
-  );
 }
 
 /** Um cartão por escala aplicada: último valor, faixa, variação e linha de tendência. */
@@ -379,45 +308,18 @@ function VisaoCombinada({ resumos }: { resumos: ResumoEscala[] }) {
   );
 }
 
-function Historico({ avaliacoes }: { avaliacoes: AvaliacaoSalva[] }) {
-  const linhas = [...avaliacoes].sort((a, b) => b.avaliadoEm.localeCompare(a.avaliadoEm));
-  return (
-    <section className="secao" aria-labelledby="titulo-historico">
-      <h2 id="titulo-historico">Histórico de avaliações</h2>
-      <div className="tabela-rolagem">
-        <table className="tabela">
-          <thead>
-            <tr>
-              <th scope="col">Data</th>
-              <th scope="col">Escala</th>
-              <th scope="col">Resultado</th>
-              <th scope="col">Faixa</th>
-              <th scope="col">Profissional</th>
-            </tr>
-          </thead>
-          <tbody>
-            {linhas.map((a) => {
-              const escala = buscarEscala(a.escalaId);
-              return (
-                <tr key={a.id}>
-                  <td>{formatarDataHora(new Date(a.avaliadoEm).getTime())}</td>
-                  <td>{escala?.sigla ?? escala?.nome ?? a.escalaId}</td>
-                  <td className="numero">{escala ? rotuloDoValor(escala, a.pontuacaoTotal, a.faixaTexto) : formatarNumero(a.pontuacaoTotal)}</td>
-                  <td>{escala?.pontuacao?.modo === 'regra' ? '—' : (a.faixaTexto ?? '—')}</td>
-                  <td>{a.avaliadorNome ?? '—'}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
-
 /** Painel de evolução do paciente. Só exibe: recebe os dados já carregados. */
-export function PainelPaciente({ paciente, avaliacoes, hoje = new Date(), escalaInicial, onAlta }: Props) {
-  const resumos = useMemo(() => resumoPorEscala(avaliacoes, buscarEscala), [avaliacoes]);
+export function PainelPaciente({ paciente, internacoes, avaliacoes, hoje = new Date(), escalaInicial, profissional, acoes }: Props) {
+  const ultima = internacoes[internacoes.length - 1];
+  // Guarda a escolha só quando é uma internação anterior; sem escolha, vale sempre a última (mesmo depois de reinternar).
+  const [anterior, setAnterior] = useState<string | null>(null);
+  const internacao = internacoes.find((i) => i.id === anterior) ?? ultima;
+  const daInternacao = useMemo(
+    () => (internacoes.length > 1 ? avaliacoes.filter((a) => a.internacaoId === internacao?.id) : avaliacoes),
+    [avaliacoes, internacoes, internacao?.id],
+  );
+  const validas = useMemo(() => daInternacao.filter((a) => !a.anulacao), [daInternacao]);
+  const resumos = useMemo(() => resumoPorEscala(validas, buscarEscala), [validas]);
   const maisRecente = useMemo(
     () => [...resumos].sort((a, b) => b.ultimo.x - a.ultimo.x)[0]?.escala.id,
     [resumos],
@@ -427,15 +329,28 @@ export function PainelPaciente({ paciente, avaliacoes, hoje = new Date(), escala
 
   return (
     <>
-      <CabecalhoPaciente paciente={paciente} hoje={hoje} onAlta={onAlta} />
+      <CabecalhoPaciente paciente={paciente} internacao={internacao} ehUltima={internacao?.id === ultima?.id} hoje={hoje} acoes={acoes} />
+      {internacoes.length > 1 && internacao && (
+        <SeletorInternacao
+          internacoes={internacoes}
+          selecionada={internacao.id}
+          onEscolher={(id) => setAnterior(id === ultima?.id ? null : id)}
+        />
+      )}
 
       {resumos.length === 0 ? (
         <section className="secao vazio-paciente">
-          <h2>Nenhuma avaliação registrada</h2>
-          <p>Lance a primeira avaliação para começar a acompanhar a evolução deste paciente.</p>
-          {!paciente.dataAlta && (
+          <h2>{daInternacao.length > 0 ? 'Nenhuma avaliação válida' : 'Nenhuma avaliação registrada'}</h2>
+          <p>
+            {daInternacao.length > 0
+              ? 'Todas as avaliações desta internação foram anuladas. Elas continuam no histórico abaixo.'
+              : internacao?.alta
+                ? 'Não há avaliações nesta internação.'
+                : 'Lance a primeira avaliação para começar a acompanhar a evolução deste paciente.'}
+          </p>
+          {internacao && !internacao.alta && (
             <Link to={`/pacientes/${paciente.id}/nova`} className="botao botao-primario">
-              Lançar primeira avaliação
+              {daInternacao.length > 0 ? 'Lançar avaliação' : 'Lançar primeira avaliação'}
             </Link>
           )}
         </section>
@@ -479,9 +394,10 @@ export function PainelPaciente({ paciente, avaliacoes, hoje = new Date(), escala
           )}
 
           {resumos.filter((r) => !amplitudeDaEscala(r.escala).tetoDoCampo).length > 1 && <VisaoCombinada resumos={resumos} />}
-
-          <Historico avaliacoes={avaliacoes} />
         </>
+      )}
+      {daInternacao.length > 0 && (
+        <HistoricoAvaliacoes key={internacao?.id} avaliacoes={daInternacao} profissional={profissional} onAnular={acoes?.anular} />
       )}
     </>
   );
