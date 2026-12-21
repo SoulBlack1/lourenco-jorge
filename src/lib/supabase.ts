@@ -1,12 +1,16 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const chave = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+import { escolherConexao } from './conexao';
 
 /**
- * Cliente Supabase do app, criado só quando as variáveis de ambiente existem.
- * Sem elas o app funciona para calcular escalas, mas não salva avaliações.
+ * Cliente Supabase do app. No site publicado ele sempre existe; em desenvolvimento,
+ * só quando as variáveis de ambiente estão preenchidas (senão, modo de demonstração).
  */
-export const supabase: SupabaseClient | null = url && chave ? createClient(url, chave) : null;
+const conexao = escolherConexao(
+  import.meta.env.VITE_SUPABASE_URL as string | undefined,
+  import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined,
+  import.meta.env.PROD,
+);
+
+export const supabase: SupabaseClient | null = conexao ? createClient(conexao.url, conexao.chave) : null;
 
 export const supabaseConfigurado = supabase !== null;
