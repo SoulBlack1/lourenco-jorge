@@ -7,14 +7,15 @@ import {
   coresDasEscalas,
   formatarData,
   formatarDataHora,
-  formatarVariacao,
   normalizar,
   resumoPorEscala,
   type ResumoEscala,
 } from '../escalas/evolucao';
 import { buscarEscala } from '../escalas/registro';
-import type { AvaliacaoSalva, Internacao, Paciente, Profissional } from '../lib/tipos-dados';
+import type { AvaliacaoSalva, Internacao, Paciente, Profissional, Reavaliacao } from '../lib/tipos-dados';
 import { CabecalhoPaciente, SeletorInternacao } from './InternacaoPaciente';
+import { PrazosReavaliacao } from './PrazoReavaliacao';
+import { Variacao } from './Variacao';
 import { HistoricoAvaliacoes } from './HistoricoAvaliacoes';
 import { GraficoEvolucao, Minigrafico, type SerieGrafico } from './GraficoEvolucao';
 
@@ -31,6 +32,8 @@ interface Props {
   internacoes: Internacao[];
   avaliacoes: AvaliacaoSalva[];
   hoje?: Date;
+  /** Prazos de reavaliação da internação aberta. */
+  prazos?: Reavaliacao[];
   /** Escala aberta no gráfico individual. Padrão: a avaliada mais recentemente. */
   escalaInicial?: string;
   profissional?: Profissional;
@@ -60,9 +63,14 @@ function CartaoResumo({ r, selecionada, onEscolher }: { r: ResumoEscala; selecio
         {r.ultimo.faixa && r.escala.pontuacao?.modo !== 'regra' && <span className="resumo-faixa">{r.ultimo.faixa}</span>}
         <span className="resumo-rodape">
           <span className="resumo-variacao">
-            {r.variacaoUltima === null
-              ? '1 avaliação'
-              : `${formatarVariacao(r.variacaoUltima)} desde a anterior · ${formatarVariacao(r.variacaoTotal ?? 0)} desde a 1ª · ${n} avaliações`}
+            {r.variacaoUltima === null ? (
+              '1 avaliação'
+            ) : (
+              <>
+                <Variacao escala={r.escala} valor={r.variacaoUltima} /> desde a anterior · <Variacao escala={r.escala} valor={r.variacaoTotal ?? 0} />{' '}
+                desde a 1ª · {n} avaliações
+              </>
+            )}
           </span>
           <Minigrafico
             pontos={r.pontos}
@@ -99,7 +107,7 @@ function TabelaEscala({ r, id }: { r: ResumoEscala; id: string }) {
                 <td>{formatarDataHora(p.x)}</td>
                 <td className="numero">{p.rotulo}</td>
                 {r.escala.pontuacao?.modo !== 'regra' && r.escala.interpretacao.faixas.length > 0 && <td>{p.faixa ?? '—'}</td>}
-                <td className="numero">{anterior ? formatarVariacao(Math.round((p.y - anterior.y) * 10) / 10) : '—'}</td>
+                <td className="numero">{anterior ? <Variacao escala={r.escala} valor={Math.round((p.y - anterior.y) * 10) / 10} /> : '—'}</td>
                 <td>{p.avaliadorNome ?? '—'}</td>
                 <td>{p.observacoes ?? ''}</td>
               </tr>
@@ -135,6 +143,11 @@ function GraficoEscala({ r }: { r: ResumoEscala }) {
   const formatarY = (v: number) => (regra ? '' : formatarNumero(v));
   return (
     <div className="grafico-escala">
+      {r.variacaoTotal !== null && r.variacaoTotal !== 0 && (
+        <p>
+          Desde a primeira avaliação da internação: <Variacao escala={r.escala} valor={r.variacaoTotal} comDetalhe />
+        </p>
+      )}
       <GraficoEvolucao
         titulo={`Evolução de ${r.escala.nome}: ${r.pontos.length} avaliações, última ${r.ultimo.rotulo}`}
         series={[serie]}
@@ -309,7 +322,7 @@ function VisaoCombinada({ resumos }: { resumos: ResumoEscala[] }) {
 }
 
 /** Painel de evolução do paciente. Só exibe: recebe os dados já carregados. */
-export function PainelPaciente({ paciente, internacoes, avaliacoes, hoje = new Date(), escalaInicial, profissional, acoes }: Props) {
+export function PainelPaciente({ paciente, internacoes, avaliacoes, prazos = [], hoje = new Date(), escalaInicial, profissional, acoes }: Props) {
   const ultima = internacoes[internacoes.length - 1];
   // Guarda a escolha só quando é uma internação anterior; sem escolha, vale sempre a última (mesmo depois de reinternar).
   const [anterior, setAnterior] = useState<string | null>(null);
@@ -337,6 +350,8 @@ export function PainelPaciente({ paciente, internacoes, avaliacoes, hoje = new D
           onEscolher={(id) => setAnterior(id === ultima?.id ? null : id)}
         />
       )}
+
+      {internacao?.id === ultima?.id && <PrazosReavaliacao pacienteId={paciente.id} prazos={prazos} />}
 
       {resumos.length === 0 ? (
         <section className="secao vazio-paciente">

@@ -89,6 +89,15 @@ Itens cujo texto ainda não foi conferido na fonte levam `textoConferido: false`
 - **Nova avaliação** (`/pacientes/:id/nova` → `/pacientes/:id/avaliar/:escala`): a data do atendimento pode ser anterior ao registro, mas tem de cair dentro de uma internação. No dia em que houve alta e reinternação, a avaliação vai para a internação mais nova.
 - **Anulação**: no histórico, quem avaliou ou a coordenação anula uma avaliação errada, com motivo. Ela sai de gráficos, resumos e variações, continua no histórico e não pode ser “desanulada”.
 
+### Rotina da equipe
+
+- **Unidade** (`/unidade`): internados, avaliados hoje, reavaliações atrasadas, média semanal de IMS e Perme e mobilidade na alta. Não identifica pacientes.
+- **Passagem de plantão** (`/pacientes/:id/sbar`): SBAR já com leito, dia de internação, últimos resultados e o que está atrasado, para revisar e copiar.
+- **Melhora ou piora**: `src/escalas/sentido.ts` diz se subir é bom ou ruim em cada escala, a partir do resumo de interpretação dela. RASS, Ramsay e WIfI ficam neutras. A diferença mínima aparece só onde a escala já cita a fonte (Perme e FSS-ICU).
+- **Coordenação** (`/coordenacao`, exige verificação em duas etapas): conferir textos com a ficha oficial, definir prazos de reavaliação, montar pacotes de escalas, ver o tempo de preenchimento e exportar para pesquisa.
+- **Minha conta** (`/conta`): verificação em duas etapas por aplicativo autenticador. Quem ativa só acessa os dados com o código, e isso é garantido no banco. Celular perdido: um administrador remove o fator em Authentication → Users no painel do Supabase.
+- **Piloto**: roteiro em `docs/piloto.md`.
+
 ### Rede instável
 
 - Falha ao verificar a sessão não tira ninguém da tela: o app avisa e tenta de novo quando a rede volta. Só vai para o login quem está mesmo sem sessão.
@@ -118,7 +127,9 @@ Da fase 1 (o site anterior também funciona com elas):
 
 Antes da fase 1, os dados foram copiados para o schema `copia_antes_fase1`, que a API não expõe; apague-o quando a fase 1 estiver estável.
 
-**Ainda não aplicada**, para alguns dias depois, com backup feito: `supabase/pendentes/etapa2_remover_colunas_antigas.sql`.
+**Ainda não aplicada:** `20261222120000_sugestoes.sql` (duas etapas, conferências, pacotes, prazos, painel, tempo e exportação). Aplicar **antes** de publicar o site que a usa. Depois dela, as ações da coordenação passam a exigir o segundo fator.
+
+**Também não aplicada**, para alguns dias depois, com backup feito: `supabase/pendentes/etapa2_remover_colunas_antigas.sql`.
 
 `supabase/testes/rodar.sh` aplica as migrations num Postgres local descartável (com um mínimo simulado do Supabase) e confere essas regras:
 
@@ -131,6 +142,14 @@ PGHOST=localhost PGUSER=postgres supabase/testes/rodar.sh
 ```bash
 PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres POSTGREST=/caminho/postgrest supabase/testes/integracao.sh
 ```
+
+### Backup
+
+O plano gratuito do Supabase não tem backup automático. Em `supabase/backup/`:
+
+- `fazer_backup.sh`: copia os dados para um arquivo cifrado. Não leva senhas nem segredos do autenticador.
+- `testar_restauracao.sh`: restaura o arquivo num Postgres vazio e confere se está tudo lá.
+- `backup.yml.modelo`: rotina diária do GitHub Actions que faz os dois. Use só em repositório **privado**, com os segredos `BANCO_URL` e `BACKUP_SENHA`.
 
 Para mudanças futuras no banco, crie uma migration nova em `supabase/migrations/` e aplique com `supabase db push` (a CLI reconhece as já aplicadas pelo número de versão).
 

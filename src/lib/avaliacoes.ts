@@ -12,6 +12,7 @@ export interface NovaAvaliacao {
   /** Quando o atendimento foi feito. Padrão: agora. */
   avaliadoEm?: Date;
   observacoes?: string;
+  duracaoSegundos?: number | null;
   /** Relógio injetável, para os testes. */
   agora?: Date;
 }
@@ -20,7 +21,7 @@ export interface NovaAvaliacao {
 const TOLERANCIA_FUTURO_MS = 5 * 60 * 1000;
 
 /** Monta a linha da tabela `avaliacoes`. Separado do envio para poder ser testado. */
-export function montarRegistro({ id = crypto.randomUUID(), escala, respostas, pacienteId, avaliadoEm, observacoes, agora = new Date() }: NovaAvaliacao): RegistroAvaliacao {
+export function montarRegistro({ id = crypto.randomUUID(), escala, respostas, pacienteId, avaliadoEm, observacoes, duracaoSegundos = null, agora = new Date() }: NovaAvaliacao): RegistroAvaliacao {
   const resultado = calcularPontuacao(escala, respostas);
   if (!resultado.completa) {
     throw new Error(`Avaliação incompleta: faltam ${resultado.itensPendentes.length} itens.`);
@@ -42,7 +43,16 @@ export function montarRegistro({ id = crypto.randomUUID(), escala, respostas, pa
     faixa_texto: resultado.faixa?.texto ?? null,
     observacoes: observacoes?.trim() || null,
     avaliado_em: quando.toISOString(),
+    duracao_segundos: duracaoSegundos,
   };
+}
+
+const DURACAO_MAXIMA_MS = 4 * 60 * 60 * 1000;
+
+/** Segundos da primeira resposta até salvar; nulo sem início ou quando o formulário ficou esquecido aberto. */
+export function duracaoEmSegundos(inicio: number | null, fim: number): number | null {
+  if (inicio === null || fim < inicio || fim - inicio > DURACAO_MAXIMA_MS) return null;
+  return Math.round((fim - inicio) / 1000);
 }
 
 /** A avaliação já gravada tem o mesmo conteúdo da que está sendo enviada? */

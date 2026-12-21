@@ -19,8 +19,8 @@ trap 'kill $API 2>/dev/null; wait $API 2>/dev/null; psql -d postgres -qc "drop d
 for _ in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$PORTA/" && break; sleep 0.2; done
 token() {
   node -e 'const c=require("crypto"),b=o=>Buffer.from(JSON.stringify(o)).toString("base64url");
-    const t=b({alg:"HS256",typ:"JWT"})+"."+b({role:"authenticated",sub:process.argv[1],exp:Math.floor(Date.now()/1000)+3600});
-    console.log(t+"."+c.createHmac("sha256",process.argv[2]).update(t).digest("base64url"))' "00000000-0000-0000-0000-0000000000$1" "$SEGREDO"
+    const t=b({alg:"HS256",typ:"JWT"})+"."+b({role:"authenticated",sub:process.argv[1],aal:process.argv[3]||"aal1",exp:Math.floor(Date.now()/1000)+3600});
+    console.log(t+"."+c.createHmac("sha256",process.argv[2]).update(t).digest("base64url"))' "00000000-0000-0000-0000-0000000000$1" "$SEGREDO" "${2:-}"
 }
-export LJ_API_TESTE="http://127.0.0.1:$PORTA" LJ_TOKEN_CAIO=$(token c1) LJ_TOKEN_DORA=$(token d1) LJ_TOKEN_EVA=$(token e1)
+export LJ_API_TESTE="http://127.0.0.1:$PORTA" LJ_TOKEN_CAIO=$(token c1) LJ_TOKEN_DORA=$(token d1) LJ_TOKEN_EVA=$(token e1 aal2)
 cd .. && npx vitest run src/lib/integracao.test.ts

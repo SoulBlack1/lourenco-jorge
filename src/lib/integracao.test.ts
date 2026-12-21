@@ -103,4 +103,37 @@ describe.skipIf(!api)('app contra o banco', () => {
     const { internados, alta } = await caio.contarPacientes();
     expect(internados + alta).toBe((await caio.listarPacientes()).total);
   });
+
+  it('sugestões: pacote, intervalo, conferência, painel, tempo e exportação', async () => {
+    await expect(caio.salvarPacote({ nome: 'Pré-alta', escalas: ['ims'] })).rejects.toThrow(/coordenação/);
+    await eva.salvarPacote({ nome: 'Pré-alta', escalas: ['ims'] });
+    const [k] = await caio.listarPacotes();
+    await expect(caio.desativarPacote(k!.id)).rejects.toThrow(/coordenação/);
+    await eva.salvarPacote({ ...k!, escalas: ['ims', 'perme'] });
+    expect((await caio.listarPacotes())[0]!.escalas).toEqual(['ims', 'perme']);
+
+    await expect(caio.definirIntervalo('rass', 24)).rejects.toThrow(/coordenação/);
+    await eva.definirIntervalo('rass', 24);
+    const r = montarRegistro({ escala: rass, respostas: { nivel: 0 }, pacienteId: pid, avaliadoEm: dia(3), duracaoSegundos: 42 });
+    await caio.salvarAvaliacao(r);
+    expect((await caio.listarReavaliacoes(pid)).map((x) => x.escalaId)).toEqual(['rass']);
+    expect((await caio.listarPacientes({ busca: 'uti 6', filtro: 'reavaliar' })).itens[0]).toMatchObject({ atrasadas: 1 });
+    expect((await caio.contarPacientes()).reavaliar).toBeGreaterThan(0);
+    expect(await caio.temposPorEscala()).toEqual([{ escalaId: 'rass', medidas: 1, mediana: 42, p90: 42 }]);
+
+    const nova = { escalaId: 'nihss', escalaVersao: '1.0.0', itemId: 'x', situacao: 'confere' as const, fonte: 'ficha oficial', observacao: null };
+    await expect(caio.registrarConferencia(nova)).rejects.toThrow(/coordenação/);
+    await eva.registrarConferencia(nova);
+    expect(await caio.listarConferencias()).toMatchObject([{ itemId: 'x', conferidoPor: 'eva' }]);
+
+    const painel = await caio.painelUnidade(['ims', 'perme']);
+    expect(painel.internados).toBe((await caio.contarPacientes()).internados);
+    expect(painel.semanas.length).toBeGreaterThan(0);
+
+    await expect(caio.exportarPesquisa({ protocolo: 'CAAE 123', finalidade: 'estudo de teste' })).rejects.toThrow(/coordenação/);
+    const linhas = await eva.exportarPesquisa({ protocolo: 'CAAE 123', finalidade: 'estudo de teste' });
+    expect(linhas.length).toBeGreaterThan(6000); // passa do corte de 1.000 linhas da API
+    expect((await eva.listarExportacoes())[0]).toMatchObject({ linhas: linhas.length });
+    expect(await caio.listarExportacoes()).toEqual([]);
+  });
 });

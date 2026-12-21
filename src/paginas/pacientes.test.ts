@@ -70,7 +70,7 @@ describe('lista de pacientes', () => {
   it('mostra os cartões com link para o paciente', () => {
     const html = renderToStaticMarkup(
       createElement(MemoryRouter, null, createElement(ConteudoListaPacientes, {
-          itens: filtrarPacientes(resumos, 'internados', ''), total: 70, contagens: { internados: 70, alta: 1 }, filtro: 'internados',
+          itens: filtrarPacientes(resumos, 'internados', ''), total: 70, contagens: { internados: 70, alta: 1, reavaliar: 0 }, filtro: 'internados',
           onFiltro: () => {}, busca: '', onBusca: () => {}, onMais: () => {}, hoje: HOJE,
         })),
     );
@@ -180,7 +180,7 @@ describe('internações e anulação no painel', () => {
   });
 
   it('quem não avaliou nem coordena não vê o botão de anular', () => {
-    expect(pagina([modelo], { ...PROFISSIONAL_DEMO, id: 'outra' })).not.toContain('aria-label="Anular ');
+    expect(pagina([modelo], { ...PROFISSIONAL_DEMO, id: 'outra', papel: 'fisioterapeuta' })).not.toContain('aria-label="Anular ');
     expect(pagina([modelo], { ...PROFISSIONAL_DEMO, id: 'outra', papel: 'coordenador' })).toContain('aria-label="Anular ');
   });
 });

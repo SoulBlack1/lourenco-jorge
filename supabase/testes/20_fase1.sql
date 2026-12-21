@@ -99,10 +99,12 @@ select teste.igual((select count(*)::int from public.avaliacoes where id = '0000
 select teste.igual((select (escalas, avaliacoes)::text from public.resumo_pacientes where id = :'pid'), '(1,1)', 'anulada sai do resumo');
 -- Coordenadora anula avaliação de outra pessoa.
 set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e1';
+set request.jwt.claims = '{"aal":"aal2"}';
 insert into public.anulacoes (avaliacao_id, motivo) values ('00000000-0000-0000-0000-0000000000a1', 'escala trocada');
 select teste.igual((select ultima_avaliacao from public.resumo_pacientes where id = :'pid'), null::timestamptz, 'sem avaliação válida');
 
 -- Pendente não vê nem grava nada do que é novo.
+reset request.jwt.claims;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select teste.igual((select count(*)::int from public.internacoes) + (select count(*)::int from public.resumo_pacientes)
   + (select count(*)::int from public.anulacoes) + (select count(*)::int from public.altas_desfeitas), 0, 'pendente vê algo');

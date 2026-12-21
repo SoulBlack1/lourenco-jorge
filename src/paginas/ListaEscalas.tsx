@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { escalaCombinaComBusca, itensAConferir, resumoResultado } from '../escalas/apresentacao';
+import { escalaCombinaComBusca, resumoResultado } from '../escalas/apresentacao';
 import { catalogo, categorias } from '../escalas/categorias';
 import { todosOsItens } from '../escalas/pontuacao';
 import type { DefinicaoEscala } from '../escalas/tipos';
+import { useConferencias } from '../lib/conferencias';
 
 function CartaoEscala({ escala }: { escala: DefinicaoEscala }) {
   const itens = todosOsItens(escala).length;
-  const aConferir = itensAConferir(escala).length;
+  const aConferir = useConferencias().pendentes(escala).length;
   return (
     <li>
       <Link to={`/escalas/${escala.id}`} className="cartao-escala">

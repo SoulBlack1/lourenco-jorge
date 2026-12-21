@@ -1,16 +1,25 @@
-import { Link, useParams } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Citacao } from '../componentes/Citacao';
 import { ErroCarregar } from '../componentes/ErroCarregar';
 import { FormularioEscala } from '../componentes/FormularioEscala';
-import { itensAConferir } from '../escalas/apresentacao';
 import { categoriaDaEscala } from '../escalas/categorias';
 import { buscarEscala } from '../escalas/registro';
+import { useConferencias } from '../lib/conferencias';
 import { useCarregar } from '../lib/sessao';
 
 export function PaginaEscala() {
   const { id = '', pacienteId } = useParams();
   const escala = buscarEscala(id);
   const paciente = useCarregar(pacienteId ? (b) => b.buscarPaciente(pacienteId) : null, [pacienteId]);
+  const { pendentes } = useConferencias();
+  const pacoteId = useSearchParams()[0].get('pacote');
+  const pacotes = useCarregar(pacienteId && pacoteId ? (b) => b.listarPacotes() : null, [pacoteId ?? undefined]);
+  const pacote = pacotes.dados?.find((p) => p.id === pacoteId);
+  // A próxima escala do pacote abre na mesma tela; sem isto ela apareceria rolada até o fim.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
   if (!escala) {
     return (
       <main id="conteudo">
@@ -20,7 +29,7 @@ export function PaginaEscala() {
     );
   }
   const categoria = categoriaDaEscala(escala.id);
-  const aConferir = itensAConferir(escala).length;
+  const aConferir = pendentes(escala).length;
   return (
     <main id="conteudo" className="pagina-escala">
       {pacienteId ? (
@@ -43,6 +52,11 @@ export function PaginaEscala() {
         </nav>
       )}
       <header className="cabecalho-escala">
+        {pacote && (
+          <p className="rotulo-secao">
+            {pacote.nome}: {pacote.escalas.indexOf(escala.id) + 1} de {pacote.escalas.length}
+          </p>
+        )}
         {escala.sigla && <span className="sigla">{escala.sigla}</span>}
         <h1>{escala.nome}</h1>
         {escala.nomeOriginal && <p className="nome-original">{escala.nomeOriginal}</p>}
@@ -66,7 +80,7 @@ export function PaginaEscala() {
         </div>
       )}
       <ErroCarregar erro={paciente.erro} onTentar={paciente.atualizar} />
-      <FormularioEscala key={`${escala.id}-${pacienteId ?? ''}`} escala={escala} pacienteFixo={pacienteId ? (paciente.dados ?? { id: pacienteId }) : undefined} />
+      <FormularioEscala key={`${escala.id}-${pacienteId ?? ''}`} escala={escala} pacote={pacote} pacienteFixo={pacienteId ? (paciente.dados ?? { id: pacienteId }) : undefined} />
     </main>
   );
 }

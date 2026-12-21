@@ -21,7 +21,7 @@ export function PaginaEntrar() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [esqueci, setEsqueci] = useState(false);
 
-  if (estado.tipo === 'ativo') return <Navigate to={destino(local.state)} replace />;
+  if (estado.tipo === 'ativo' || estado.tipo === 'segundo-fator') return <Navigate to={destino(local.state)} replace />;
 
   async function entrar(e: FormEvent) {
     e.preventDefault();
@@ -198,7 +198,7 @@ export function PaginaRedefinirSenha() {
     }
   }
 
-  const temSessao = estado.tipo === 'ativo' || estado.tipo === 'pendente';
+  const temSessao = estado.tipo === 'ativo' || estado.tipo === 'pendente' || estado.tipo === 'segundo-fator';
   return (
     <main id="conteudo" className="pagina-entrar">
       <section className="cartao-entrar" aria-labelledby="titulo-redefinir">

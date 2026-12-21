@@ -1,0 +1,38 @@
+# MODELO. Copie para .github/workflows/backup.yml de um repositório PRIVADO, junto com as pastas
+# supabase/backup e supabase/testes. Não use neste repositório: ele é público, e o arquivo, mesmo cifrado,
+# ficaria disponível para qualquer pessoa.
+# Segredos (Settings > Secrets and variables > Actions): BANCO_URL e BACKUP_SENHA.
+name: Backup do banco
+on:
+  schedule:
+    - cron: '17 6 * * *' # todo dia, 3h17 em Brasília
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - name: Parar se o repositório for público
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: test "$(gh api repos/${{ github.repository }} --jq .private)" = true
+      - uses: actions/checkout@v4
+      - name: Instalar o cliente do Postgres 17
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Copiar e cifrar
+        env: { BANCO_URL: '${{ secrets.BANCO_URL }}', BACKUP_SENHA: '${{ secrets.BACKUP_SENHA }}' }
+        run: bash supabase/backup/fazer_backup.sh copia
+      - name: Restaurar num banco vazio e conferir
+        env: { BACKUP_SENHA: '${{ secrets.BACKUP_SENHA }}', PGHOST: localhost, PGPORT: '5432', PGUSER: postgres }
+        run: bash supabase/backup/testar_restauracao.sh copia/*.tar.gpg
+      - uses: actions/upload-artifact@v4
+        with: { name: backup, path: copia/*.tar.gpg, retention-days: 30, if-no-files-found: error }

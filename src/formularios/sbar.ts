@@ -4,7 +4,11 @@
  * Não é escala: é uma estrutura de comunicação entre profissionais (Haig, Sutton e
  * Whittington, 2006). Os campos abaixo são do app; não reproduzem a ficha do site.
  */
+import { formatarNumero } from '../escalas/apresentacao';
+import { amplitudeDaEscala, diaDeInternacao, formatarData, formatarVariacao, type ResumoEscala } from '../escalas/evolucao';
+import { lerVariacao } from '../escalas/sentido';
 import type { Referencia } from '../escalas/tipos';
+import type { Paciente, Reavaliacao } from '../lib/tipos-dados';
 
 export interface CampoSbar {
   id: string;
@@ -79,4 +83,27 @@ export function textoSbar(valores: Record<string, string>): string {
     if (linhas.length) blocos.push(`${secao.letra} · ${secao.titulo}\n${linhas.join('\n')}`);
   }
   return blocos.join('\n\n');
+}
+
+/** Uma linha por escala: último valor, data, faixa e variação desde a anterior. */
+function linhaDaEscala(r: ResumoEscala): string {
+  const regra = r.escala.pontuacao?.modo === 'regra';
+  const amp = amplitudeDaEscala(r.escala);
+  const valor = regra ? r.ultimo.rotulo.replace(/\.$/, '') : `${r.ultimo.rotulo}${amp.tetoDoCampo ? '' : ` (escala de ${formatarNumero(amp.minimo)} a ${formatarNumero(amp.maximo)})`}`;
+  const faixa = !regra && r.ultimo.faixa ? `, ${r.ultimo.faixa.replace(/\.$/, '')}` : '';
+  const leitura = lerVariacao(r.escala, r.variacaoUltima);
+  const variacao = !regra && r.variacaoUltima !== null ? `; ${formatarVariacao(r.variacaoUltima)} desde a anterior${leitura ? ` (${leitura.rotulo.toLowerCase()})` : ''}` : '';
+  return `${r.escala.sigla ?? r.escala.nome}: ${valor}${faixa}, em ${formatarData(r.ultimo.x)}${variacao}`;
+}
+
+/** O que o app já sabe do paciente, para começar a passagem de plantão. O profissional revisa e completa. */
+export function preencherSbar(paciente: Paciente, resumos: ResumoEscala[], prazos: Reavaliacao[], hoje = new Date()): Record<string, string> {
+  const dia = diaDeInternacao(paciente.dataInternacao, hoje, paciente.dataAlta);
+  const valores: Record<string, string> = {
+    motivo: [`Prontuário ${paciente.prontuario}`, paciente.leito && `leito ${paciente.leito}`, dia !== null && `D${dia} de internação`].filter(Boolean).join(', ') + '.',
+  };
+  if (resumos.length > 0) valores.avaliacao = [...resumos].sort((a, b) => b.ultimo.x - a.ultimo.x).map(linhaDaEscala).join('\n');
+  const atrasadas = prazos.filter((p) => new Date(p.venceEm) < hoje).map((p) => resumos.find((r) => r.escala.id === p.escalaId)?.escala.sigla ?? p.escalaId);
+  if (atrasadas.length > 0) valores.recomendacao = `Reavaliar: ${atrasadas.join(', ')} (prazo vencido).`;
+  return valores;
 }
