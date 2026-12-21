@@ -3,58 +3,44 @@ import type { DefinicaoEscala, ItemEscala, OpcaoResposta } from './tipos';
 /*
  * Perme Intensive Care Unit Mobility Score (Perme Escore, versão brasileira).
  *
- * Fontes conferidas (ver docs/escalas/perme.md para o detalhe):
- * - Perme et al., 2014 (escala original): 15 itens em 7 categorias, escore 0–32;
- *   itens 1–8 de sim/não; itens 9–14: 0 = assistência total (<25% do esforço do
- *   paciente) e 3 = assistência mínima (>75% do esforço); item 15 de 0 a 3 pela
- *   distância percorrida em 2 minutos; força funcional com ~20° de flexão de quadril
- *   e ~45° de flexão de ombro.
- * - Kawaguchi et al., 2016 (versão brasileira): faixas por item da Tabela 2
- *   (item 1: 0–2; itens 2–6: 0–1; itens 7 e 8 pontuados por lado, 0–1 cada;
- *   itens 9–15: 0–3); item 6 = infusão intravenosa contínua.
- *
- * O texto dos níveis 1 e 2 dos itens 9–14, as faixas de distância do item 15 e a
- * redação exata do item 5 estão só nas figuras/anexo das publicações, que não
- * puderam ser lidos. Esses itens ficam marcados com `textoConferido: false` e a
- * tela avisa o avaliador para seguir a ficha oficial.
+ * Texto dos itens, opções e instruções conforme o anexo em português de
+ * Kawaguchi et al., 2016 (J Bras Pneumol 42(6), Anexo: Quadro 2, instruções;
+ * Quadro 3, ficha de pontuação), traduzido com permissão de Perme et al. e do
+ * Methodist Hospital. Estrutura e faixas também conferidas em Perme et al., 2014
+ * e na Tabela 2 de Kawaguchi et al., 2016. Ver docs/escalas/perme.md.
  */
 
-const BARREIRA: OpcaoResposta[] = [
+const SIM_ZERO: OpcaoResposta[] = [
   { pontos: 0, rotulo: 'Sim' },
   { pontos: 1, rotulo: 'Não' },
 ];
 
-const SIM_NAO: OpcaoResposta[] = [
+const NAO_ZERO: OpcaoResposta[] = [
   { pontos: 0, rotulo: 'Não' },
   { pontos: 1, rotulo: 'Sim' },
 ];
 
 const NIVEIS_ASSISTENCIA: OpcaoResposta[] = [
-  {
-    pontos: 0,
-    rotulo: 'Assistência total',
-    descricao: 'O paciente realiza menos de 25% do esforço.',
-  },
-  {
-    pontos: 1,
-    rotulo: '1 ponto',
-    descricao: 'Nível intermediário de assistência. Use o critério da ficha oficial.',
-  },
-  {
-    pontos: 2,
-    rotulo: '2 pontos',
-    descricao: 'Nível intermediário de assistência. Use o critério da ficha oficial.',
-  },
-  {
-    pontos: 3,
-    rotulo: 'Assistência mínima',
-    descricao: 'O paciente realiza mais de 75% do esforço.',
-  },
+  { pontos: 0, rotulo: 'Não avaliado ou assistência total', descricao: 'Paciente realiza menos de 25% do esforço.' },
+  { pontos: 1, rotulo: 'Máxima assistência', descricao: 'Paciente realiza de 25% a 50% do esforço.' },
+  { pontos: 2, rotulo: 'Moderada assistência', descricao: 'Paciente realiza de 50% a 75% do esforço.' },
+  { pontos: 3, rotulo: 'Mínima assistência ou supervisão', descricao: 'Paciente realiza mais de 75% do esforço.' },
 ];
 
-function itemAssistencia(id: string, numero: string, enunciado: string): ItemEscala {
-  return { id, numero, enunciado, opcoes: NIVEIS_ASSISTENCIA, textoConferido: false };
+const BARREIRA_A_QUALQUER_MOMENTO =
+  'Considere a barreira se presente no contato inicial ou a qualquer momento durante as atividades de mobilidade.';
+
+function itemAssistencia(id: string, numero: string, enunciado: string, instrucao: string): ItemEscala {
+  return { id, numero, enunciado, instrucao, opcoes: NIVEIS_ASSISTENCIA, textoConferido: true };
 }
+
+const INSTRUCAO_PERNA =
+  'Pedir que levante cada perna separadamente, com o joelho estendido, contra a gravidade, até cerca de 20° de flexão ' +
+  'de quadril. O paciente deve estar em supino ou semirreclinado; caso contrário, a pontuação é zero.';
+
+const INSTRUCAO_BRACO =
+  'Pedir que levante cada braço separadamente, com o cotovelo estendido, contra a gravidade, até cerca de 45° de ' +
+  'flexão de ombro. O paciente deve estar em supino ou sentado.';
 
 export const perme: DefinicaoEscala = {
   id: 'perme',
@@ -66,12 +52,9 @@ export const perme: DefinicaoEscala = {
     'Mede a mobilidade do paciente na UTI, da capacidade de seguir comandos até a distância percorrida em 2 minutos. ' +
     '15 itens em 7 categorias, escore de 0 a 32: quanto maior, maior a mobilidade e menor a necessidade de assistência.',
   direitos:
-    'Os direitos da escala são dos autores (Perme e colaboradores). A versão brasileira foi traduzida e adaptada com ' +
-    'autorização dos autores originais (Kawaguchi et al., 2016). Não foram encontrados termos publicados para uso em software.',
-  avisos: [
-    'O texto dos níveis 1 e 2 dos itens 9 a 14, as faixas de distância do item 15 e a redação do item 5 ainda não foram ' +
-      'conferidos com a ficha oficial. Nesses itens, pontue conforme a ficha publicada por Kawaguchi et al. (2016).',
-  ],
+    'Os direitos da escala são dos autores (Perme e colaboradores) e do Methodist Hospital. A versão brasileira foi ' +
+    'traduzida e adaptada com autorização dos autores originais (Kawaguchi et al., 2016). Não foram encontrados termos ' +
+    'publicados para uso em software.',
   dominios: [
     {
       id: 'estado-mental',
@@ -80,7 +63,8 @@ export const perme: DefinicaoEscala = {
         {
           id: 'item01_alerta',
           numero: '1',
-          enunciado: 'Nível de alerta no contato inicial',
+          enunciado: 'Estado de alerta no começo da avaliação',
+          instrucao: 'Observado na chegada e na intervenção inicial com o avaliador.',
           opcoes: [
             { pontos: 0, rotulo: 'Não responsivo' },
             { pontos: 1, rotulo: 'Letárgico' },
@@ -91,9 +75,11 @@ export const perme: DefinicaoEscala = {
         {
           id: 'item02_comandos',
           numero: '2',
-          enunciado: 'Consegue seguir 2 de 3 comandos',
-          instrucao: 'Exemplo de comando: abrir e fechar os olhos.',
-          opcoes: SIM_NAO,
+          enunciado: 'O paciente consegue seguir 2 entre 3 comandos?',
+          instrucao:
+            'Pedir 3 comandos consecutivos. Com fraqueza evidente das extremidades, use: pisque os olhos, mostre a língua, ' +
+            'mexa a cabeça para cima e para baixo.',
+          opcoes: NAO_ZERO,
           textoConferido: true,
         },
       ],
@@ -105,30 +91,43 @@ export const perme: DefinicaoEscala = {
         {
           id: 'item03_ventilacao',
           numero: '3',
-          enunciado: 'Assistência ventilatória (ventilação mecânica invasiva ou não invasiva)',
-          opcoes: BARREIRA,
+          enunciado: 'O paciente está em ventilação mecânica ou ventilação não invasiva?',
+          instrucao: `Inclui suporte por tubo endotraqueal, traqueostomia ou máscara. ${BARREIRA_A_QUALQUER_MOMENTO}`,
+          opcoes: SIM_ZERO,
           textoConferido: true,
         },
         {
           id: 'item04_dor',
           numero: '4',
           enunciado: 'Dor',
-          instrucao: 'Marque "Sim" também quando o paciente não consegue relatar a dor.',
-          opcoes: BARREIRA,
+          instrucao: `Dor sentida em qualquer momento durante as atividades de mobilidade. ${BARREIRA_A_QUALQUER_MOMENTO}`,
+          opcoes: [
+            { pontos: 0, rotulo: 'Incapaz de determinar dor ou o paciente indica sentir dor' },
+            { pontos: 1, rotulo: 'Sem dor' },
+          ],
           textoConferido: true,
         },
         {
           id: 'item05_dispositivos',
           numero: '5',
-          enunciado: 'Dispositivos externos que podem limitar a mobilidade (linhas, cateteres, drenos, sondas)',
-          opcoes: BARREIRA,
-          textoConferido: false,
+          enunciado: 'O paciente apresenta 2 ou mais dos seguintes dispositivos?',
+          instrucao:
+            'Dispositivos de oxigenoterapia, cateter de Foley, TOT, traqueostomia, cateter central, cateter periférico, ' +
+            'pressão arterial invasiva, cateter de diálise, CCIP, SGP, SJP, sonda nasogástrica, dreno de tórax, marcapasso ' +
+            'temporário, cateter de artéria pulmonar, cateter epidural (PCA), BIA, DAVE, TSRC, ventriculostomia, dreno lombar, ' +
+            'curativo a vácuo (VAC) ou outros. Conte os conectados ao corpo mesmo sem uso (ex.: cateter central não conectado, ' +
+            `cateter de diálise fora da diálise). ${BARREIRA_A_QUALQUER_MOMENTO}`,
+          opcoes: SIM_ZERO,
+          textoConferido: true,
         },
         {
           id: 'item06_infusao',
           numero: '6',
-          enunciado: 'Infusão intravenosa contínua',
-          opcoes: BARREIRA,
+          enunciado: 'O paciente está em infusão endovenosa contínua?',
+          instrucao:
+            'Ex.: vasopressores, inotrópicos, insulina, antiarrítmicos, sedação, antibióticos, fluidos, reposição de ' +
+            `eletrólitos, transfusão de sangue. ${BARREIRA_A_QUALQUER_MOMENTO}`,
+          opcoes: SIM_ZERO,
           textoConferido: true,
         },
       ],
@@ -140,31 +139,33 @@ export const perme: DefinicaoEscala = {
         {
           id: 'item07_perna_direita',
           numero: '7D',
-          enunciado: 'Perna direita: eleva contra a gravidade (cerca de 20° de flexão de quadril) com o joelho estendido',
-          instrucao: 'Paciente em posição semirreclinada.',
-          opcoes: SIM_NAO,
+          enunciado: 'Perna direita: ergue contra a gravidade cerca de 20°, com o joelho estendido?',
+          instrucao: INSTRUCAO_PERNA,
+          opcoes: NAO_ZERO,
           textoConferido: true,
         },
         {
           id: 'item07_perna_esquerda',
           numero: '7E',
-          enunciado: 'Perna esquerda: eleva contra a gravidade (cerca de 20° de flexão de quadril) com o joelho estendido',
-          instrucao: 'Paciente em posição semirreclinada.',
-          opcoes: SIM_NAO,
+          enunciado: 'Perna esquerda: ergue contra a gravidade cerca de 20°, com o joelho estendido?',
+          instrucao: INSTRUCAO_PERNA,
+          opcoes: NAO_ZERO,
           textoConferido: true,
         },
         {
           id: 'item08_braco_direito',
           numero: '8D',
-          enunciado: 'Braço direito: eleva contra a gravidade (cerca de 45° de flexão de ombro) com o cotovelo estendido',
-          opcoes: SIM_NAO,
+          enunciado: 'Braço direito: eleva contra a gravidade cerca de 45°, com o cotovelo estendido?',
+          instrucao: INSTRUCAO_BRACO,
+          opcoes: NAO_ZERO,
           textoConferido: true,
         },
         {
           id: 'item08_braco_esquerdo',
           numero: '8E',
-          enunciado: 'Braço esquerdo: eleva contra a gravidade (cerca de 45° de flexão de ombro) com o cotovelo estendido',
-          opcoes: SIM_NAO,
+          enunciado: 'Braço esquerdo: eleva contra a gravidade cerca de 45°, com o cotovelo estendido?',
+          instrucao: INSTRUCAO_BRACO,
+          opcoes: NAO_ZERO,
           textoConferido: true,
         },
       ],
@@ -173,39 +174,74 @@ export const perme: DefinicaoEscala = {
       id: 'mobilidade-leito',
       nome: 'Mobilidade no leito',
       itens: [
-        itemAssistencia('item09_supino_sentado', '9', 'Supino para sentado'),
-        itemAssistencia('item10_equilibrio_sentado', '10', 'Equilíbrio estático sentado'),
+        itemAssistencia(
+          'item09_supino_sentado',
+          '9',
+          'Supino para sentado',
+          'Pedir que passe de supino para sentado. Se não conseguir iniciar, oferecer assistência física e estímulo verbal e tátil para completar a tarefa.',
+        ),
+        itemAssistencia(
+          'item10_equilibrio_sentado',
+          '10',
+          'Equilíbrio estático uma vez estabelecida a posição sentado à beira do leito',
+          'Determinar o nível de assistência assim que o paciente assumir a posição sentada.',
+        ),
       ],
     },
     {
       id: 'transferencias',
       nome: 'Transferências',
       itens: [
-        itemAssistencia('item11_sentado_em_pe', '11', 'Sentado para em pé'),
-        itemAssistencia('item12_equilibrio_em_pe', '12', 'Equilíbrio estático em pé'),
-        itemAssistencia('item13_cama_cadeira', '13', 'Transferência da cama para a cadeira ou da cadeira para a cama'),
+        itemAssistencia(
+          'item11_sentado_em_pe',
+          '11',
+          'Sentado para em pé',
+          'A partir de sentado na beira do leito, cadeira, cadeira de rodas ou poltrona, pedir que passe para a posição ortostática.',
+        ),
+        itemAssistencia(
+          'item12_equilibrio_em_pe',
+          '12',
+          'Equilíbrio estático uma vez estabelecida a posição em pé',
+          'Determinar o nível de assistência assim que o paciente assumir a posição ortostática.',
+        ),
+        itemAssistencia(
+          'item13_cama_cadeira',
+          '13',
+          'Transferência do leito para a cadeira ou da cadeira para o leito',
+          'Leito para cadeira, cadeira de rodas, maca ou poltrona, ou o caminho de volta. Se o paciente já estiver fora do leito e não retornar a ele, marque "Não avaliado".',
+        ),
       ],
     },
     {
       id: 'marcha',
       nome: 'Marcha',
-      itens: [itemAssistencia('item14_marcha', '14', 'Marcha, com ou sem dispositivo auxiliar')],
+      itens: [
+        itemAssistencia(
+          'item14_marcha',
+          '14',
+          'Marcha',
+          'Ciclo completo da marcha realizado diversas vezes, com ou sem andador, bengala ou outro dispositivo. Passos à beira do leito ou durante transferências não contam como marcha.',
+        ),
+      ],
     },
     {
       id: 'resistencia',
-      nome: 'Resistência',
+      nome: 'Endurance',
       itens: [
         {
           id: 'item15_distancia_2min',
           numero: '15',
           enunciado: 'Distância percorrida em 2 minutos',
-          instrucao: 'Inclui pausas sentado ou em pé; com ou sem dispositivo auxiliar.',
-          opcoes: [0, 1, 2, 3].map((pontos) => ({
-            pontos,
-            rotulo: `${pontos} ${pontos === 1 ? 'ponto' : 'pontos'}`,
-            descricao: 'Use a faixa de distância da ficha oficial.',
-          })),
-          textoConferido: false,
+          instrucao:
+            'Independentemente do nível de assistência, com ou sem dispositivo. Cronometrar 2 minutos contínuos e registrar ' +
+            'a distância total; pausas em pé ou sentado são permitidas e contam dentro dos 2 minutos.',
+          opcoes: [
+            { pontos: 0, rotulo: 'Incapaz de deambular ou não avaliado' },
+            { pontos: 1, rotulo: 'Entre 1 e 15 metros' },
+            { pontos: 2, rotulo: 'Entre 15 e 30 metros' },
+            { pontos: 3, rotulo: '30 metros ou mais' },
+          ],
+          textoConferido: true,
         },
       ],
     },

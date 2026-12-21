@@ -88,6 +88,21 @@ describe('Perme Escore', () => {
     expect(calcularPontuacao(perme, caso).total).toBe(2 + 1 + 1 + 1 + 4 + 2 + 2 + 3);
   });
 
+  it('tem todos os textos conferidos com a ficha do anexo de Kawaguchi 2016', () => {
+    expect(todosOsItens(perme).filter((i) => !i.textoConferido).map((i) => i.id)).toEqual([]);
+    expect(perme.avisos ?? []).toEqual([]);
+  });
+
+  it('pontua o item 15 pelas faixas de distância da ficha', () => {
+    const item15 = todosOsItens(perme).find((i) => i.id === 'item15_distancia_2min')!;
+    expect(item15.opcoes.map((o) => [o.pontos, o.rotulo])).toEqual([
+      [0, 'Incapaz de deambular ou não avaliado'],
+      [1, 'Entre 1 e 15 metros'],
+      [2, 'Entre 15 e 30 metros'],
+      [3, '30 metros ou mais'],
+    ]);
+  });
+
   it('não aceita 2 pontos em item de sim/não', () => {
     expect(() => calcularPontuacao(perme, { item02_comandos: 2 })).toThrow();
   });

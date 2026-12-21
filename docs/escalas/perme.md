@@ -10,20 +10,19 @@
 
 Os direitos são dos autores. Kawaguchi 2016 relata que obteve dos autores originais os direitos de usar, traduzir e validar a escala. Não foram encontrados termos publicados para uso em software. A citação dos autores aparece na tela da escala.
 
-## O que foi conferido (21/12/2026)
+## O que foi conferido
+
+Texto de itens, opções e instruções: anexo em português de Kawaguchi 2016 (Quadro 2, instruções; Quadro 3, ficha de pontuação), enviado pelo André em 21/12/2026. O anexo diz que a tradução foi feita "com a permissão de Perme et al. e Methodist Hospital" e traz a marca CC BY-NC da revista. O PDF não foi incluído no repositório.
 
 | Ponto | Fonte | Situação |
 |---|---|---|
-| 15 itens, 7 categorias, escore 0–32 | Kawaguchi 2016 (texto completo, PMC5344091); resumo de Perme 2014 | Conferido |
-| Faixa de cada item (1: 0–2; 2–6: 0–1; 7 e 8 por lado, 0–1; 9–15: 0–3) | Kawaguchi 2016, Tabela 2 | Conferido; soma = 32 |
-| Itens 1–8 de sim/não | Perme 2014 (texto do artigo, via página do PMC) | Conferido |
-| Itens 9–14: 0 = assistência total (<25% do esforço); 3 = assistência mínima (>75%) | Perme 2014; ficha da Shirley Ryan AbilityLab | Conferido |
-| Item 15: 0–3 pela distância em 2 minutos, com pausas | Perme 2014; Wilches Luna 2018 (PMC6342087) | Conferido |
-| Força: ~20° de flexão de quadril e ~45° de ombro | Perme 2014 | Conferido |
-| Item 6 = infusão intravenosa contínua | Kawaguchi 2016 | Conferido |
-| Item 2 = seguir 2 de 3 comandos | Revisão de escopo 2025 (PMC12058116), citando Perme 2014 | Conferido |
-| Texto dos níveis 1 e 2 dos itens 9–14 | Só nas figuras/anexo | **Pendente** |
-| Faixas de distância do item 15 | Só nas figuras/anexo | **Pendente** |
-| Redação exata do item 5 (dispositivos/linhas) | Physiopedia descreve como "dispositivos externos"; ficha não lida | **Pendente** |
+| 15 itens, 7 categorias, escore 0–32 | Kawaguchi 2016 (texto e anexo); Perme 2014 | Conferido |
+| Faixa de cada item (1: 0–2; 2–6: 0–1; 7 e 8 por lado, 0–1; 9–15: 0–3) | Kawaguchi 2016, Tabela 2 e Quadro 3 | Conferido; soma = 32 |
+| Itens 9–14: 0 = não avaliado ou assistência total (<25%); 1 = máxima (25–50%); 2 = moderada (50–75%); 3 = mínima (>75%) ou supervisão | Quadro 3 | Conferido |
+| Item 15: 0 = incapaz de deambular ou não avaliado; 1 = 1–15 m; 2 = 15–30 m; 3 = ≥30 m | Quadro 3 | Conferido |
+| Item 5: 2 ou mais dispositivos da lista | Quadro 2 e 3 | Conferido |
+| Instruções de aplicação de cada item | Quadro 2 | Conferido |
 
-A ficha completa está nas Figuras 1A e 1B de Perme 2014 e no anexo online de Kawaguchi 2016, que são imagens e não puderam ser lidas. Até a conferência, a tela marca esses itens com "conferir na ficha oficial" e mostra um aviso no topo. O cálculo do total não depende desses textos.
+Observação: a ficha usa "1 – 15 metros" e "15 – 30 metros", então exatamente 15 m cabe nas duas faixas. O app mostra as faixas como na ficha; a escolha fica com o avaliador.
+
+O Quadro 1 do mesmo anexo traz a tradução da ICU Mobility Scale (IMS), útil quando ela entrar no app.
