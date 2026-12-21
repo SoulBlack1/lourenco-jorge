@@ -105,7 +105,7 @@ describe('Preensão palmar', () => {
 
   it('monta o registro com máximo nulo', () => {
     expect(
-      montarRegistro({ escala: preensao, respostas: { mao_dominante_kg: 9.4 }, pacienteRef: 'P1' }),
+      montarRegistro({ escala: preensao, respostas: { mao_dominante_kg: 9.4 }, pacienteId: 'P1' }),
     ).toMatchObject({ escala_id: 'preensao-palmar', pontuacao_total: 9.4, pontuacao_maxima: null });
   });
 });
@@ -138,7 +138,7 @@ describe('RASS', () => {
   });
 
   it('monta registro com escore negativo', () => {
-    expect(montarRegistro({ escala: rass, respostas: { nivel: -4 }, pacienteRef: 'P2' })).toMatchObject({
+    expect(montarRegistro({ escala: rass, respostas: { nivel: -4 }, pacienteId: 'P2' })).toMatchObject({
       pontuacao_total: -4,
       pontuacao_maxima: 4,
     });
