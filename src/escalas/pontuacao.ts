@@ -33,17 +33,25 @@ function itensQueContam(escala: DefinicaoEscala): ItemEscala[] {
   return modo.modo === 'item' ? itens.filter((i) => i.id === modo.itemId) : itens;
 }
 
+function modoRegra(escala: DefinicaoEscala) {
+  return escala.pontuacao?.modo === 'regra' ? escala.pontuacao : undefined;
+}
+
 /**
  * Escore máximo possível. `null` quando o escore é uma medida sem teto clínico
  * (ex.: força de preensão em kg).
  */
 export function pontuacaoMaxima(escala: DefinicaoEscala): number | null {
+  const regra = modoRegra(escala);
+  if (regra) return regra.maximo;
   const itens = itensQueContam(escala);
   if (itens.some(ehNumerico)) return null;
   return itens.reduce((soma, item) => soma + pontuacaoMaximaItem(item), 0);
 }
 
 export function pontuacaoMinima(escala: DefinicaoEscala): number {
+  const regra = modoRegra(escala);
+  if (regra) return regra.minimo;
   return itensQueContam(escala).reduce((soma, item) => soma + pontuacaoMinimaItem(item), 0);
 }
 
@@ -94,8 +102,13 @@ export function calcularPontuacao(escala: DefinicaoEscala, respostas: Respostas)
   const itensPendentes = todosOsItens(escala)
     .filter((i) => !i.opcional && respostas[i.id] === undefined)
     .map((i) => i.id);
-  const total = itensQueContam(escala).reduce((soma, i) => soma + (respostas[i.id] ?? 0), 0);
   const completa = itensPendentes.length === 0;
+  const regra = modoRegra(escala);
+  const total = regra
+    ? completa
+      ? regra.calcular(respostas)
+      : 0
+    : itensQueContam(escala).reduce((soma, i) => soma + (respostas[i.id] ?? 0), 0);
   const faixa = completa
     ? escala.interpretacao.faixas.find((f) => total >= f.minimo && total <= f.maximo)
     : undefined;
@@ -122,8 +135,8 @@ export function verificarDefinicao(escala: DefinicaoEscala): string[] {
     if (new Set(pontos).size !== pontos.length) {
       problemas.push(`item ${item.id} tem opções com a mesma pontuação`);
     }
-    if (pontos.some((p) => !Number.isInteger(p) || p < 0)) {
-      problemas.push(`item ${item.id} tem pontuação não inteira ou negativa`);
+    if (pontos.some((p) => !Number.isInteger(p))) {
+      problemas.push(`item ${item.id} tem pontuação não inteira`);
     }
   }
   const modo = escala.pontuacao;
@@ -131,6 +144,9 @@ export function verificarDefinicao(escala: DefinicaoEscala): string[] {
     const alvo = todosOsItens(escala).find((i) => i.id === modo.itemId);
     if (!alvo) problemas.push(`pontuação aponta para item inexistente: ${modo.itemId}`);
     else if (alvo.opcional) problemas.push(`pontuação aponta para item opcional: ${modo.itemId}`);
+  }
+  if (modo?.modo === 'regra' && !(modo.minimo < modo.maximo)) {
+    problemas.push('pontuação por regra com intervalo inválido');
   }
   const minimo = pontuacaoMinima(escala);
   const maximo = pontuacaoMaxima(escala);

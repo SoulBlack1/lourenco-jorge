@@ -59,8 +59,13 @@ export type ItemEscala = ItemOpcoes | ItemNumerico;
  * Como o escore da escala é obtido.
  * - `soma` (padrão): soma dos itens.
  * - `item`: o escore é o valor de um item (ex.: preensão da mão dominante).
+ * - `regra`: o escore sai de uma regra própria da escala (ex.: algoritmo da CAM-ICU).
+ *   `calcular` recebe respostas completas e válidas.
  */
-export type ModoPontuacao = { modo: 'soma' } | { modo: 'item'; itemId: string };
+export type ModoPontuacao =
+  | { modo: 'soma' }
+  | { modo: 'item'; itemId: string }
+  | { modo: 'regra'; minimo: number; maximo: number; calcular: (respostas: Respostas) => number };
 
 /** Agrupamento de itens (domínio/categoria da escala). */
 export interface DominioEscala {

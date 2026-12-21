@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { calcularPontuacao, ehNumerico, todosOsItens } from '../escalas/pontuacao';
+import { calcularPontuacao, ehNumerico, pontuacaoMinima, todosOsItens } from '../escalas/pontuacao';
 import type { DefinicaoEscala, Respostas } from '../escalas/tipos';
 import { salvarAvaliacao } from '../lib/avaliacoes';
 import { supabaseConfigurado } from '../lib/supabase';
 
 function formatarNumero(n: number): string {
-  return Number.isInteger(n) ? String(n) : n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  const texto = Number.isInteger(n) ? String(Math.abs(n)) : Math.abs(n).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  return n < 0 ? `−${texto}` : texto;
 }
 
 export function FormularioEscala({ escala }: { escala: DefinicaoEscala }) {
@@ -131,12 +132,23 @@ export function FormularioEscala({ escala }: { escala: DefinicaoEscala }) {
       ))}
 
       <div className="resultado" aria-live="polite">
-        <p className="total">
-          {escala.pontuacao?.modo === 'item' ? 'Resultado' : 'Escore'}: <strong>{formatarNumero(resultado.total)}</strong>
-          {resultado.maximo !== null ? ` de ${resultado.maximo}` : ` ${escala.unidade ?? ''}`}
-        </p>
+        {escala.pontuacao?.modo === 'regra' ? (
+          <p className="total">
+            Resultado: <strong>{resultado.completa ? resultado.faixa?.texto : 'aguardando respostas'}</strong>
+          </p>
+        ) : (
+          <p className="total">
+            {escala.pontuacao?.modo === 'item' ? 'Resultado' : 'Escore'}:{' '}
+            <strong>{formatarNumero(resultado.total)}</strong>
+            {resultado.maximo === null
+              ? ` ${escala.unidade ?? ''}`
+              : pontuacaoMinima(escala) === 0
+                ? ` de ${resultado.maximo}`
+                : ''}
+          </p>
+        )}
         {!resultado.completa && <p className="pendentes">Faltam {resultado.itensPendentes.length} itens.</p>}
-        {resultado.faixa && <p>{resultado.faixa.texto}</p>}
+        {resultado.faixa && escala.pontuacao?.modo !== 'regra' && <p>{resultado.faixa.texto}</p>}
         <p className="interpretacao">{escala.interpretacao.resumo}</p>
         <ul className="notas">
           {escala.interpretacao.notas.map((n) => (

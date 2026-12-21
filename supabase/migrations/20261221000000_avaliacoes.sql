@@ -1,4 +1,4 @@
--- Avaliações de escalas fisioterapêuticas (Perme, IMS, MRC-SS, preensão palmar e as próximas).
+-- Avaliações de escalas (Perme, IMS, MRC-SS, preensão palmar, FSS-ICU, CPAx, RASS, CAM-ICU e as próximas).
 -- Ainda não aplicada em nenhum banco: o projeto Supabase do app não foi criado.
 
 create table if not exists public.avaliacoes (
@@ -15,9 +15,9 @@ create table if not exists public.avaliacoes (
   criado_em        timestamptz not null default now(),
 
   constraint avaliacoes_respostas_objeto check (jsonb_typeof(respostas) = 'object'),
+  -- O escore pode ser negativo (ex.: RASS vai de -5 a +4); o teto, quando existe, é respeitado.
   constraint avaliacoes_pontuacao_valida check (
-    pontuacao_total >= 0
-    and (pontuacao_maxima is null or (pontuacao_maxima > 0 and pontuacao_total <= pontuacao_maxima))
+    pontuacao_maxima is null or pontuacao_total <= pontuacao_maxima
   ),
   constraint avaliacoes_paciente_ref_preenchido check (length(btrim(paciente_ref)) > 0)
 );

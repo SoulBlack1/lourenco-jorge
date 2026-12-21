@@ -13,6 +13,10 @@ import {
 } from './pontuacao';
 import { preensao } from './preensao';
 import { escalas } from './registro';
+import { camicu } from './camicu';
+import { cpax } from './cpax';
+import { fssicu } from './fssicu';
+import { rass } from './rass';
 import type { ItemOpcoes, Respostas } from './tipos';
 
 describe('todas as escalas registradas', () => {
@@ -101,5 +105,63 @@ describe('Preensão palmar', () => {
     expect(
       montarRegistro({ escala: preensao, respostas: { mao_dominante_kg: 9.4 }, pacienteRef: 'P1' }),
     ).toMatchObject({ escala_id: 'preensao-palmar', pontuacao_total: 9.4, pontuacao_maxima: null });
+  });
+});
+
+describe('FSS-ICU', () => {
+  it('tem 5 tarefas de 0 a 7, total 0 a 35 (Silva 2017)', () => {
+    expect(todosOsItens(fssicu)).toHaveLength(5);
+    expect(todosOsItens(fssicu).every((i) => pontuacaoMaximaItem(i) === 7)).toBe(true);
+    expect(pontuacaoMaxima(fssicu)).toBe(35);
+    const r = calcularPontuacao(fssicu, { rolar: 7, supino_sentado: 5, sentado_em_pe: 4, sentado_beira_leito: 6, marcha: 0 });
+    expect(r).toMatchObject({ total: 22, completa: true });
+  });
+});
+
+describe('CPAx', () => {
+  it('tem 10 componentes de 0 a 5, total 0 a 50 (Corner 2014 e 2016)', () => {
+    expect(todosOsItens(cpax)).toHaveLength(10);
+    expect(todosOsItens(cpax).every((i) => pontuacaoMaximaItem(i) === 5)).toBe(true);
+    expect(pontuacaoMaxima(cpax)).toBe(50);
+  });
+});
+
+describe('RASS', () => {
+  it('vai de −5 a +4 e classifica agitação, alerta e sedação', () => {
+    expect(pontuacaoMinima(rass)).toBe(-5);
+    expect(pontuacaoMaxima(rass)).toBe(4);
+    expect(calcularPontuacao(rass, { nivel: -3 })).toMatchObject({ total: -3, faixa: { texto: 'Sedação.' } });
+    expect(calcularPontuacao(rass, { nivel: 0 }).faixa?.texto).toBe('Alerta e calmo.');
+    expect(calcularPontuacao(rass, { nivel: 2 }).faixa?.texto).toBe('Agitação.');
+  });
+
+  it('monta registro com escore negativo', () => {
+    expect(montarRegistro({ escala: rass, respostas: { nivel: -4 }, pacienteRef: 'P2' })).toMatchObject({
+      pontuacao_total: -4,
+      pontuacao_maxima: 4,
+    });
+  });
+});
+
+describe('CAM-ICU', () => {
+  const caso = (c1: number, c2: number, c3: number, c4: number) =>
+    calcularPontuacao(camicu, { c1_inicio_agudo: c1, c2_desatencao: c2, c3_consciencia: c3, c4_pensamento: c4 });
+
+  it('é positiva com 1 e 2 mais 3 ou 4', () => {
+    expect(caso(1, 1, 1, 0).total).toBe(1);
+    expect(caso(1, 1, 0, 1).total).toBe(1);
+    expect(caso(1, 1, 1, 1).faixa?.texto).toMatch(/positiva/);
+  });
+
+  it('é negativa sem 1, sem 2 ou sem 3 e 4', () => {
+    expect(caso(0, 1, 1, 1).total).toBe(0);
+    expect(caso(1, 0, 1, 1).total).toBe(0);
+    expect(caso(1, 1, 0, 0).faixa?.texto).toMatch(/negativa/);
+  });
+
+  it('não dá resultado com característica em branco', () => {
+    const r = calcularPontuacao(camicu, { c1_inicio_agudo: 1, c2_desatencao: 1 });
+    expect(r.completa).toBe(false);
+    expect(r.faixa).toBeUndefined();
   });
 });
