@@ -2,7 +2,7 @@ import type { MudancasPaciente, NovoPaciente, Paciente } from './tipos-dados';
 
 /*
  * Regras do cadastro de paciente, iguais às restrições da migration
- * `supabase/migrations/20261221010000_profissionais_pacientes.sql`.
+ * `supabase/migrations/20261221222352_profissionais_pacientes.sql`.
  */
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;

@@ -1,5 +1,5 @@
 -- Avaliações de escalas (Perme, IMS, MRC-SS, preensão palmar, FSS-ICU, CPAx, RASS, CAM-ICU e as próximas).
--- Ainda não aplicada em nenhum banco: o projeto Supabase do app não foi criado.
+-- Aplicada no projeto Supabase lourenco-jorge em 21/12/2026 (versão 20261221222051).
 
 create table if not exists public.avaliacoes (
   id               uuid primary key default gen_random_uuid(),

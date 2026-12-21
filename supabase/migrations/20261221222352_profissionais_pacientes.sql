@@ -1,5 +1,5 @@
 -- Login dos profissionais, cadastro de pacientes e avaliações ligadas ao paciente.
--- Roda depois de 20261221000000_avaliacoes.sql. Ainda não aplicada em nenhum banco.
+-- Roda depois de 20261221222051_avaliacoes.sql. Aplicada no projeto Supabase lourenco-jorge em 21/12/2026.
 --
 -- Regras de acesso:
 --   * Só entra quem tem usuário no Supabase Auth (a coordenação cria; o app não tem cadastro aberto).

@@ -14,11 +14,11 @@ Escalas disponíveis: Perme Escore, Escala de Mobilidade em UTI (IMS), FSS-ICU, 
 
 ```bash
 npm install
-cp .env.example .env.local   # preencha com a URL e a chave pública do projeto Supabase
+cp .env.example .env.local   # já vem com a URL e a chave publicável do projeto Supabase do app
 npm run dev
 ```
 
-Sem `.env.local` o app abre no **modo de demonstração**: o login é um botão, e pacientes e avaliações ficam guardados só no navegador (localStorage). Serve para ver o fluxo e os gráficos antes de o banco existir. Não use dados reais de pacientes nesse modo. Com as variáveis do Supabase preenchidas, o modo de demonstração some e o app passa a exigir e-mail e senha.
+Com o `.env.local` copiado, o app usa o banco real e exige e-mail e senha. Sem `.env.local` o app abre no **modo de demonstração**: o login é um botão, e pacientes e avaliações ficam guardados só no navegador (localStorage). Serve para ver o fluxo e os gráficos antes de o banco existir. Não use dados reais de pacientes nesse modo. Com as variáveis do Supabase preenchidas, o modo de demonstração some e o app passa a exigir e-mail e senha.
 
 ```bash
 npm test          # testes da pontuação
@@ -88,27 +88,28 @@ Os gráficos mostram a variação com sinal (+5, −2), mas não dizem se é mel
 
 ## Banco
 
-Duas migrations, aplicadas em ordem:
+Projeto Supabase: **lourenco-jorge** (`yvvlxazvbkjhazkuagxg`, região São Paulo). As três migrations abaixo já foram aplicadas nele em 21/12/2026, com os mesmos números de versão dos arquivos, e os avisos de segurança do Supabase ficaram sem pendências.
 
-1. `20261221000000_avaliacoes.sql`: tabela `avaliacoes`.
-2. `20261221010000_profissionais_pacientes.sql`: tabelas `profissionais` e `pacientes`, avaliação ligada ao paciente (`paciente_id`) e regras de acesso da equipe:
+1. `20261221222051_avaliacoes.sql`: tabela `avaliacoes`.
+2. `20261221222352_profissionais_pacientes.sql`: tabelas `profissionais` e `pacientes`, avaliação ligada ao paciente (`paciente_id`) e regras de acesso da equipe:
    - cada usuário novo do Supabase Auth ganha um cadastro em `profissionais` com `ativo = false`;
    - profissional ativo vê e cadastra todos os pacientes e avaliações da equipe (para acompanhar a evolução feita por colegas);
    - avaliação é gravada em nome de quem está logado e não é editada nem apagada pelo app; o prontuário não muda depois do cadastro;
    - avaliação com data no futuro é recusada.
+3. `20261221222551_ajustes_seguranca.sql`: tira da API a função usada nas regras de acesso (fica no schema `privado`) e cria índices das chaves estrangeiras.
 
-`supabase/testes/rodar.sh` aplica as duas migrations num Postgres local descartável (com um mínimo simulado do Supabase) e confere essas regras:
+`supabase/testes/rodar.sh` aplica as migrations num Postgres local descartável (com um mínimo simulado do Supabase) e confere essas regras:
 
 ```bash
 PGHOST=localhost PGUSER=postgres supabase/testes/rodar.sh
 ```
 
-Nada foi aplicado em banco remoto: o projeto Supabase do app ainda não existe.
+Para mudanças futuras no banco, crie uma migration nova em `supabase/migrations/` e aplique com `supabase db push` (a CLI reconhece as três já aplicadas pelo número de versão).
 
 ### O que falta fazer no Supabase
 
-1. Criar o projeto (de preferência na região São Paulo, `sa-east-1`).
-2. No SQL Editor, rodar as duas migrations na ordem acima (ou `supabase db push` com a CLI).
+1. ~~Criar o projeto~~ (feito: lourenco-jorge, São Paulo).
+2. ~~Rodar as migrations~~ (feito).
 3. Em Authentication → Sign In / Providers → Email: desligar o cadastro aberto (“Allow new users to sign up”), para só a coordenação criar usuários.
 4. Em Authentication → URL Configuration: colocar o endereço do app em Site URL e incluir `https://<endereço do app>/redefinir-senha` em Redirect URLs.
 5. Criar cada profissional em Authentication → Users → Add user (ou Invite). O nome vem de `nome` nos metadados do usuário, se houver; senão, da parte do e-mail antes do @ (dá para corrigir na tabela `profissionais`).
@@ -119,4 +120,4 @@ Nada foi aplicado em banco remoto: o projeto Supabase do app ainda não existe.
    update public.profissionais set papel = 'coordenador' where email = 'coordenacao@hospital.org';
    ```
 7. Na hospedagem do app, redirecionar qualquer caminho para `index.html` (o app usa rotas no navegador, como `/pacientes/...` e `/redefinir-senha`).
-8. Copiar a URL do projeto e a chave pública (anon/publishable) para `.env.local` (ou para as variáveis do serviço que hospedar o app). Nunca use a chave `service_role` no front.
+8. Copiar `.env.example` para `.env.local` (ou colocar as duas variáveis no serviço que hospedar o app). Nunca use a chave secreta ou `service_role` no front.

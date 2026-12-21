@@ -104,4 +104,11 @@ do $$ begin
 end $$;
 reset role;
 
+-- A função usada nas políticas não fica no schema exposto pela API.
+do $$ begin
+  if to_regprocedure('public.profissional_ativo()') is not null then
+    raise exception 'profissional_ativo() não deveria estar no schema public';
+  end if;
+end $$;
+
 select 'ok: todas as regras de acesso conferem' as resultado;
