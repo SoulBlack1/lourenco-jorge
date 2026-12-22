@@ -95,6 +95,8 @@ Itens cujo texto ainda não foi conferido na fonte levam `textoConferido: false`
 - **Passagem de plantão** (`/plantao`): internados por leito, com uma ficha por paciente (`/plantao/:pacienteId`) na ordem da ficha em papel e impressão em A4 deitado (`/plantao/imprimir`).
   - Cada salvamento é uma versão nova; as anteriores ficam no histórico. Se já houver versão mais nova, o app avisa em vez de sobrescrever.
   - Em outro dia ou turno, ventilação e condutas começam vazias, com o valor anterior ao lado. Diagnóstico, história, datas do tubo e pendências seguem.
+  - O dia do plantão, as colunas de exames e os dias de tubo e de internação mudam sozinhos à meia-noite (fuso de São Paulo). Com texto não salvo, o app pergunta antes de trocar o dia.
+  - As escalas são lançadas numa janela por cima da ficha, sem sair dela; “Adicionar outra escala” abre a lista completa.
   - RASS, GCS-P, dor, MRC e IMS vêm das avaliações. DP, Cest e P/F são contas diretas, sem interpretação.
   - O nome do paciente não é guardado: sai uma linha em branco para preencher à mão.
 - **Texto SBAR** (`/pacientes/:id/sbar`): SBAR já com leito, dia de internação, últimos resultados e o que está atrasado, para revisar e copiar.

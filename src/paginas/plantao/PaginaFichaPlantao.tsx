@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ErroCarregar } from '../../componentes/ErroCarregar';
 import { diaDeInternacao, formatarData, formatarDataHora } from '../../escalas/evolucao';
 import {
@@ -11,6 +11,7 @@ import {
   GASOMETRIA,
   iniciarFicha,
   juntarVarias,
+  LARGURAS,
   lerVarias,
   secoesPlantao,
   TURNOS,
@@ -21,8 +22,10 @@ import {
 import { ErroFichaMudou, ErroSemConexao, mensagemDe } from '../../lib/erros';
 import { useBackendAtivo, useCarregar } from '../../lib/sessao';
 import type { PacienteNoPlantao } from '../../lib/tipos-dados';
-import { diaLocal } from '../../lib/validacao';
-import { EscalasDoPlantao } from './EscalasDoPlantao';
+import { useHoje } from '../../lib/hoje';
+import { buscarEscala } from '../../escalas/registro';
+import { EscalasDoPlantao, textoEscala } from './EscalasDoPlantao';
+import { JanelaEscala } from './JanelaEscala';
 
 interface PropsCampo {
   campo: CampoPlantao;
@@ -37,6 +40,8 @@ interface PropsCampo {
 function Campo({ campo: c, valor, anterior, erro, dia, onMudar }: PropsCampo) {
   const id = `plantao-${c.id}`;
   const descricao = [c.ajuda && `${id}-ajuda`, anterior && `${id}-anterior`, erro && `${id}-erro`].filter(Boolean).join(' ') || undefined;
+  const [noCelular, naTelaLarga] = LARGURAS[c.id] ?? [6, 6];
+  const largura = { '--c': noCelular, '--l': naTelaLarga } as CSSProperties;
   const comum = { id, value: valor, 'aria-describedby': descricao, 'aria-invalid': erro ? true : undefined };
   const dias = c.tipo === 'data' && ['dataTot', 'dataReiot', 'dataTqt'].includes(c.id) ? diasDesde(valor, dia) : null;
   const notas = (
@@ -58,27 +63,49 @@ function Campo({ campo: c, valor, anterior, erro, dia, onMudar }: PropsCampo) {
   if (c.tipo === 'varias') {
     const marcadas = lerVarias(valor);
     return (
-      <fieldset className="campo-plantao campo-largo grupo-marcar" aria-describedby={descricao}>
-        <legend>{c.rotulo}</legend>
-        {c.opcoes.map((o) => (
-          <label key={o} className="caixa-marcar">
-            <input
-              type="checkbox"
-              checked={marcadas.includes(o)}
-              onChange={(e) => onMudar(juntarVarias(c.opcoes.filter((x) => (x === o ? e.target.checked : marcadas.includes(x)))))}
-            />
-            {o}
-          </label>
-        ))}
+      <div className="campo-plantao" style={largura} role="group" aria-labelledby={`${id}-rotulo`} aria-describedby={descricao}>
+        <span id={`${id}-rotulo`} className="rotulo-campo">
+          {c.rotulo}
+        </span>
+        <div className="fichas-marcar">
+          {c.opcoes.map((o) => (
+            <button
+              key={o}
+              type="button"
+              aria-pressed={marcadas.includes(o)}
+              onClick={() => onMudar(juntarVarias(c.opcoes.filter((x) => (x === o) !== marcadas.includes(x))))}
+            >
+              {o}
+            </button>
+          ))}
+        </div>
         {notas}
-      </fieldset>
+      </div>
+    );
+  }
+  // Poucas opções: um toque resolve. Tocar de novo na marcada limpa.
+  if (c.tipo === 'escolha' && c.opcoes.length <= 3) {
+    return (
+      <div className="campo-plantao" style={largura} role="group" aria-labelledby={`${id}-rotulo`} aria-describedby={descricao}>
+        <span id={`${id}-rotulo`} className="rotulo-campo">
+          {c.rotulo}
+        </span>
+        <div className="escolha-rapida">
+          {c.opcoes.map((o) => (
+            <button key={o} type="button" aria-pressed={valor === o} onClick={() => onMudar(valor === o ? '' : o)}>
+              {o}
+            </button>
+          ))}
+        </div>
+        {notas}
+      </div>
     );
   }
   return (
-    <div className={c.tipo === 'texto' && c.linhas ? 'campo-plantao campo-largo' : 'campo-plantao'}>
-      <label htmlFor={id}>
+    <div className={c.tipo === 'numero' ? 'campo-plantao campo-medida' : 'campo-plantao'} style={largura}>
+      <label htmlFor={id} className="rotulo-campo">
         {c.rotulo}
-        {c.tipo === 'numero' && c.unidade && <span className="unidade-rotulo"> ({c.unidade})</span>}
+        {c.tipo === 'numero' && c.unidade && <span className="unidade-rotulo">{c.unidade}</span>}
       </label>
       {c.tipo === 'escolha' ? (
         <select {...comum} onChange={(e) => onMudar(e.target.value)}>
@@ -88,7 +115,7 @@ function Campo({ campo: c, valor, anterior, erro, dia, onMudar }: PropsCampo) {
           ))}
         </select>
       ) : c.tipo === 'texto' && c.linhas ? (
-        <textarea {...comum} rows={c.linhas} maxLength={4000} onChange={(e) => onMudar(e.target.value)} />
+        <textarea {...comum} rows={c.linhas} style={{ '--linhas': c.linhas } as CSSProperties} maxLength={4000} onChange={(e) => onMudar(e.target.value)} />
       ) : (
         <input
           {...comum}
@@ -106,10 +133,24 @@ function Campo({ campo: c, valor, anterior, erro, dia, onMudar }: PropsCampo) {
   );
 }
 
+const ATALHOS = [
+  ...secoesPlantao.slice(0, 3).map((s) => ({ id: s.id, titulo: s.id === 'suporte' ? 'Ventilação' : s.id === 'proposta' ? 'Proposta' : s.titulo })),
+  { id: 'exames', titulo: 'Exames' },
+  { id: 'ultimas24h', titulo: 'Últimas 24 h' },
+];
+
+function dataCurta(iso: string): string {
+  return formatarData(new Date(`${iso}T12:00`).getTime());
+}
+
 function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoPlantao; onSalvo: () => void; onRecarregar: () => void }) {
   const backend = useBackendAtivo();
-  const hoje = diaLocal(new Date());
-  const anterior = paciente.ficha;
+  const hoje = useHoje();
+  /** "Hoje" que a tela já considerou; difere de `hoje` logo depois da meia-noite. */
+  const [hojeVisto, setHojeVisto] = useState(hoje);
+  const [anterior] = useState(paciente.ficha);
+  const [escalas, setEscalas] = useState(paciente.escalas);
+  const [avisoEscala, setAvisoEscala] = useState<string | null>(null);
   const [dia, setDia] = useState(hoje);
   const [turno, setTurno] = useState<Turno>(anterior?.turno ?? '24h');
   const [dados, setDados] = useState(() => iniciarFicha(anterior, hoje, anterior?.turno ?? '24h'));
@@ -173,6 +214,38 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
     }
   }
 
+  // Virou o dia com a ficha aberta: sem nada digitado, passa sozinha para hoje; senão, quem escreve decide.
+  useEffect(() => {
+    if (hoje === hojeVisto || (dia === hojeVisto && mudou)) return;
+    if (dia === hojeVisto) trocarPlantao(hoje, turno);
+    setHojeVisto(hoje);
+  }, [hoje, hojeVisto, dia, mudou]);
+
+  // A escala aberta fica no endereço: o "voltar" do celular fecha a janela, e não a ficha.
+  const [parametros, setParametros] = useSearchParams();
+  const local = useLocation();
+  const navegar = useNavigate();
+  const janela = parametros.get('escala');
+  const abrirEscala = (escala: string, trocar = false) => {
+    setAvisoEscala(null);
+    setParametros({ escala }, { replace: trocar, state: { daFicha: true }, preventScrollReset: true });
+  };
+  const fecharEscala = () => {
+    if ((local.state as { daFicha?: boolean } | null)?.daFicha) navegar(-1);
+    else setParametros({}, { replace: true, preventScrollReset: true });
+  };
+  async function escalaSalva(escalaId: string) {
+    fecharEscala();
+    const nome = buscarEscala(escalaId)?.sigla ?? buscarEscala(escalaId)?.nome ?? 'Escala';
+    try {
+      const atual = (await backend?.listarPlantao())?.find((p) => p.internacaoId === paciente.internacaoId);
+      if (atual) setEscalas(atual.escalas);
+      setAvisoEscala(`${nome} salva: ${textoEscala(escalaId, atual?.escalas[escalaId])}.`);
+    } catch {
+      setAvisoEscala(`${nome} salva. Sem conexão para mostrar o resultado aqui; ele entra ao salvar a ficha.`);
+    }
+  }
+
   /** `porCima`: depois de um conflito, salva a tela como versão mais nova; a outra continua no histórico. */
   async function salvar(porCima = false) {
     const achados = validarPlantao(dados, dia);
@@ -198,7 +271,7 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
         anteriorId: base.current,
         dia,
         turno,
-        dados: { valores: limpos, exames: dados.exames, escalas: agora?.escalas ?? paciente.escalas },
+        dados: { valores: limpos, exames: dados.exames, escalas: agora?.escalas ?? escalas },
       });
       setMudou(false);
       onSalvo();
@@ -220,15 +293,15 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
   }
 
   const tabela = (titulo: string, linhas: typeof EXAMES, comPF: boolean) => (
-    <div className="tabela-rolagem">
-      <table className="tabela tabela-exames">
+      <table className="tabela-exames">
         <caption>{titulo}</caption>
         <thead>
           <tr>
             <th scope="col">Exame</th>
             {dados.exames.map((e) => (
-              <th key={e.data} scope="col">
-                {formatarData(new Date(`${e.data}T12:00`).getTime())}
+              <th key={e.data} scope="col" className={e.data === dia ? 'do-dia' : undefined}>
+                {dataCurta(e.data)}
+                <small>{e.data === hoje ? 'hoje' : e.data === dia ? 'plantão' : ' '}</small>
               </th>
             ))}
           </tr>
@@ -238,11 +311,12 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
             <tr key={l.id}>
               <th scope="row">{l.rotulo}</th>
               {dados.exames.map((e) => (
-                <td key={e.data}>
+                <td key={e.data} className={e.data === dia ? 'do-dia' : undefined}>
                   <input
                     value={e.valores[l.id] ?? ''}
                     onChange={(ev) => mudarExame(e.data, l.id, ev.target.value)}
-                    aria-label={`${l.rotulo} em ${formatarData(new Date(`${e.data}T12:00`).getTime())}`}
+                    aria-label={`${l.rotulo} em ${dataCurta(e.data)}`}
+                    inputMode={l.id === 'be' ? undefined : 'decimal'}
                     maxLength={12}
                     autoComplete="off"
                   />
@@ -262,11 +336,12 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
           )}
         </tbody>
       </table>
-    </div>
   );
 
   return (
+    <>
     <form
+      className="ficha-plantao"
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
@@ -274,12 +349,12 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
       }}
     >
       <div className="secao campos-plantao">
-        <div className="campo-plantao">
-          <label htmlFor="plantao-dia">Dia do plantão</label>
+        <div className="campo-plantao" style={{ '--c': 3, '--l': 3 } as CSSProperties}>
+          <label htmlFor="plantao-dia" className="rotulo-campo">Dia do plantão</label>
           <input id="plantao-dia" type="date" value={dia} max={hoje} min={paciente.entrada ?? undefined} onChange={(e) => trocarPlantao(e.target.value, turno)} />
         </div>
-        <div className="campo-plantao">
-          <label htmlFor="plantao-turno">Turno</label>
+        <div className="campo-plantao" style={{ '--c': 3, '--l': 3 } as CSSProperties}>
+          <label htmlFor="plantao-turno" className="rotulo-campo">Turno</label>
           <select id="plantao-turno" value={turno} onChange={(e) => trocarPlantao(dia, e.target.value as Turno)}>
             {(Object.keys(TURNOS) as Turno[]).map((t) => (
               <option key={t} value={t}>
@@ -295,12 +370,69 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
               ? `Continuando a ficha salva por ${anterior.autor ?? 'profissional'} em ${formatarDataHora(Date.parse(anterior.criadoEm))}.`
               : 'Ficha nova. História, datas e pendências vieram da anterior: confira se ainda valem. Ventilação, exame do dia e condutas começam vazios.'}
         </p>
+        {anterior && !continua && !mudou && diasDesde(anterior.dia, dia) !== null && diasDesde(anterior.dia, dia)! <= 1 && (
+          <p className="campo-largo">
+            <button type="button" className="botao" onClick={() => trocarPlantao(anterior.dia, anterior.turno)}>
+              Continuar a ficha de {dataCurta(anterior.dia)}, {TURNOS[anterior.turno].toLowerCase()}
+            </button>
+          </p>
+        )}
+        {hoje !== hojeVisto && (
+          <div className="campo-largo aviso aviso-acao" role="alert">
+            <span>
+              Já é {dataCurta(hoje)}, e esta ficha é do dia {dataCurta(dia)}.
+            </span>
+            <span className="acoes-linha">
+              <button type="button" className="botao" onClick={() => setHojeVisto(hoje)}>
+                Manter {dataCurta(dia)}
+              </button>
+              <button
+                type="button"
+                className="botao"
+                onClick={() => {
+                  trocarPlantao(hoje, turno);
+                  setHojeVisto(hoje);
+                }}
+              >
+                Mudar para {dataCurta(hoje)}
+              </button>
+            </span>
+          </div>
+        )}
         <p className="campo-largo aviso">Não escreva o nome do paciente em nenhum campo.</p>
       </div>
+      <nav className="atalhos-ficha" aria-label="Partes da ficha">
+        {ATALHOS.map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            onClick={() => {
+              const alvo = document.getElementById(`secao-${a.id}`);
+              alvo?.scrollIntoView({ block: 'start' });
+              alvo?.focus({ preventScroll: true });
+            }}
+          >
+            {a.titulo}
+          </button>
+        ))}
+      </nav>
       {secoesPlantao.map((s) => (
         <section key={s.id} className="secao" aria-labelledby={`secao-${s.id}`}>
-          <h2 id={`secao-${s.id}`}>{s.titulo}</h2>
-          {s.id === 'ultimas24h' && <EscalasDoPlantao escalas={paciente.escalas} pacienteId={paciente.pacienteId} />}
+          <h2 id={`secao-${s.id}`} tabIndex={-1}>
+            {s.titulo}
+          </h2>
+          {s.id === 'ultimas24h' && (
+            <>
+              <h3>Escalas</h3>
+              <p className="dica">Toque para lançar. A ficha continua aberta por baixo.</p>
+              <EscalasDoPlantao escalas={escalas} hoje={hoje} onAbrir={abrirEscala} />
+              {avisoEscala && (
+                <p className="sucesso" role="status">
+                  {avisoEscala}
+                </p>
+              )}
+            </>
+          )}
           <div className="campos-plantao">
             {s.campos.flatMap((c) => [
               c.grupo && (
@@ -318,22 +450,30 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
                 onMudar={(v) => mudar(c.id, v)}
               />,
               ...(c.id === 'pcuff'
-                ? calculos.map((k) => (
-                    <p key={k.rotulo} className="calculo-plantao">
-                      <strong>
-                        {k.rotulo}: {k.valor}
-                      </strong>
-                      <small>{k.conta}</small>
-                    </p>
-                  ))
+                ? ['DP', 'Cest'].map((nome) => {
+                    const k = calculos.find((x) => x.rotulo === nome);
+                    return (
+                      <div key={nome} className="campo-plantao campo-calculado" style={{ '--c': 3, '--l': 3 } as CSSProperties}>
+                        <span className="rotulo-campo">
+                          {nome} <span className="unidade-rotulo">calculada</span>
+                        </span>
+                        <output>{k?.valor ?? '—'}</output>
+                        <small>{nome === 'DP' ? 'P platô − PEEP' : 'VT ÷ (P platô − PEEP)'}</small>
+                      </div>
+                    );
+                  })
                 : []),
             ])}
           </div>
           {s.id === 'proposta' && (
             <div className="exames-plantao">
-              <h2>Exames</h2>
-              {tabela('Laboratório', EXAMES, false)}
-              {tabela('Gasometria', GASOMETRIA, true)}
+              <h2 id="secao-exames" tabIndex={-1}>
+                Exames
+              </h2>
+              <div className="tabelas-lado">
+                {tabela('Laboratório', EXAMES, false)}
+                {tabela('Gasometria', GASOMETRIA, true)}
+              </div>
             </div>
           )}
         </section>
@@ -361,6 +501,18 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
         )}
       </div>
     </form>
+    {janela && (
+      <JanelaEscala
+        aberta={janela}
+        paciente={{ id: paciente.pacienteId, prontuario: paciente.prontuario, leito: paciente.leito }}
+        escalas={escalas}
+        hoje={hoje}
+        onEscolher={(escala) => abrirEscala(escala, true)}
+        onFechar={fecharEscala}
+        onSalvo={(escala) => void escalaSalva(escala)}
+      />
+    )}
+    </>
   );
 }
 
@@ -371,7 +523,8 @@ export function PaginaFichaPlantao() {
   const plantao = useCarregar(async (b) => (await b.listarPlantao()).find((p) => p.pacienteId === pacienteId) ?? null, [pacienteId, abertura]);
   const p = plantao.dados;
   const fichas = useCarregar(p ? (b) => b.listarFichas(p.internacaoId) : null, [p?.internacaoId, abertura]);
-  const dia = p ? diaDeInternacao(p.entrada) : null;
+  const hoje = useHoje();
+  const dia = p ? diaDeInternacao(p.entrada, new Date(`${hoje}T12:00`)) : null;
   // Os links das escalas saem da ficha; sem isto, voltar pelo histórico mostraria a versão velha.
   const reabrir = (foiSalva: boolean) => {
     setSalva(foiSalva);
