@@ -189,7 +189,7 @@ Depois da fase 1:
 8. `20261222000108_sugestoes.sql`: duas etapas, conferências, pacotes, prazos, painel da unidade, tempo de preenchimento e exportação. As ações da coordenação exigem o segundo fator.
 9. `20261222001915_fichas_plantao.sql`: tabela `fichas_plantao`, só de inserção, e view `plantao_atual`.
 
-Ainda não aplicada: `20261222235900_equipe.sql` (aba Equipe e registro `mudancas_equipe`). Ela anda junto com a Edge Function `supabase/functions/equipe`, publicada com `verify_jwt = false`, porque quem confere o acesso é o banco. A chave secreta só existe dentro da função e só gera links. O link é pessoal, de uso único, e só sai para quem ainda não criou a senha.
+`20261222233134_equipe.sql`, aplicada em 22/12/2026: aba Equipe e registro `mudancas_equipe`. Ela anda junto com a Edge Function `supabase/functions/equipe`, publicada com `verify_jwt = false`, porque quem confere o acesso é o banco. A chave secreta só existe dentro da função e só gera links. O link é pessoal, de uso único, e só sai para quem ainda não criou a senha.
 
 Antes da fase 1, os dados foram copiados para o schema `copia_antes_fase1`, que a API não expõe; apague-o quando a fase 1 estiver estável.
 
