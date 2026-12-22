@@ -71,6 +71,18 @@ docs/escalas/               fontes e conferência de cada escala
 
 A pontuação continua toda em `pontuacao.ts` e nas definições; a interface só lê o resultado.
 
+## Dados reaproveitados
+
+`src/formularios/reaproveitar.ts` reúne o que é preenchido uma vez e serve em outro lugar. Tudo aparece com a origem na tela e pode ser trocado.
+
+- **Cadastro e internação anterior → primeira ficha:** data da IH e HPP.
+- **Ficha → escalas:** idade (APACHE II, CURB-65) e ventilação do mesmo dia (Perme, item 3).
+- **RASS → CAM-ICU:** característica 3, com RASS de até 2 horas antes.
+- **Ficha → SBAR:** diagnóstico, suporte, via aérea, infusões, condutas e pendências.
+- **Plantão anterior → ficha:** ventilação, drogas e condutas voltam com um toque em “Repetir”, nunca sozinhas.
+
+Respostas de uma avaliação anterior não são copiadas para a nova. Regra nova: inclua o teste em `reaproveitar.test.ts`.
+
 ## Como adicionar uma escala
 
 1. Crie `src/escalas/<id>.ts` exportando um `DefinicaoEscala` (domínios, itens de opções ou numéricos, interpretação, referências com PMID/DOI, direitos). Use `pontuacao: { modo: 'item', itemId }` quando o resultado é um único item medido, e `{ modo: 'regra', ... }` quando sai de um algoritmo.

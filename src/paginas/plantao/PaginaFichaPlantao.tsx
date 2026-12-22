@@ -18,14 +18,21 @@ import {
   TURNOS,
   validarPlantao,
   type CampoPlantao,
+  type FichaPlantao,
   type Turno,
 } from '../../formularios/plantao';
+import {
+  camposParaRepetir,
+  escalasQueFaltam,
+  primeiraFicha,
+  proximoSemFicha,
+} from '../../formularios/reaproveitar';
 import { ErroFichaMudou, ErroSemConexao, mensagemDe } from '../../lib/erros';
 import { useBackendAtivo, useCarregar } from '../../lib/sessao';
 import type { PacienteNoPlantao } from '../../lib/tipos-dados';
 import { useHoje } from '../../lib/hoje';
 import { buscarEscala } from '../../escalas/registro';
-import { EscalasDoPlantao, textoEscala } from './EscalasDoPlantao';
+import { ESCALAS_DA_FICHA, EscalasDoPlantao, textoEscala } from './EscalasDoPlantao';
 import { JanelaEscala } from './JanelaEscala';
 import { JanelaSair } from './JanelaSair';
 
@@ -34,14 +41,17 @@ interface PropsCampo {
   valor: string;
   /** Valor do plantão anterior, mostrado quando o campo recomeça vazio. */
   anterior?: string;
+  /** De onde veio o valor, quando não foi digitado nesta ficha. */
+  origem?: string;
   erro?: string;
   dia: string;
+  onRepetir: () => void;
   onMudar: (v: string) => void;
 }
 
-function Campo({ campo: c, valor, anterior, erro, dia, onMudar }: PropsCampo) {
+function Campo({ campo: c, valor, anterior, origem, erro, dia, onRepetir, onMudar }: PropsCampo) {
   const id = `plantao-${c.id}`;
-  const descricao = [c.ajuda && `${id}-ajuda`, anterior && `${id}-anterior`, erro && `${id}-erro`].filter(Boolean).join(' ') || undefined;
+  const descricao = [c.ajuda && `${id}-ajuda`, anterior && !valor && `${id}-anterior`, origem && valor && `${id}-origem`, erro && `${id}-erro`].filter(Boolean).join(' ') || undefined;
   const [noCelular, naTelaLarga] = LARGURAS[c.id] ?? [6, 6];
   const largura = { '--c': noCelular, '--l': naTelaLarga } as CSSProperties;
   const comum = { id, value: valor, 'aria-describedby': descricao, 'aria-invalid': erro ? true : undefined };
@@ -53,6 +63,16 @@ function Campo({ campo: c, valor, anterior, erro, dia, onMudar }: PropsCampo) {
       {anterior && !valor && (
         <small id={`${id}-anterior`} className="valor-anterior">
           Anterior: {anterior}
+        </small>
+      )}
+      {anterior && !valor && (
+        <button type="button" className="botao-repetir" onClick={onRepetir} aria-label={`Repetir ${c.rotulo} do plantão anterior`}>
+          Repetir
+        </button>
+      )}
+      {origem && valor && (
+        <small id={`${id}-origem`} className="origem-campo">
+          {origem}
         </small>
       )}
       {erro && (
@@ -145,7 +165,19 @@ function dataCurta(iso: string): string {
   return formatarData(new Date(`${iso}T12:00`).getTime());
 }
 
-function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoPlantao; onSalvo: () => void; onRecarregar: () => void }) {
+interface PropsFormulario {
+  paciente: PacienteNoPlantao;
+  /** Última ficha da internação passada, só quando esta ainda não tem nenhuma. */
+  internacaoAnterior: FichaPlantao | null;
+  /** Próximo leito sem ficha do dia. */
+  proximoDe: (dia: string) => PacienteNoPlantao | null;
+  onSalvo: () => void;
+  onRecarregar: () => void;
+}
+
+const nomeDoLeito = (leito: string | null, prontuario: string) => (leito ? `leito ${leito.replace(/^leito\s+/i, '')}` : prontuario);
+
+function Formulario({ paciente, internacaoAnterior, proximoDe, onSalvo, onRecarregar }: PropsFormulario) {
   const backend = useBackendAtivo();
   const hoje = useHoje();
   /** "Hoje" que a tela já considerou; difere de `hoje` logo depois da meia-noite. */
@@ -155,7 +187,14 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
   const [avisoEscala, setAvisoEscala] = useState<string | null>(null);
   const [dia, setDia] = useState(hoje);
   const [turno, setTurno] = useState<Turno>(anterior?.turno ?? '24h');
-  const [dados, setDados] = useState(() => iniciarFicha(anterior, hoje, anterior?.turno ?? '24h'));
+  const [inicial] = useState(() => (anterior ? { valores: {}, origens: {} } : primeiraFicha(paciente.entrada, internacaoAnterior)));
+  /** Ficha do plantão escolhido. Na primeira da internação, com o que o cadastro já diz. */
+  const comecar = (d: string, t: Turno) => {
+    const f = iniciarFicha(anterior, d, t);
+    return { ...f, valores: { ...inicial.valores, ...f.valores } };
+  };
+  const [dados, setDados] = useState(() => comecar(hoje, anterior?.turno ?? '24h'));
+  const [origens, setOrigens] = useState<Record<string, string>>(inicial.origens);
   const [mudou, setMudou] = useState(false);
   const [erros, setErros] = useState<Record<string, string>>({});
   const [mensagem, setMensagem] = useState<{ tipo: 'erro' | 'conflito'; texto: string } | null>(null);
@@ -167,8 +206,10 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
   const continua = anterior?.dia === dia && anterior.turno === turno;
   const calculos = useMemo(() => calcularMecanica(dados.valores), [dados.valores]);
 
+  /** Já salvou e está indo para o próximo leito: não há o que perder. */
+  const podeSair = useRef(false);
   // Link, menu ou "voltar" do celular com texto não salvo: a saída espera a decisão. Abrir escala não sai da ficha.
-  const saida = useBlocker(({ currentLocation, nextLocation }) => mudou && currentLocation.pathname !== nextLocation.pathname);
+  const saida = useBlocker(({ currentLocation, nextLocation }) => mudou && !podeSair.current && currentLocation.pathname !== nextLocation.pathname);
   // Fechar ou recarregar a aba, e o botão Sair, que não passam pelo roteador.
   useEffect(() => {
     if (!mudou) return;
@@ -207,7 +248,18 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
   function mudar(campo: string, v: string) {
     tocar();
     setErros(({ [campo]: _tirado, ...resto }) => resto);
+    setOrigens(({ [campo]: _digitado, ...resto }) => resto);
     setDados((d) => ({ ...d, valores: { ...d.valores, [campo]: v } }));
+  }
+
+  /** Traz do plantão anterior os campos pedidos, marcados com o dia de onde vieram. */
+  function repetir(campos: string[]) {
+    if (!anterior || campos.length === 0) return;
+    tocar();
+    const de = anterior.dados.valores;
+    const origem = `Repetido de ${dataCurta(anterior.dia)}. Confira.`;
+    setDados((d) => ({ ...d, valores: { ...d.valores, ...Object.fromEntries(campos.map((c) => [c, de[c] ?? ''])) } }));
+    setOrigens((o) => ({ ...o, ...Object.fromEntries(campos.map((c) => [c, origem])) }));
   }
 
   function mudarExame(data: string, exame: string, v: string) {
@@ -221,7 +273,10 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
     setDia(novoDia);
     setTurno(novoTurno);
     id.current = crypto.randomUUID();
-    if (!mudou) setDados(iniciarFicha(anterior, novoDia, novoTurno));
+    if (!mudou) {
+      setDados(comecar(novoDia, novoTurno));
+      setOrigens(inicial.origens);
+    }
     else {
       const exames = new Map(dados.exames.map((e) => [e.data, e]));
       setDados((d) => ({ ...d, exames: iniciarFicha(anterior, novoDia, novoTurno).exames.map((e) => exames.get(e.data) ?? e) }));
@@ -240,16 +295,25 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
   const local = useLocation();
   const navegar = useNavigate();
   const janela = parametros.get('escala');
-  const abrirEscala = (escala: string, trocar = false) => {
+  const emSequencia = parametros.get('sequencia') === '1';
+  const abrirEscala = (escala: string, trocar = false, sequencia = false) => {
     setAvisoEscala(null);
-    setParametros({ escala }, { replace: trocar, state: { daFicha: true }, preventScrollReset: true });
+    setParametros(sequencia ? { escala, sequencia: '1' } : { escala }, { replace: trocar, state: { daFicha: true }, preventScrollReset: true });
   };
   const fecharEscala = () => {
     if ((local.state as { daFicha?: boolean } | null)?.daFicha) navegar(-1);
     else setParametros({}, { replace: true, preventScrollReset: true });
   };
+  const faltamHoje = escalasQueFaltam(ESCALAS_DA_FICHA, escalas, hoje);
+  /** Abre a próxima da sequência, ou volta à ficha quando acabou. Diz se abriu. */
+  function avancar(depoisDe: string): void {
+    const proxima = escalasQueFaltam(ESCALAS_DA_FICHA, escalas, hoje, depoisDe)[0];
+    if (proxima) abrirEscala(proxima, true, true);
+    else fecharEscala();
+  }
   async function escalaSalva(escalaId: string) {
-    fecharEscala();
+    if (emSequencia) avancar(escalaId);
+    else fecharEscala();
     const nome = buscarEscala(escalaId)?.sigla ?? buscarEscala(escalaId)?.nome ?? 'Escala';
     try {
       const atual = (await backend?.listarPlantao())?.find((p) => p.internacaoId === paciente.internacaoId);
@@ -261,7 +325,7 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
   }
 
   /** `porCima`: depois de um conflito, salva a tela como versão mais nova; a outra continua no histórico. */
-  async function salvar(porCima = false, saindo = false): Promise<boolean> {
+  async function salvar(porCima = false, saindo = false, indoAoProximo = false): Promise<boolean> {
     const achados = validarPlantao(dados, dia);
     setErros(achados);
     const primeiro = camposPlantao.find((c) => achados[c.id]);
@@ -289,7 +353,7 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
         dados: { valores: limpos, exames: dados.exames, escalas: agora?.escalas ?? escalas },
       });
       setMudou(false);
-      if (!saindo) onSalvo();
+      if (!saindo && !indoAoProximo) onSalvo();
       return true;
     } catch (e) {
       setMensagem(
@@ -308,6 +372,26 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
       setSalvando(false);
     }
   }
+
+  const proximo = proximoDe(dia);
+  async function salvarEProximo() {
+    if (!proximo || !(await salvar(false, false, true))) return;
+    podeSair.current = true;
+    navegar(`/plantao/${proximo.pacienteId}`, { state: { salva: nomeDoLeito(paciente.leito, paciente.prontuario) } });
+  }
+
+  /** Quantos campos da parte já têm valor, para ver de longe o que falta. */
+  const preenchidos = (parte: string): string => {
+    const secao = secoesPlantao.find((s) => s.id === parte);
+    if (secao) return `${secao.campos.filter((c) => dados.valores[c.id]?.trim()).length}/${secao.campos.length}`;
+    const linhas = [...EXAMES, ...GASOMETRIA];
+    const doDia = dados.exames.find((e) => e.data === dia)?.valores ?? {};
+    return `${linhas.filter((l) => doDia[l.id]?.trim()).length}/${linhas.length}`;
+  };
+  const aRepetir = (s: (typeof secoesPlantao)[number]) => (anterior && !continua ? camposParaRepetir(s, dados.valores, anterior.dados.valores) : []);
+  // FiO₂ já digitada na ventilação serve para o P/F do dia, se a coleta foi feita com ela.
+  const exameDoDia = dados.exames.find((e) => e.data === dia)?.valores ?? {};
+  const fio2DaVentilacao = exameDoDia.po2?.trim() && !exameDoDia.fio2Gaso?.trim() ? dados.valores.fio2?.trim() : undefined;
 
   const tabela = (titulo: string, linhas: typeof EXAMES, comPF: boolean) => (
       <table className="tabela-exames">
@@ -385,7 +469,7 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
             ? 'Primeira ficha desta internação.'
             : continua
               ? `Continuando a ficha salva por ${anterior.autor ?? 'profissional'} em ${formatarDataHora(Date.parse(anterior.criadoEm))}.`
-              : 'Ficha nova. História, datas e pendências vieram da anterior: confira se ainda valem. Ventilação, exame do dia e condutas começam vazios.'}
+              : 'Ficha nova. História, datas e pendências vieram da anterior: confira se ainda valem. Ventilação, exame do dia e condutas começam vazios: toque em “Repetir” no que não mudou.'}
         </p>
         {anterior && !continua && !mudou && diasDesde(anterior.dia, dia) !== null && diasDesde(anterior.dia, dia)! <= 1 && (
           <p className="campo-largo">
@@ -429,7 +513,7 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
               alvo?.focus({ preventScroll: true });
             }}
           >
-            {a.titulo}
+            {a.titulo} <span className="contagem-parte">{preenchidos(a.id)}</span>
           </button>
         ))}
       </nav>
@@ -438,10 +522,24 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
           <h2 id={`secao-${s.id}`} tabIndex={-1}>
             {s.titulo}
           </h2>
+          {(s.id === 'suporte' || s.id === 'proposta') && aRepetir(s).length > 0 && (
+            <p>
+              <button type="button" className="botao" onClick={() => repetir(aRepetir(s))}>
+                Repetir tudo de {dataCurta(anterior!.dia)} ({aRepetir(s).length === 1 ? '1 campo' : `${aRepetir(s).length} campos`})
+              </button>
+            </p>
+          )}
           {s.id === 'ultimas24h' && (
             <>
               <h3>Escalas</h3>
               <p className="dica">Toque para lançar. A ficha continua aberta por baixo.</p>
+              {faltamHoje.length > 1 && (
+                <p>
+                  <button type="button" className="botao" onClick={() => abrirEscala(faltamHoje[0]!, false, true)}>
+                    Lançar em sequência as {faltamHoje.length} que faltam hoje
+                  </button>
+                </p>
+              )}
               <EscalasDoPlantao escalas={escalas} hoje={hoje} onAbrir={abrirEscala} />
               {avisoEscala && (
                 <p className="sucesso" role="status">
@@ -462,8 +560,10 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
                 campo={c}
                 valor={dados.valores[c.id] ?? ''}
                 anterior={c.renova && !continua ? anterior?.dados.valores[c.id] : undefined}
+                origem={origens[c.id]}
                 erro={erros[c.id]}
                 dia={dia}
+                onRepetir={() => repetir([c.id])}
                 onMudar={(v) => mudar(c.id, v)}
               />,
               ...(c.id === 'pcuff'
@@ -491,6 +591,14 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
                 {tabela('Laboratório', EXAMES, false)}
                 {tabela('Gasometria', GASOMETRIA, true)}
               </div>
+              {fio2DaVentilacao && (
+                <p className="aviso aviso-acao">
+                  <span>Falta a FiO₂ da coleta para calcular o P/F.</span>
+                  <button type="button" className="botao" onClick={() => mudarExame(dia, 'fio2Gaso', fio2DaVentilacao)}>
+                    Usar {fio2DaVentilacao}%, a da ventilação
+                  </button>
+                </p>
+              )}
             </div>
           )}
         </section>
@@ -499,6 +607,11 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
         <button type="submit" className="botao botao-primario" disabled={salvando || !backend}>
           {salvando ? 'Salvando…' : 'Salvar ficha'}
         </button>
+        {proximo && (
+          <button type="button" className="botao" disabled={salvando || !backend} onClick={() => void salvarEProximo()}>
+            Salvar e abrir {proximo.leito?.replace(/^leito\s+/i, '') ?? proximo.prontuario}
+          </button>
+        )}
         {mensagem ? (
           <span className="erro" role="alert">
             {mensagem.texto}{' '}
@@ -530,20 +643,51 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
         onEscolher={(escala) => abrirEscala(escala, true)}
         onFechar={fecharEscala}
         onSalvo={(escala) => void escalaSalva(escala)}
+        fonte={{ valores: dados.valores, dia, escalas }}
+        sequencia={
+          emSequencia
+            ? { faltam: escalasQueFaltam(ESCALAS_DA_FICHA, escalas, hoje, janela).length, aviso: avisoEscala, onPular: () => avancar(janela) }
+            : undefined
+        }
       />
     )}
     </>
   );
 }
 
+/** Cada paciente começa uma tela nova: nada de um leito passa para o outro. */
 export function PaginaFichaPlantao() {
   const { pacienteId = '' } = useParams();
+  return <FichaDoPaciente key={pacienteId} pacienteId={pacienteId} />;
+}
+
+function FichaDoPaciente({ pacienteId }: { pacienteId: string }) {
+  const salvaAntes = (useLocation().state as { salva?: string } | null)?.salva;
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
   const [abertura, setAbertura] = useState(0);
   const [salva, setSalva] = useState(false);
   /** Os gráficos só são carregados quando alguém abre a seção. */
   const [verEvolucao, setVerEvolucao] = useState(false);
-  const plantao = useCarregar(async (b) => (await b.listarPlantao()).find((p) => p.pacienteId === pacienteId) ?? null, [pacienteId, abertura]);
-  const p = plantao.dados;
+  const plantao = useCarregar(
+    async (b) => {
+      const lista = await b.listarPlantao();
+      const p = lista.find((x) => x.pacienteId === pacienteId) ?? null;
+      // Reinternação sem ficha ainda: a história pregressa vem da internação passada.
+      let internacaoAnterior: FichaPlantao | null = null;
+      if (p && !p.ficha) {
+        const passada = (await b.listarInternacoes(pacienteId)).filter((i) => i.id !== p.internacaoId).at(-1);
+        if (passada) internacaoAnterior = (await b.listarFichas(passada.id))[0] ?? null;
+      }
+      return { lista, p, internacaoAnterior };
+    },
+    [pacienteId, abertura],
+  );
+  const p = plantao.dados?.p ?? null;
+  const lista = plantao.dados?.lista ?? [];
+  const posicao = lista.findIndex((x) => x.pacienteId === pacienteId);
+  const vizinhos = [lista[posicao - 1], posicao >= 0 ? lista[posicao + 1] : undefined];
   const fichas = useCarregar(p ? (b) => b.listarFichas(p.internacaoId) : null, [p?.internacaoId, abertura]);
   const hoje = useHoje();
   const dia = p ? diaDeInternacao(p.entrada, new Date(`${hoje}T12:00`)) : null;
@@ -566,7 +710,7 @@ export function PaginaFichaPlantao() {
       </nav>
       <ErroCarregar erro={plantao.erro} onTentar={plantao.atualizar} />
       {plantao.carregando && <p className="dica" role="status">Carregando…</p>}
-      {plantao.dados === null && !plantao.carregando && !plantao.erro && <p>Paciente não encontrado entre os internados.</p>}
+      {plantao.dados && !p && <p>Paciente não encontrado entre os internados.</p>}
       {p && (
         <>
           <header className="cabecalho-paciente">
@@ -588,6 +732,17 @@ export function PaginaFichaPlantao() {
               </Link>
             )}
           </header>
+          {vizinhos.some(Boolean) && (
+            <nav className="acoes-linha" aria-label="Outros leitos">
+              {vizinhos[0] && <Link to={`/plantao/${vizinhos[0].pacienteId}`}>← {nomeDoLeito(vizinhos[0].leito, vizinhos[0].prontuario)}</Link>}
+              {vizinhos[1] && <Link to={`/plantao/${vizinhos[1].pacienteId}`}>{nomeDoLeito(vizinhos[1].leito, vizinhos[1].prontuario)} →</Link>}
+            </nav>
+          )}
+          {salvaAntes && !salva && (
+            <p className="sucesso" role="status">
+              Ficha salva: {salvaAntes}. Agora: {nomeDoLeito(p.leito, p.prontuario)}.
+            </p>
+          )}
           {salva && (
             <p className="sucesso" role="status">
               Ficha salva.
@@ -597,7 +752,7 @@ export function PaginaFichaPlantao() {
             <summary>Gráficos de evolução desta internação</summary>
             {verEvolucao && <EvolucaoPlantao key={abertura} pacienteId={pacienteId} internacaoId={p.internacaoId} />}
           </details>
-          <Formulario key={`${p.internacaoId}-${abertura}`} paciente={p} onSalvo={() => reabrir(true)} onRecarregar={() => reabrir(false)} />
+          <Formulario key={`${p.internacaoId}-${abertura}`} paciente={p} internacaoAnterior={plantao.dados!.internacaoAnterior} proximoDe={(d) => proximoSemFicha(lista, p.internacaoId, d)} onSalvo={() => reabrir(true)} onRecarregar={() => reabrir(false)} />
           {fichas.dados && fichas.dados.length > 0 && (
             <section className="secao" aria-labelledby="titulo-fichas">
               <h2 id="titulo-fichas">Versões salvas</h2>

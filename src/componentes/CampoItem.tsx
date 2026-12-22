@@ -12,10 +12,12 @@ interface CabecalhoProps {
   respondido: boolean;
   opcional?: boolean;
   instrucao?: string;
+  /** De onde veio a resposta, quando foi o app que preencheu. */
+  origem?: string;
 }
 
 /** Número, enunciado, selos (conferência, opcional, respondido) e instrução do item. */
-function CabecalhoItem({ numero, enunciado, rotuloId, textoConferido, conferencia, respondido, opcional, instrucao }: CabecalhoProps) {
+function CabecalhoItem({ numero, enunciado, rotuloId, textoConferido, conferencia, respondido, opcional, instrucao, origem }: CabecalhoProps) {
   return (
     <div className="item-cabecalho">
       <span className={respondido ? 'item-numero respondido' : 'item-numero'} aria-hidden="true">
@@ -34,6 +36,7 @@ function CabecalhoItem({ numero, enunciado, rotuloId, textoConferido, conferenci
           {respondido && <span className="visualmente-oculto"> (respondido)</span>}
         </p>
         <div className="selos">
+          {origem && <span className="selo selo-automatico">Preenchido pelo app. {origem}. Confira.</span>}
           {!textoConferido && conferencia?.situacao === 'confere' && (
             <span className="selo selo-alta" title={`Fonte: ${conferencia.fonte}`}>
               conferido por {conferencia.conferidoPor} em {new Date(conferencia.conferidoEm).toLocaleDateString('pt-BR')}
@@ -59,13 +62,14 @@ interface CampoOpcoesProps {
   item: ItemOpcoes;
   conferencia?: Conferencia;
   valor: number | undefined;
+  origem?: string;
   onEscolher: (pontos: number) => void;
   /** A escala tem pontos negativos (ex.: RASS): mostra o sinal de + nas opções positivas. */
   comSinal: boolean;
   destacarPendente: boolean;
 }
 
-export function CampoOpcoes({ item, conferencia, valor, onEscolher, comSinal, destacarPendente }: CampoOpcoesProps) {
+export function CampoOpcoes({ item, conferencia, valor, origem, onEscolher, comSinal, destacarPendente }: CampoOpcoesProps) {
   const rotuloId = `rotulo-${item.id}`;
   const avisoId = `pendente-${item.id}`;
   const layout = layoutOpcoes(item);
@@ -87,6 +91,7 @@ export function CampoOpcoes({ item, conferencia, valor, onEscolher, comSinal, de
         respondido={valor !== undefined}
         opcional={item.opcional}
         instrucao={item.instrucao}
+        origem={origem}
       />
       <div className={`opcoes ${layout}`}>
         {item.opcoes.map((opcao) => {

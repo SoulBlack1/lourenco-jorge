@@ -9,6 +9,8 @@ import { amplitudeDaEscala, diaDeInternacao, formatarData, formatarVariacao, typ
 import { lerVariacao } from '../escalas/sentido';
 import type { Referencia } from '../escalas/tipos';
 import type { Paciente, Reavaliacao } from '../lib/tipos-dados';
+import type { FichaPlantao } from './plantao';
+import { sbarDaFicha } from './reaproveitar';
 
 export interface CampoSbar {
   id: string;
@@ -97,7 +99,7 @@ function linhaDaEscala(r: ResumoEscala): string {
 }
 
 /** O que o app já sabe do paciente, para começar a passagem de plantão. O profissional revisa e completa. */
-export function preencherSbar(paciente: Paciente, resumos: ResumoEscala[], prazos: Reavaliacao[], hoje = new Date()): Record<string, string> {
+export function preencherSbar(paciente: Paciente, resumos: ResumoEscala[], prazos: Reavaliacao[], hoje = new Date(), ficha: FichaPlantao | null = null): Record<string, string> {
   const dia = diaDeInternacao(paciente.dataInternacao, hoje, paciente.dataAlta);
   const valores: Record<string, string> = {
     motivo: [`Prontuário ${paciente.prontuario}`, paciente.leito && `leito ${paciente.leito}`, dia !== null && `D${dia} de internação`].filter(Boolean).join(', ') + '.',
@@ -105,5 +107,7 @@ export function preencherSbar(paciente: Paciente, resumos: ResumoEscala[], prazo
   if (resumos.length > 0) valores.avaliacao = [...resumos].sort((a, b) => b.ultimo.x - a.ultimo.x).map(linhaDaEscala).join('\n');
   const atrasadas = prazos.filter((p) => new Date(p.venceEm) < hoje).map((p) => resumos.find((r) => r.escala.id === p.escalaId)?.escala.sigla ?? p.escalaId);
   if (atrasadas.length > 0) valores.recomendacao = `Reavaliar: ${atrasadas.join(', ')} (prazo vencido).`;
+  // A ficha completa: não substitui o que veio das avaliações.
+  for (const [id, texto] of Object.entries(ficha ? sbarDaFicha(ficha) : {})) valores[id] = valores[id] ? `${valores[id]}\n${texto}` : texto;
   return valores;
 }

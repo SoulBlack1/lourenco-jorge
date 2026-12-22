@@ -5,6 +5,7 @@ import { escalaCombinaComBusca } from '../../escalas/apresentacao';
 import { catalogo } from '../../escalas/categorias';
 import { buscarEscala } from '../../escalas/registro';
 import type { EscalaNoPlantao } from '../../formularios/plantao';
+import type { FonteEscala } from '../../formularios/reaproveitar';
 import { useConferencias } from '../../lib/conferencias';
 import { quandoFoi, textoEscala } from './EscalasDoPlantao';
 
@@ -17,10 +18,13 @@ interface Props {
   onEscolher: (id: string) => void;
   onFechar: () => void;
   onSalvo: (escalaId: string) => void;
+  fonte: FonteEscala;
+  /** Lançamento em sequência: quantas ainda faltam depois desta e como pular. */
+  sequencia?: { faltam: number; aviso: string | null; onPular: () => void };
 }
 
 /** Lançamento de escala por cima da ficha de plantão, que continua aberta e com o que foi digitado. */
-export function JanelaEscala({ aberta, paciente, escalas, hoje, onEscolher, onFechar, onSalvo }: Props) {
+export function JanelaEscala({ aberta, paciente, escalas, hoje, onEscolher, onFechar, onSalvo, fonte, sequencia }: Props) {
   const janela = useRef<HTMLDialogElement>(null);
   const [busca, setBusca] = useState('');
   const { pendentes } = useConferencias();
@@ -56,13 +60,26 @@ export function JanelaEscala({ aberta, paciente, escalas, hoje, onEscolher, onFe
           </p>
           <h2 id="titulo-janela">{escala ? escala.nome : 'Escolha a escala'}</h2>
         </div>
-        <button type="button" className="botao" onClick={onFechar}>
-          Voltar à ficha
-        </button>
+        <div className="acoes-linha">
+          {sequencia && (
+            <button type="button" className="botao" onClick={sequencia.onPular}>
+              {sequencia.faltam > 0 ? 'Pular esta' : 'Pular e terminar'}
+            </button>
+          )}
+          <button type="button" className="botao" onClick={onFechar}>
+            Voltar à ficha
+          </button>
+        </div>
       </header>
       <div className="janela-corpo">
         {escala ? (
           <>
+            {sequencia?.aviso && (
+              <p className="sucesso" role="status">
+                {sequencia.aviso}
+              </p>
+            )}
+            {sequencia && <p className="dica">{sequencia.faltam === 0 ? 'Última da sequência.' : `Depois desta, ${sequencia.faltam === 1 ? 'falta 1' : `faltam ${sequencia.faltam}`}.`}</p>}
             <p className="dica">{escala.descricao}</p>
             {aConferir > 0 && (
               <p className="aviso aviso-conferir">
@@ -74,7 +91,7 @@ export function JanelaEscala({ aberta, paciente, escalas, hoje, onEscolher, onFe
                 {a}
               </p>
             ))}
-            <FormularioEscala key={escala.id} escala={escala} pacienteFixo={paciente} onSalvo={onSalvo} />
+            <FormularioEscala key={escala.id} escala={escala} pacienteFixo={paciente} fonte={fonte} onSalvo={onSalvo} />
             <Citacao escala={escala} />
           </>
         ) : (
