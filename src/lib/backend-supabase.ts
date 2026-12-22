@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { normalizarBusca } from '../escalas/apresentacao';
 import { mesmoConteudo } from './avaliacoes';
-import { ehFalhaDeRede, ErroJaGravada, ErroSemConexao } from './erros';
+import type { DadosPlantao, EscalaNoPlantao, Turno } from '../formularios/plantao';
+import { ehFalhaDeRede, ErroFichaMudou, ErroJaGravada, ErroSemConexao } from './erros';
 import type {
   AvaliacaoSalva,
   Backend,
@@ -27,6 +28,7 @@ import {
   validarMudancas,
   validarNovoPaciente,
   validarPacote,
+  ordenarPorLeito,
 } from './validacao';
 
 /*
@@ -520,6 +522,73 @@ export function criarBackendSupabase(cliente: SupabaseClient): Backend {
         linhas: l.linhas as number,
         feitaEm: l.feita_em as string,
       }));
+    },
+
+    async listarPlantao() {
+      const { data, error } = await cliente
+        .from('plantao_atual')
+        .select('paciente_id, internacao_id, prontuario, iniciais, leito, entrada, ficha_id, dia, turno, dados, criado_em, autor, escalas');
+      if (error) throw traduzirErro(error);
+      return ordenarPorLeito(
+        data.map((l) => ({
+          pacienteId: l.paciente_id as string,
+          internacaoId: l.internacao_id as string,
+          prontuario: l.prontuario as string,
+          iniciais: l.iniciais as string | null,
+          leito: l.leito as string | null,
+          entrada: l.entrada as string | null,
+          escalas: l.escalas as Record<string, EscalaNoPlantao>,
+          ficha: l.ficha_id
+            ? {
+                id: l.ficha_id as string,
+                dia: l.dia as string,
+                turno: l.turno as Turno,
+                dados: l.dados as DadosPlantao,
+                autor: l.autor as string | null,
+                criadoEm: l.criado_em as string,
+              }
+            : null,
+        })),
+      );
+    },
+
+    async listarFichas(internacaoId) {
+      const { data, error } = await cliente
+        .from('fichas_plantao')
+        .select('id, dia, turno, dados, criado_em, profissionais(nome)')
+        .eq('internacao_id', internacaoId)
+        .order('criado_em', { ascending: false })
+        .limit(100);
+      if (error) throw traduzirErro(error);
+      return data.map((l) => ({
+        id: l.id as string,
+        dia: l.dia as string,
+        turno: l.turno as Turno,
+        dados: l.dados as DadosPlantao,
+        autor: um(l.profissionais as unknown as Um<{ nome: string }>)?.nome ?? null,
+        criadoEm: l.criado_em as string,
+      }));
+    },
+
+    async salvarFicha(f) {
+      const { error } = await cliente.from('fichas_plantao').insert({
+        id: f.id,
+        paciente_id: f.pacienteId,
+        internacao_id: f.internacaoId,
+        anterior_id: f.anteriorId,
+        dia: f.dia,
+        turno: f.turno,
+        dados: f.dados,
+      });
+      if (!error) return;
+      if (error.code === '23505') {
+        // Mesmo id já gravado: a tentativa anterior chegou e só a resposta se perdeu. O app usa um id novo a cada mudança.
+        const { data, error: erroLeitura } = await cliente.from('fichas_plantao').select('id').eq('id', f.id).maybeSingle();
+        if (erroLeitura) throw traduzirErro(erroLeitura);
+        if (data) return;
+        throw new ErroFichaMudou();
+      }
+      throw traduzirErro(error);
     },
   };
 

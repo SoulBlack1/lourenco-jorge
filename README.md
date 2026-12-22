@@ -92,7 +92,12 @@ Itens cujo texto ainda não foi conferido na fonte levam `textoConferido: false`
 ### Rotina da equipe
 
 - **Unidade** (`/unidade`): internados, avaliados hoje, reavaliações atrasadas, média semanal de IMS e Perme e mobilidade na alta. Não identifica pacientes.
-- **Passagem de plantão** (`/pacientes/:id/sbar`): SBAR já com leito, dia de internação, últimos resultados e o que está atrasado, para revisar e copiar.
+- **Passagem de plantão** (`/plantao`): internados por leito, com uma ficha por paciente (`/plantao/:pacienteId`) na ordem da ficha em papel e impressão em A4 deitado (`/plantao/imprimir`).
+  - Cada salvamento é uma versão nova; as anteriores ficam no histórico. Se já houver versão mais nova, o app avisa em vez de sobrescrever.
+  - Em outro dia ou turno, ventilação e condutas começam vazias, com o valor anterior ao lado. Diagnóstico, história, datas do tubo e pendências seguem.
+  - RASS, GCS-P, dor, MRC e IMS vêm das avaliações. DP, Cest e P/F são contas diretas, sem interpretação.
+  - O nome do paciente não é guardado: sai uma linha em branco para preencher à mão.
+- **Texto SBAR** (`/pacientes/:id/sbar`): SBAR já com leito, dia de internação, últimos resultados e o que está atrasado, para revisar e copiar.
 - **Melhora ou piora**: `src/escalas/sentido.ts` diz se subir é bom ou ruim em cada escala, a partir do resumo de interpretação dela. RASS, Ramsay e WIfI ficam neutras. A diferença mínima aparece só onde a escala já cita a fonte (Perme e FSS-ICU).
 - **Coordenação** (`/coordenacao`, exige verificação em duas etapas): conferir textos com a ficha oficial, definir prazos de reavaliação, montar pacotes de escalas, ver o tempo de preenchimento e exportar para pesquisa.
 - **Minha conta** (`/conta`): verificação em duas etapas por aplicativo autenticador. Quem ativa só acessa os dados com o código, e isso é garantido no banco. Celular perdido: um administrador remove o fator em Authentication → Users no painel do Supabase.
@@ -108,7 +113,7 @@ Os gráficos mostram a variação com sinal (+5, −2), mas não dizem se é mel
 
 ## Banco
 
-Projeto Supabase: **lourenco-jorge** (`yvvlxazvbkjhazkuagxg`, região São Paulo). As oito migrations abaixo já foram aplicadas nele em 21/12/2026, com os mesmos números de versão dos arquivos, e os avisos de segurança do Supabase ficaram sem pendências.
+Projeto Supabase: **lourenco-jorge** (`yvvlxazvbkjhazkuagxg`, região São Paulo). As nove migrations abaixo já foram aplicadas nele em 21/12/2026, com os mesmos números de versão dos arquivos, e os avisos de segurança do Supabase ficaram sem pendências.
 
 1. `20261221222051_avaliacoes.sql`: tabela `avaliacoes`.
 2. `20261221222352_profissionais_pacientes.sql`: tabelas `profissionais` e `pacientes`, avaliação ligada ao paciente (`paciente_id`) e regras de acesso da equipe:
@@ -128,6 +133,7 @@ Da fase 1 (o site anterior também funciona com elas):
 Depois da fase 1:
 
 8. `20261222000108_sugestoes.sql`: duas etapas, conferências, pacotes, prazos, painel da unidade, tempo de preenchimento e exportação. As ações da coordenação exigem o segundo fator.
+9. `20261222001915_fichas_plantao.sql`: tabela `fichas_plantao`, só de inserção, e view `plantao_atual`.
 
 Antes da fase 1, os dados foram copiados para o schema `copia_antes_fase1`, que a API não expõe; apague-o quando a fase 1 estiver estável.
 

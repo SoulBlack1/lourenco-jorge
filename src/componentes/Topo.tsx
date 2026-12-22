@@ -36,6 +36,7 @@ export function Topo() {
           {ativo && (
             <nav className="topo-nav" aria-label="Principal">
               <NavLink to="/pacientes">Pacientes</NavLink>
+              <NavLink to="/plantao">Plantão</NavLink>
               <NavLink to="/unidade">Unidade</NavLink>
               <NavLink to="/" end>
                 Escalas

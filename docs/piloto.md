@@ -23,7 +23,7 @@ Leia a tarefa e não explique onde fica. Anote o tempo e se a pessoa conseguiu s
 | 5 | Descobrir que a RASS foi no paciente errado e corrigir | a RASS aparece como anulada, com motivo |
 | 6 | Fazer o pacote de escalas combinado pela equipe | aparece "concluído" |
 | 7 | Dizer se o paciente melhorou no Perme e se a mudança é grande | cita a diferença mínima de 7 pontos |
-| 8 | Montar a passagem de plantão e copiar o texto | o texto tem leito e últimos resultados |
+| 8 | Montar o texto SBAR e copiar | o texto tem leito e últimos resultados |
 | 9 | Registrar alta e reinternar hoje | aparecem 2 internações |
 
 ## O que medir

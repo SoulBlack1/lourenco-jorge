@@ -1,0 +1,52 @@
+import { Link, useSearchParams } from 'react-router-dom';
+import { ErroCarregar } from '../../componentes/ErroCarregar';
+import { useCarregar } from '../../lib/sessao';
+import { FichaImpressa } from './FichaImpressa';
+
+/** Fichas prontas para o papel. `?paciente=` imprime só uma; `?versao=`, uma versão antiga dela. */
+export function PaginaImprimirPlantao() {
+  const [parametros] = useSearchParams();
+  const pacienteId = parametros.get('paciente');
+  const versao = parametros.get('versao');
+  const plantao = useCarregar(
+    async (b) => {
+      const lista = (await b.listarPlantao()).filter((p) => !pacienteId || p.pacienteId === pacienteId);
+      if (!versao || !lista[0]) return lista;
+      const ficha = (await b.listarFichas(lista[0].internacaoId)).find((f) => f.id === versao);
+      // Versão antiga: as escalas são as que estavam nela, não as de hoje.
+      return ficha ? [{ ...lista[0], ficha, escalas: ficha.dados.escalas }] : [];
+    },
+    [pacienteId ?? undefined, versao ?? undefined],
+  );
+  const comFicha = plantao.dados?.filter((p) => p.ficha) ?? [];
+  const semFicha = plantao.dados?.filter((p) => !p.ficha) ?? [];
+  return (
+    <main id="conteudo" className="pagina-impressao">
+      <div className="nao-imprimir">
+        <nav className="trilha" aria-label="Trilha">
+          <Link to="/plantao">Plantão</Link>
+        </nav>
+        <h1>Imprimir plantão</h1>
+        <ErroCarregar erro={plantao.erro} onTentar={plantao.atualizar} />
+        {plantao.carregando && <p className="dica" role="status">Carregando…</p>}
+        {plantao.dados && (
+          <>
+            <p>
+              {comFicha.length === 1 ? '1 ficha' : `${comFicha.length} fichas`}, uma por folha, em A4 deitado. O nome sai em branco para preencher à
+              mão, porque o app não guarda nome.
+            </p>
+            {semFicha.length > 0 && (
+              <p className="aviso">Sem ficha, fora da impressão: {semFicha.map((p) => p.leito ?? p.prontuario).join(', ')}.</p>
+            )}
+            <button type="button" className="botao botao-primario" disabled={comFicha.length === 0} onClick={() => window.print()}>
+              Imprimir ou salvar em PDF
+            </button>
+          </>
+        )}
+      </div>
+      {comFicha.map((p) => (
+        <FichaImpressa key={p.internacaoId} ficha={p.ficha!} paciente={p} escalas={p.escalas} />
+      ))}
+    </main>
+  );
+}

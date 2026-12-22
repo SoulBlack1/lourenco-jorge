@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { buscarEscala } from '../escalas/registro';
 import { montarRegistro } from './avaliacoes';
 import { criarBackendSupabase } from './backend-supabase';
-import { ErroJaGravada, ErroSemConexao } from './erros';
+import { ErroFichaMudou, ErroJaGravada, ErroSemConexao } from './erros';
 
 /*
  * O código real do app contra um PostgREST + Postgres locais, com as migrations aplicadas.
@@ -135,5 +135,23 @@ describe.skipIf(!api)('app contra o banco', () => {
     expect(linhas.length).toBeGreaterThan(6000); // passa do corte de 1.000 linhas da API
     expect((await eva.listarExportacoes())[0]).toMatchObject({ linhas: linhas.length });
     expect(await caio.listarExportacoes()).toEqual([]);
+  });
+
+  it('plantão: salva, reenvia sem duplicar, detecta versão mais nova e traz as escalas', async () => {
+    const p = (await caio.listarPlantao()).find((x) => x.pacienteId === pid)!;
+    expect(p.ficha).toBeNull();
+    expect(p.escalas.rass).toMatchObject({ valor: 0 });
+    const f = {
+      id: crypto.randomUUID(), pacienteId: pid, internacaoId: p.internacaoId, anteriorId: null, dia: iso(0), turno: '24h' as const,
+      dados: { valores: { peep: '8' }, exames: [], escalas: p.escalas },
+    };
+    perderResposta = true;
+    await expect(caio.salvarFicha(f)).rejects.toBeInstanceOf(ErroSemConexao);
+    perderResposta = false;
+    await caio.salvarFicha(f);
+    await expect(dora.salvarFicha({ ...f, id: crypto.randomUUID() })).rejects.toBeInstanceOf(ErroFichaMudou);
+    await dora.salvarFicha({ ...f, id: crypto.randomUUID(), anteriorId: f.id });
+    expect((await caio.listarFichas(p.internacaoId)).map((x) => x.autor)).toEqual(['dora', 'caio']);
+    expect((await caio.listarPlantao()).find((x) => x.pacienteId === pid)!.ficha).toMatchObject({ autor: 'dora', dados: { valores: { peep: '8' } } });
   });
 });

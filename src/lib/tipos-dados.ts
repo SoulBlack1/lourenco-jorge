@@ -1,4 +1,5 @@
 import type { Respostas } from '../escalas/tipos';
+import type { DadosPlantao, EscalaNoPlantao, FichaPlantao, Turno } from '../formularios/plantao';
 
 /*
  * Tipos dos dados guardados pelo app (profissionais, pacientes, avaliações).
@@ -197,6 +198,27 @@ export interface Exportacao {
   feitaEm: string;
 }
 
+export interface PacienteNoPlantao {
+  pacienteId: string;
+  internacaoId: string;
+  prontuario: string;
+  iniciais: string | null;
+  leito: string | null;
+  entrada: string | null;
+  ficha: FichaPlantao | null;
+  escalas: Record<string, EscalaNoPlantao>;
+}
+
+export interface NovaFicha {
+  id: string;
+  pacienteId: string;
+  internacaoId: string;
+  anteriorId: string | null;
+  dia: string;
+  turno: Turno;
+  dados: DadosPlantao;
+}
+
 /** Cadastro do aplicativo autenticador. Só existe com Supabase. */
 export interface DuasEtapas {
   listar(): Promise<{ id: string; criadoEm: string }[]>;
@@ -272,4 +294,14 @@ export interface Backend {
   /** Só a coordenação. Cada exportação fica registrada. */
   exportarPesquisa(pedido: { protocolo: string; finalidade: string }): Promise<LinhaPesquisa[]>;
   listarExportacoes(): Promise<Exportacao[]>;
+
+  /** Todos os internados, com a ficha de plantão mais recente (se houver) e as escalas da internação, por leito. */
+  listarPlantao(): Promise<PacienteNoPlantao[]>;
+  /** Fichas da internação, da mais nova para a mais antiga. */
+  listarFichas(internacaoId: string): Promise<FichaPlantao[]>;
+  /**
+   * Grava uma versão nova sobre `anteriorId`. Se alguém salvou outra depois dela, lança `ErroFichaMudou`.
+   * Reenviar com o mesmo id confirma sem duplicar.
+   */
+  salvarFicha(ficha: NovaFicha): Promise<void>;
 }

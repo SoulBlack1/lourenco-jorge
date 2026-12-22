@@ -14,6 +14,14 @@ export class ErroJaGravada extends Error {
   }
 }
 
+/** Há uma versão da ficha de plantão mais nova que a aberta (de outra pessoa ou de uma tentativa anterior). */
+export class ErroFichaMudou extends Error {
+  constructor() {
+    super('Já existe uma versão mais nova desta ficha, salva depois que você a abriu. O que está na sua tela ainda não foi salvo.');
+    this.name = 'ErroFichaMudou';
+  }
+}
+
 /** Reconhece falha de rede nos erros do supabase-js (que nem sempre são `Error`). */
 export function ehFalhaDeRede(e: unknown): boolean {
   if (e instanceof ErroSemConexao) return true;

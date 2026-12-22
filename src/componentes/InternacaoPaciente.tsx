@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { diaDeInternacao, formatarData, formatarDataHora } from '../escalas/evolucao';
+import { diaDeInternacao, formatarData, formatarDataHora, textoDias } from '../escalas/evolucao';
 import { mensagemDe } from '../lib/erros';
 import type { Internacao, Paciente } from '../lib/tipos-dados';
 import type { AcoesPaciente } from './PainelPaciente';
@@ -101,7 +101,7 @@ export function CabecalhoPaciente({ paciente, internacao, ehUltima, hoje, acoes 
         <ul className="dados-paciente">
           {internacao?.leito && !alta && <li>Leito {internacao.leito}</li>}
           {internacao?.entrada && <li>Internação em {dataCurta(internacao.entrada)}</li>}
-          {dia !== null && <li>{alta ? `${dia} dias de internação` : `D${dia} de internação`}</li>}
+          {dia !== null && <li>{alta ? textoDias(dia) : `D${dia} de internação`}</li>}
           {alta && <li className="selo selo-alta">Alta em {dataCurta(alta)}</li>}
         </ul>
         {internacao?.altasDesfeitas.map((d) => (
@@ -126,8 +126,13 @@ export function CabecalhoPaciente({ paciente, internacao, ehUltima, hoje, acoes 
                   Nova avaliação
                 </Link>
               )}
+              {!alta && (
+                <Link to={`/plantao/${paciente.id}`} className="botao">
+                  Passagem de plantão
+                </Link>
+              )}
               <Link to={`/pacientes/${paciente.id}/sbar`} className="botao">
-                Passagem de plantão
+                Texto SBAR
               </Link>
               {alta && (
                 <Link to={`/pacientes/${paciente.id}/nova`} className="botao">
