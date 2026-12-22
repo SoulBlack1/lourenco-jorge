@@ -15,6 +15,7 @@ import {
   type EscalaNoPlantao,
   type FichaPlantao,
 } from '../../formularios/plantao';
+import { avaliarValor, emVmInvasiva, menorDeIdade, resumirAlertas } from '../../formularios/alertas';
 import { buscarEscala } from '../../escalas/registro';
 import { textoEscala } from './EscalasDoPlantao';
 
@@ -39,6 +40,13 @@ function valorImpresso(c: CampoPlantao, v: string, dia: string): string {
 /** A ficha no formato do papel: A4 deitado, cinco colunas. O nome é uma linha em branco, para preencher à mão. */
 export function FichaImpressa({ ficha, paciente, escalas }: { ficha: FichaPlantao; paciente: Identificacao; escalas: Record<string, EscalaNoPlantao> }) {
   const v = ficha.dados.valores;
+  const resumo = resumirAlertas(ficha.dados, ficha.dia);
+  /** Seta ao lado do número: ↑ acima, ↓ abaixo da referência; "!" quando crítico. */
+  const seta = (id: string, texto: string | null | undefined): string => {
+    const a = menorDeIdade(v) ? null : avaliarValor(id, texto ?? undefined, emVmInvasiva(v));
+    if (!a || a.situacao === 'normal' || a.situacao === 'conferir') return '';
+    return ` ${a.situacao === 'alto' ? '↑' : '↓'}${a.critico ? '!' : ''}`;
+  };
   const linha = (id: string, sempre = false): ReactNode => {
     const c = porId.get(id)!;
     const valor = v[id]?.trim();
@@ -46,7 +54,7 @@ export function FichaImpressa({ ficha, paciente, escalas }: { ficha: FichaPlanta
     const longo = c.tipo === 'texto' && (c.linhas ?? 1) > 1;
     return (
       <div key={id} className={longo ? 'imp-campo imp-longo' : 'imp-campo'}>
-        <b>{c.rotulo}:</b> <span>{valor ? valorImpresso(c, valor, ficha.dia) : ''}</span>
+        <b>{c.rotulo}:</b> <span>{valor ? valorImpresso(c, valor, ficha.dia) + seta(id, valor) : ''}</span>
       </div>
     );
   };
@@ -76,7 +84,10 @@ export function FichaImpressa({ ficha, paciente, escalas }: { ficha: FichaPlanta
           <tr key={l.id}>
             <th scope="row">{l.rotulo}</th>
             {ficha.dados.exames.map((e) => (
-              <td key={e.data}>{e.valores[l.id]}</td>
+              <td key={e.data}>
+                {e.valores[l.id]}
+                {seta(l.id, e.valores[l.id])}
+              </td>
             ))}
           </tr>
         ))}
@@ -84,7 +95,10 @@ export function FichaImpressa({ ficha, paciente, escalas }: { ficha: FichaPlanta
           <tr>
             <th scope="row">P/F</th>
             {ficha.dados.exames.map((e) => (
-              <td key={e.data}>{calcularPF(e)}</td>
+              <td key={e.data}>
+                {calcularPF(e)}
+                {seta('pf', calcularPF(e))}
+              </td>
             ))}
           </tr>
         )}
@@ -118,8 +132,14 @@ export function FichaImpressa({ ficha, paciente, escalas }: { ficha: FichaPlanta
           {calcularMecanica(v).map((k) => (
             <div key={k.rotulo} className="imp-campo">
               <b>{k.rotulo}:</b> {k.valor}
+              {k.rotulo === 'DP' && seta('dp', k.valor.replace(' cmH₂O', ''))}
             </div>
           ))}
+          {resumo.hipoteses.length > 0 && (
+            <div className="imp-campo">
+              <b>Sugestão do app, a confirmar ({formatarData(new Date(`${resumo.dataGasometria}T12:00`).getTime())}):</b> {resumo.hipoteses.map((h) => h.titulo).join('; ')}
+            </div>
+          )}
         </section>
         <section>
           <h3>Proposta pela rotina</h3>
@@ -165,7 +185,7 @@ export function FichaImpressa({ ficha, paciente, escalas }: { ficha: FichaPlanta
         </section>
       </div>
       <p className="imp-rodape">
-        Salva por {ficha.autor ?? 'profissional'} em {formatarDataHora(Date.parse(ficha.criadoEm))}. Contém dados de saúde: não deixe exposta e descarte com segurança.
+        Salva por {ficha.autor ?? 'profissional'} em {formatarDataHora(Date.parse(ficha.criadoEm))}. {resumo.alertas.length > 0 && '↑ acima e ↓ abaixo da referência; ! crítico. '}Contém dados de saúde: não deixe exposta e descarte com segurança.
       </p>
     </article>
   );

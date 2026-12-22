@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { PainelAlertas } from '../../componentes/PainelAlertas';
+import { avaliarValor, emVmInvasiva, menorDeIdade, PALAVRA, referencia, resumirAlertas, textoFaixa, type Avaliacao } from '../../formularios/alertas';
 import { EvolucaoPlantao } from '../../componentes/EvolucaoPlantao';
 import { ErroCarregar } from '../../componentes/ErroCarregar';
 import { diaDeInternacao, formatarData, formatarDataHora } from '../../escalas/evolucao';
@@ -36,6 +38,19 @@ import { ESCALAS_DA_FICHA, EscalasDoPlantao, textoEscala } from './EscalasDoPlan
 import { JanelaEscala } from './JanelaEscala';
 import { JanelaSair } from './JanelaSair';
 
+/** Faixa de referência embaixo do campo, com o aviso escrito quando o valor sai dela. */
+function NotaReferencia({ id, variavel, avaliacao }: { id?: string; variavel: string; avaliacao: Avaliacao | null }) {
+  const ref = referencia(variavel);
+  if (!ref) return null;
+  const fora = avaliacao && avaliacao.situacao !== 'normal' ? avaliacao : null;
+  return (
+    <small id={id} className={fora ? (fora.critico ? 'nota-ref fora critico' : 'nota-ref fora') : 'nota-ref'}>
+      {fora && <strong>{fora.critico ? `Crítico, ${PALAVRA[fora.situacao as 'baixo']}` : PALAVRA[fora.situacao as 'baixo']}. </strong>}
+      Ref. {textoFaixa(ref)}
+    </small>
+  );
+}
+
 interface PropsCampo {
   campo: CampoPlantao;
   valor: string;
@@ -45,13 +60,15 @@ interface PropsCampo {
   origem?: string;
   erro?: string;
   dia: string;
+  /** undefined: variável sem referência ou alertas desligados. */
+  avaliacao?: Avaliacao | null;
   onRepetir: () => void;
   onMudar: (v: string) => void;
 }
 
-function Campo({ campo: c, valor, anterior, origem, erro, dia, onRepetir, onMudar }: PropsCampo) {
+function Campo({ campo: c, valor, anterior, origem, erro, dia, avaliacao, onRepetir, onMudar }: PropsCampo) {
   const id = `plantao-${c.id}`;
-  const descricao = [c.ajuda && `${id}-ajuda`, anterior && !valor && `${id}-anterior`, origem && valor && `${id}-origem`, erro && `${id}-erro`].filter(Boolean).join(' ') || undefined;
+  const descricao = [c.ajuda && `${id}-ajuda`, avaliacao !== undefined && `${id}-ref`, anterior && !valor && `${id}-anterior`, origem && valor && `${id}-origem`, erro && `${id}-erro`].filter(Boolean).join(' ') || undefined;
   const [noCelular, naTelaLarga] = LARGURAS[c.id] ?? [6, 6];
   const largura = { '--c': noCelular, '--l': naTelaLarga } as CSSProperties;
   const comum = { id, value: valor, 'aria-describedby': descricao, 'aria-invalid': erro ? true : undefined };
@@ -59,6 +76,7 @@ function Campo({ campo: c, valor, anterior, origem, erro, dia, onRepetir, onMuda
   const notas = (
     <>
       {c.ajuda && <small id={`${id}-ajuda`}>{c.ajuda}</small>}
+      {avaliacao !== undefined && <NotaReferencia id={`${id}-ref`} variavel={c.id} avaliacao={avaliacao} />}
       {dias !== null && <small>Há {dias === 1 ? '1 dia' : `${dias} dias`}</small>}
       {anterior && !valor && (
         <small id={`${id}-anterior`} className="valor-anterior">
@@ -156,6 +174,7 @@ function Campo({ campo: c, valor, anterior, origem, erro, dia, onRepetir, onMuda
 }
 
 const ATALHOS = [
+  { id: 'alertas', titulo: 'Alertas' },
   ...secoesPlantao.slice(0, 3).map((s) => ({ id: s.id, titulo: s.id === 'suporte' ? 'Ventilação' : s.id === 'proposta' ? 'Proposta' : s.titulo })),
   { id: 'exames', titulo: 'Exames' },
   { id: 'ultimas24h', titulo: 'Últimas 24 h' },
@@ -380,8 +399,14 @@ function Formulario({ paciente, internacaoAnterior, proximoDe, onSalvo, onRecarr
     navegar(`/plantao/${proximo.pacienteId}`, { state: { salva: nomeDoLeito(paciente.leito, paciente.prontuario) } });
   }
 
+  const resumo = useMemo(() => resumirAlertas(dados, dia), [dados, dia]);
+  const adulto = !menorDeIdade(dados.valores);
+  const avaliar = (variavel: string, texto: string | undefined) =>
+    adulto && referencia(variavel) ? avaliarValor(variavel, texto, emVmInvasiva(dados.valores)) : undefined;
+
   /** Quantos campos da parte já têm valor, para ver de longe o que falta. */
   const preenchidos = (parte: string): string => {
+    if (parte === 'alertas') return String(resumo.alertas.length);
     const secao = secoesPlantao.find((s) => s.id === parte);
     if (secao) return `${secao.campos.filter((c) => dados.valores[c.id]?.trim()).length}/${secao.campos.length}`;
     const linhas = [...EXAMES, ...GASOMETRIA];
@@ -410,27 +435,55 @@ function Formulario({ paciente, internacaoAnterior, proximoDe, onSalvo, onRecarr
         <tbody>
           {linhas.map((l) => (
             <tr key={l.id}>
-              <th scope="row">{l.rotulo}</th>
-              {dados.exames.map((e) => (
+              <th scope="row">
+                {l.rotulo}
+                {adulto && referencia(l.id) && (
+                  <small className="ref-exame">
+                    {textoFaixa(referencia(l.id)!)} {referencia(l.id)!.unidade}
+                  </small>
+                )}
+              </th>
+              {dados.exames.map((e) => {
+                const a = avaliar(l.id, e.valores[l.id]);
+                const fora = a && a.situacao !== 'normal' ? a : null;
+                return (
                 <td key={e.data} className={e.data === dia ? 'do-dia' : undefined}>
                   <input
+                    className={fora ? (fora.critico ? 'fora critico' : 'fora') : undefined}
                     value={e.valores[l.id] ?? ''}
                     onChange={(ev) => mudarExame(e.data, l.id, ev.target.value)}
-                    aria-label={`${l.rotulo} em ${dataCurta(e.data)}`}
+                    aria-label={`${l.rotulo} em ${dataCurta(e.data)}${fora ? `, ${fora.critico ? 'crítico, ' : ''}${PALAVRA[fora.situacao as 'baixo']}` : ''}`}
                     inputMode={l.id === 'be' ? undefined : 'decimal'}
                     maxLength={12}
                     autoComplete="off"
                   />
+                  {fora && (
+                    <span className={fora.critico ? 'seta critico' : 'seta'} aria-hidden="true">
+                      {fora.situacao === 'alto' ? '↑' : fora.situacao === 'baixo' ? '↓' : 'confira'}
+                      {fora.critico && ' crítico'}
+                    </span>
+                  )}
                 </td>
-              ))}
+                );
+              })}
             </tr>
           ))}
           {comPF && (
             <tr>
-              <th scope="row">P/F (calculada)</th>
+              <th scope="row">
+                P/F (calculada)
+                {adulto && <small className="ref-exame">{textoFaixa(referencia('pf')!)}</small>}
+              </th>
               {dados.exames.map((e) => (
                 <td key={e.data} className="numero">
                   {calcularPF(e) ?? '—'}
+                  {avaliar('pf', calcularPF(e) ?? undefined)?.situacao === 'baixo' && (
+                    <span className={avaliar('pf', calcularPF(e)!)!.critico ? 'seta critico' : 'seta'}>
+                      <span aria-hidden="true">↓</span>
+                      <span className="visualmente-oculto"> abaixo da referência</span>
+                      {avaliar('pf', calcularPF(e)!)!.critico && ' crítico'}
+                    </span>
+                  )}
                 </td>
               ))}
             </tr>
@@ -517,6 +570,7 @@ function Formulario({ paciente, internacaoAnterior, proximoDe, onSalvo, onRecarr
           </button>
         ))}
       </nav>
+      <PainelAlertas resumo={resumo} dia={dia} />
       {secoesPlantao.map((s) => (
         <section key={s.id} className="secao" aria-labelledby={`secao-${s.id}`}>
           <h2 id={`secao-${s.id}`} tabIndex={-1}>
@@ -563,6 +617,7 @@ function Formulario({ paciente, internacaoAnterior, proximoDe, onSalvo, onRecarr
                 origem={origens[c.id]}
                 erro={erros[c.id]}
                 dia={dia}
+                avaliacao={avaliar(c.id, dados.valores[c.id])}
                 onRepetir={() => repetir([c.id])}
                 onMudar={(v) => mudar(c.id, v)}
               />,
@@ -576,6 +631,7 @@ function Formulario({ paciente, internacaoAnterior, proximoDe, onSalvo, onRecarr
                         </span>
                         <output>{k?.valor ?? '—'}</output>
                         <small>{nome === 'DP' ? 'P platô − PEEP' : 'VT ÷ (P platô − PEEP)'}</small>
+                        {nome === 'DP' && adulto && <NotaReferencia variavel="dp" avaliacao={avaliarValor('dp', k?.valor.replace(' cmH₂O', ''))} />}
                       </div>
                     );
                   })

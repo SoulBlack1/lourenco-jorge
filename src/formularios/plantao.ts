@@ -187,6 +187,7 @@ export const EXAMES: LinhaExame[] = [
   { id: 'ur', rotulo: 'Ur' },
   { id: 'na', rotulo: 'Na' },
   { id: 'k', rotulo: 'K' },
+  { id: 'cl', rotulo: 'Cl' },
 ];
 export const GASOMETRIA: LinhaExame[] = [
   { id: 'ph', rotulo: 'pH' },
@@ -287,7 +288,7 @@ export interface Calculo {
 
 const arredondar = (n: number, casas = 0) => n.toLocaleString('pt-BR', { maximumFractionDigits: casas, useGrouping: false });
 
-/** Contas diretas com o que foi digitado. Só aparecem quando há todos os valores; o app não interpreta. */
+/** Contas diretas com o que foi digitado. Só aparecem quando há todos os valores. A comparação com referências fica em alertas.ts. */
 export function mecanica(valores: Record<string, string>): { dp: number | null; cest: number | null } {
   const [pplato, peep, vt] = ['pplato', 'peep', 'vt'].map((k) => lerNumero(valores[k]));
   if (pplato == null || peep == null || pplato <= peep) return { dp: null, cest: null };

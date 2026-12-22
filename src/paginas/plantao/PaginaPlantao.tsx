@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ErroCarregar } from '../../componentes/ErroCarregar';
 import { diaDeInternacao, formatarDataHora } from '../../escalas/evolucao';
+import { resumirAlertas } from '../../formularios/alertas';
 import { TURNOS } from '../../formularios/plantao';
 import { useHoje } from '../../lib/hoje';
 import { useCarregar } from '../../lib/sessao';
@@ -23,6 +24,7 @@ export function ConteudoPlantao({ lista, hoje = new Date() }: { lista: PacienteN
       <ul className="grade-pacientes">
         {lista.map((p) => {
           const f = p.ficha;
+          const criticos = f ? resumirAlertas(f.dados, f.dia).criticos : 0;
           const internado = diaDeInternacao(p.entrada, hoje);
           const resumo = [f?.dados.valores.suporte, ...['rass', 'ims'].filter((id) => p.escalas[id]).map((id) => `${id.toUpperCase()} ${textoEscala(id, p.escalas[id])}`)].filter(Boolean);
           return (
@@ -38,6 +40,7 @@ export function ConteudoPlantao({ lista, hoje = new Date() }: { lista: PacienteN
                   {internado !== null && <span>D{internado}</span>}
                 </span>
                 {resumo.length > 0 && <span>{resumo.join(' · ')}</span>}
+                {criticos > 0 && <span className="selo selo-critico">{criticos === 1 ? '1 valor crítico' : `${criticos} valores críticos`} na última ficha</span>}
                 {f?.dados.valores.pendencias && <span className="pendencia-plantao">Pendente: {f.dados.valores.pendencias}</span>}
                 <span className="cartao-meta">{f ? `${TURNOS[f.turno]} · ${f.autor ?? 'profissional'}, ${formatarDataHora(Date.parse(f.criadoEm))}` : 'Nenhuma ficha ainda'}</span>
               </Link>

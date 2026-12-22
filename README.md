@@ -83,6 +83,15 @@ A pontuação continua toda em `pontuacao.ts` e nas definições; a interface s�
 
 Respostas de uma avaliação anterior não são copiadas para a nova. Regra nova: inclua o teste em `reaproveitar.test.ts`.
 
+## Alertas da passagem de plantão
+
+`src/formularios/alertas.ts` compara a ficha com valores de referência de adulto e sugere distúrbios pela gasometria. É apoio: não diagnostica, não indica conduta e não impede salvar.
+
+- Cada faixa e cada limite crítico tem fonte, com link em “Valores de referência e fontes”, na própria ficha. **As faixas ainda precisam ser validadas com o laboratório e a equipe médica do hospital.**
+- Ácido-base: só sugere com pH, PCO₂ e HCO₃ da mesma coluna, e pede conferência quando os três não fecham entre si. Com Na e Cl, calcula o ânion gap.
+- Abaixo de 18 anos (campo Idade), os alertas ficam desligados. Sem idade, valem as faixas de adulto.
+- Nada disso é gravado: é recalculado do que foi digitado. Mudar uma faixa muda também as setas das fichas antigas.
+
 ## Como adicionar uma escala
 
 1. Crie `src/escalas/<id>.ts` exportando um `DefinicaoEscala` (domínios, itens de opções ou numéricos, interpretação, referências com PMID/DOI, direitos). Use `pontuacao: { modo: 'item', itemId }` quando o resultado é um único item medido, e `{ modo: 'regra', ... }` quando sai de um algoritmo.
