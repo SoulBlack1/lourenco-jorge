@@ -6,7 +6,8 @@
       "alertas-plantao": false,
       "pacientes-ficticios": false,
       "melhorias-repositorios": false,
-      "equipe": false
+      "equipe": false,
+      "celular": false
     }
   },
   "framework": "vite",

@@ -46,7 +46,7 @@ function NotaReferencia({ id, referencia: ref, avaliacao }: { id?: string; refer
   const fora = avaliacao && avaliacao.situacao !== 'normal' ? avaliacao : null;
   return (
     <small id={id} className={fora ? (fora.critico ? 'nota-ref fora critico' : 'nota-ref fora') : 'nota-ref'}>
-      {fora && <strong>{fora.critico ? `Crítico, ${PALAVRA[fora.situacao as 'baixo']}` : PALAVRA[fora.situacao as 'baixo']}. </strong>}
+      {fora && <strong>{fora.critico ? `Crítico, ${PALAVRA[fora.situacao as 'baixo']}` : PALAVRA[fora.situacao as 'baixo']}.</strong>}{' '}
       Ref. {textoFaixa(ref)}
     </small>
   );
@@ -618,6 +618,10 @@ function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, 
         <p className="campo-largo aviso">Não escreva o nome do paciente em nenhum campo.</p>
       </div>
       <nav className="atalhos-ficha" aria-label="Partes da ficha">
+        <span className="quem">
+          {paciente.leito?.replace(/^leito\s+/i, '') ?? paciente.prontuario}
+          {paciente.iniciais && <small>{paciente.iniciais}</small>}
+        </span>
         {ATALHOS.map((a) => (
           <button
             key={a.id}
@@ -860,7 +864,7 @@ function FichaDoPaciente({ pacienteId }: { pacienteId: string }) {
             )}
           </header>
           {vizinhos.some(Boolean) && (
-            <nav className="acoes-linha" aria-label="Outros leitos">
+            <nav className="acoes-linha outros-leitos" aria-label="Outros leitos">
               {vizinhos[0] && <Link to={`/plantao/${vizinhos[0].pacienteId}`}>← {nomeDoLeito(vizinhos[0].leito, vizinhos[0].prontuario)}</Link>}
               {vizinhos[1] && <Link to={`/plantao/${vizinhos[1].pacienteId}`}>{nomeDoLeito(vizinhos[1].leito, vizinhos[1].prontuario)} →</Link>}
             </nav>

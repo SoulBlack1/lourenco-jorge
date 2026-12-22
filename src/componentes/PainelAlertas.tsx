@@ -10,7 +10,7 @@ function Linha({ alerta: a, dia, referencia: ref }: { alerta: Alerta; dia: strin
       <strong>
         {a.rotulo} {a.texto} {ref.unidade}
       </strong>
-      <span className="alerta-situacao">{situacao === 'conferir' ? PALAVRA.conferir : `${critico ? 'Crítico, ' : ''}${PALAVRA[situacao as 'baixo' | 'alto']} da faixa`}</span>
+      <span className="alerta-situacao">{situacao === 'conferir' ? PALAVRA.conferir : <>{critico && 'Crítico, '}{PALAVRA[situacao as 'baixo' | 'alto']}<span className="so-largo"> da faixa</span></>}</span>
       <small>
         Ref. {textoFaixa(ref)}
         {ref.daUnidade && ', da unidade'}

@@ -51,6 +51,13 @@ export function PaginaEscala() {
           )}
         </nav>
       )}
+      {pacienteId && paciente.dados && (
+        <p className="faixa-paciente">
+          <strong>{paciente.dados.leito ?? paciente.dados.prontuario}</strong>
+          {paciente.dados.leito && ` · ${paciente.dados.prontuario}`}
+          {paciente.dados.iniciais && ` · ${paciente.dados.iniciais}`}
+        </p>
+      )}
       <header className="cabecalho-escala">
         {pacote && (
           <p className="rotulo-secao">

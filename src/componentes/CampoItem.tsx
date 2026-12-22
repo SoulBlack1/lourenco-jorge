@@ -67,9 +67,13 @@ interface CampoOpcoesProps {
   /** A escala tem pontos negativos (ex.: RASS): mostra o sinal de + nas opções positivas. */
   comSinal: boolean;
   destacarPendente: boolean;
+  /** A legenda é igual à do item de cima: no celular, só o grau escolhido fica à vista. */
+  legendaRepetida?: boolean;
 }
 
-export function CampoOpcoes({ item, conferencia, valor, origem, onEscolher, comSinal, destacarPendente }: CampoOpcoesProps) {
+export const legendaDaRegua = (item: ItemOpcoes) => (layoutOpcoes(item) === 'regua' ? item.opcoes.map((o) => `${o.rotulo} ${o.descricao ?? ''}`).join('|') : '');
+
+export function CampoOpcoes({ item, conferencia, valor, origem, onEscolher, comSinal, destacarPendente, legendaRepetida }: CampoOpcoesProps) {
   const rotuloId = `rotulo-${item.id}`;
   const avisoId = `pendente-${item.id}`;
   const layout = layoutOpcoes(item);
@@ -127,11 +131,11 @@ export function CampoOpcoes({ item, conferencia, valor, origem, onEscolher, comS
         })}
       </div>
       {layout === 'regua' && item.opcoes.some((o) => o.descricao) && (
-        <div className="regua-legendas" aria-hidden="true">
+        <div className={legendaRepetida ? 'regua-legendas repetida' : 'regua-legendas'} aria-hidden="true">
           {item.opcoes
             .filter((o) => o.descricao)
             .map((o) => (
-              <span key={o.pontos}>
+              <span key={o.pontos} className={o.pontos === valor ? 'escolhida' : undefined}>
                 <strong>{o.rotulo}</strong> {o.descricao}
               </span>
             ))}

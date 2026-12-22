@@ -12,7 +12,7 @@ import { ErroJaGravada, ErroSemConexao, mensagemDe } from '../lib/erros';
 import { apagarRascunho, chaveRascunho, gravarRascunho, lerRascunho } from '../lib/rascunho';
 import { useBackendAtivo, useCarregar, useSessao } from '../lib/sessao';
 import type { Paciente, Pacote } from '../lib/tipos-dados';
-import { CampoNumerico, CampoOpcoes } from './CampoItem';
+import { CampoNumerico, CampoOpcoes, legendaDaRegua } from './CampoItem';
 import { SeletorPaciente } from './SeletorPaciente';
 import { PainelResultado, valorResultado } from './PainelResultado';
 
@@ -308,7 +308,8 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
                   </span>
                 )}
               </legend>
-              {dominio.itens.map((item) => {
+              {dominio.itens.map((item, i) => {
+                const acima = dominio.itens[i - 1];
                 const destacar = mostrarPendentes && pendentes.has(item.id);
                 return ehNumerico(item) ? (
                   <CampoNumerico
@@ -331,6 +332,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
                     onEscolher={(pontos) => responder(item.id, pontos)}
                     comSinal={comSinal}
                     destacarPendente={destacar}
+                    legendaRepetida={acima !== undefined && !ehNumerico(acima) && legendaDaRegua(acima) === legendaDaRegua(item)}
                   />
                 );
               })}
