@@ -90,9 +90,14 @@ export function Topo() {
                 </button>
               </span>
             ) : (
-              <button type="button" className="botao-topo" onClick={() => setConfirmandoApagar(true)}>
-                Apagar dados de demonstração
-              </button>
+              <span className="acoes-linha">
+                <Link to="/roteiro-teste" className="botao-topo">
+                  Roteiro de teste
+                </Link>
+                <button type="button" className="botao-topo" onClick={() => setConfirmandoApagar(true)}>
+                  Apagar dados de demonstração
+                </button>
+              </span>
             ))}
         </div>
       )}

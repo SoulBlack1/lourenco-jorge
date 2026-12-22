@@ -881,3 +881,10 @@ html:has(.janela-escala[open]) { overflow: hidden; }
   .ficha-impressa:last-child { break-after: auto; }
   .imp-colunas { min-width: 0; }
 }
+
+/* Modo de demonstração */
+.escolha-exemplo { border: 0; margin: 0; padding: 0; display: grid; gap: 4px; }
+.escolha-exemplo legend { font-weight: 600; padding: 0 0 4px; }
+.roteiro-teste { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.roteiro-teste h2 { margin: 0; }
+.roteiro-teste p { margin: 4px 0 0; }
