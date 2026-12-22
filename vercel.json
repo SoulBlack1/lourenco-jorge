@@ -3,7 +3,8 @@
   "git": {
     "deploymentEnabled": {
       "fluxo-dados-automaticos": false,
-      "alertas-plantao": false
+      "alertas-plantao": false,
+      "pacientes-ficticios": false
     }
   },
   "framework": "vite",

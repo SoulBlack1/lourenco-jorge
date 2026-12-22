@@ -17,6 +17,7 @@ import { PaginaSbar, PaginaSbarPaciente } from './paginas/PaginaSbar';
 import { PaginaFichaPlantao } from './paginas/plantao/PaginaFichaPlantao';
 import { PaginaImprimirPlantao } from './paginas/plantao/PaginaImprimirPlantao';
 import { PaginaPlantao } from './paginas/plantao/PaginaPlantao';
+import { PaginaRoteiroTeste } from './paginas/PaginaRoteiroTeste';
 import { PaginaUnidade } from './paginas/PaginaUnidade';
 
 function Casca() {
@@ -43,6 +44,7 @@ const rotas = createRoutesFromElements(
       <Route path="/plantao" element={<PaginaPlantao />} />
       <Route path="/plantao/imprimir" element={<PaginaImprimirPlantao />} />
       <Route path="/plantao/:pacienteId" element={<PaginaFichaPlantao />} />
+      <Route path="/roteiro-teste" element={<PaginaRoteiroTeste />} />
       <Route path="/unidade" element={<PaginaUnidade />} />
       <Route path="/coordenacao" element={<PaginaCoordenacao />} />
       <Route path="/conta" element={<PaginaConta />} />

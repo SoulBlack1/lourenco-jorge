@@ -73,7 +73,7 @@ export interface OpcoesDemo {
 
 export function criarBackendDemo({ armazenamento, agora = () => new Date(), gerarId = () => crypto.randomUUID() }: OpcoesDemo): Backend & {
   apagarTudo(): void;
-  importarExemplo(exemplo: { pacientes: Paciente[]; internacoes: Internacao[]; avaliacoes: AvaliacaoSalva[] }): void;
+  importarExemplo(exemplo: { pacientes: Paciente[]; internacoes: Internacao[]; avaliacoes: AvaliacaoSalva[]; fichas?: DadosDemo['fichas'] }): void;
 } {
   const ouvintes = new Set<() => void>();
 
@@ -511,7 +511,7 @@ export function criarBackendDemo({ armazenamento, agora = () => new Date(), gera
       avisar();
     },
 
-    importarExemplo({ pacientes, internacoes, avaliacoes }) {
+    importarExemplo({ pacientes, internacoes, avaliacoes, fichas = [] }) {
       const dados = ler();
       const existentes = new Set(dados.pacientes.map((p) => p.prontuario));
       const novos = pacientes.filter((p) => !existentes.has(p.prontuario));
@@ -519,6 +519,8 @@ export function criarBackendDemo({ armazenamento, agora = () => new Date(), gera
       dados.pacientes.push(...novos.map(({ id, prontuario, iniciais, criadoEm }) => ({ id, prontuario, iniciais, criadoEm })));
       dados.internacoes.push(...internacoes.filter((i) => ids.has(i.pacienteId)));
       dados.avaliacoes.push(...avaliacoes.filter((a) => ids.has(a.pacienteId)).map((a) => ({ ...a, criadoEm: a.avaliadoEm })));
+      const abertas = new Set(internacoes.filter((i) => ids.has(i.pacienteId)).map((i) => i.id));
+      dados.fichas.push(...fichas.filter((f) => abertas.has(f.internacaoId)));
       gravar(dados);
       avisar();
     },

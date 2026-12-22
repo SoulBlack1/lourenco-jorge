@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { gerarDadosExemplo } from '../lib/dados-exemplo';
+import { gerarPacientesTeste } from '../lib/pacientes-teste';
 import { ehBackendDemo } from '../lib/backend-demo';
 import { useSessao } from '../lib/sessao';
 
@@ -15,7 +16,7 @@ export function PaginaEntrar() {
   const local = useLocation();
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
-  const [carregarExemplo, setCarregarExemplo] = useState(true);
+  const [exemplo, setExemplo] = useState<'teste' | 'simples' | 'nenhum'>('teste');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -31,9 +32,8 @@ export function PaginaEntrar() {
     try {
       if (ehBackendDemo(backend)) {
         await backend.entrar('', '');
-        if (carregarExemplo) {
-          backend.importarExemplo(gerarDadosExemplo());
-        }
+        if (exemplo === 'teste') backend.importarExemplo(gerarPacientesTeste());
+        if (exemplo === 'simples') backend.importarExemplo(gerarDadosExemplo());
       } else {
         if (!email.trim() || !senha) throw new Error('Preencha e-mail e senha.');
         await backend.entrar(email, senha);
@@ -89,10 +89,21 @@ export function PaginaEntrar() {
               <strong>Modo de demonstração.</strong> O banco do app ainda não foi configurado. Você pode testar o login, os
               pacientes e os gráficos, mas tudo fica guardado só neste navegador. Não use dados reais de pacientes.
             </div>
-            <label className="caixa-marcar">
-              <input type="checkbox" checked={carregarExemplo} onChange={(e) => setCarregarExemplo(e.target.checked)} />
-              Carregar 3 pacientes fictícios com avaliações de exemplo
-            </label>
+            <fieldset className="escolha-exemplo">
+              <legend>Pacientes inventados</legend>
+              {(
+                [
+                  ['teste', '15 pacientes com fichas de plantão, para testar os alertas'],
+                  ['simples', '3 pacientes só com avaliações'],
+                  ['nenhum', 'Começar vazio'],
+                ] as const
+              ).map(([valor, rotulo]) => (
+                <label key={valor} className="caixa-marcar">
+                  <input type="radio" name="exemplo" checked={exemplo === valor} onChange={() => setExemplo(valor)} />
+                  {rotulo}
+                </label>
+              ))}
+            </fieldset>
             <button type="submit" className="botao botao-primario largo" disabled={enviando}>
               {enviando ? 'Entrando…' : 'Entrar no modo de demonstração'}
             </button>

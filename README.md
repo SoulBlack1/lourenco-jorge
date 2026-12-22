@@ -92,6 +92,10 @@ Respostas de uma avaliação anterior não são copiadas para a nova. Regra nova
 - Abaixo de 18 anos (campo Idade), os alertas ficam desligados. Sem idade, valem as faixas de adulto.
 - Nada disso é gravado: é recalculado do que foi digitado. Mudar uma faixa muda também as setas das fichas antigas.
 
+## Pacientes de teste
+
+No modo de demonstração (`npm run dev` sem `.env.local`), a entrada oferece 15 pacientes inventados com fichas de plantão, e a faixa do topo leva ao **Roteiro de teste**. Os casos ficam em `src/lib/pacientes-teste.ts`, e o teste confere que cada ficha mostra o que o roteiro promete. Eles não entram no banco real.
+
 ## Como adicionar uma escala
 
 1. Crie `src/escalas/<id>.ts` exportando um `DefinicaoEscala` (domínios, itens de opções ou numéricos, interpretação, referências com PMID/DOI, direitos). Use `pontuacao: { modo: 'item', itemId }` quando o resultado é um único item medido, e `{ modo: 'regra', ... }` quando sai de um algoritmo.
