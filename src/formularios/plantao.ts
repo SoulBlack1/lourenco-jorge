@@ -288,12 +288,18 @@ export interface Calculo {
 const arredondar = (n: number, casas = 0) => n.toLocaleString('pt-BR', { maximumFractionDigits: casas, useGrouping: false });
 
 /** Contas diretas com o que foi digitado. Só aparecem quando há todos os valores; o app não interpreta. */
-export function calcularMecanica(valores: Record<string, string>): Calculo[] {
+export function mecanica(valores: Record<string, string>): { dp: number | null; cest: number | null } {
   const [pplato, peep, vt] = ['pplato', 'peep', 'vt'].map((k) => lerNumero(valores[k]));
-  if (pplato == null || peep == null || pplato <= peep) return [];
+  if (pplato == null || peep == null || pplato <= peep) return { dp: null, cest: null };
   const dp = pplato - peep;
+  return { dp, cest: vt ? vt / dp : null };
+}
+
+export function calcularMecanica(valores: Record<string, string>): Calculo[] {
+  const { dp, cest } = mecanica(valores);
+  if (dp === null) return [];
   const contas: Calculo[] = [{ rotulo: 'DP', valor: `${arredondar(dp, 1)} cmH₂O`, conta: 'P platô − PEEP' }];
-  if (vt) contas.push({ rotulo: 'Cest', valor: `${arredondar(vt / dp, 1)} mL/cmH₂O`, conta: 'VT ÷ (P platô − PEEP)' });
+  if (cest !== null) contas.push({ rotulo: 'Cest', valor: `${arredondar(cest, 1)} mL/cmH₂O`, conta: 'VT ÷ (P platô − PEEP)' });
   return contas;
 }
 

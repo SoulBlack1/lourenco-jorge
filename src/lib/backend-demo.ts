@@ -478,6 +478,12 @@ export function criarBackendDemo({ armazenamento, agora = () => new Date(), gera
       return dados.fichas.filter((f) => f.internacaoId === internacaoId);
     },
 
+    async listarFichasNoTempo(internacaoId) {
+      const dados = ler();
+      exigirSessao(dados);
+      return dados.fichas.filter((f) => f.internacaoId === internacaoId).map((f) => ({ dia: f.dia, turno: f.turno, valores: f.dados.valores, exames: f.dados.exames }));
+    },
+
     async salvarFicha(f) {
       const dados = ler();
       const profissional = exigirSessao(dados);

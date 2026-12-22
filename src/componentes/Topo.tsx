@@ -49,7 +49,7 @@ export function Topo() {
               <Link to="/conta" className="topo-nome" title={`Minha conta: ${ativo.email}`}>
                 {ativo.nome}
               </Link>
-              <button type="button" className="botao-topo" onClick={sair}>
+              <button type="button" className="botao-topo" data-sair onClick={sair}>
                 Sair
               </button>
             </div>

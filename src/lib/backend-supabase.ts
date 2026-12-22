@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { normalizarBusca } from '../escalas/apresentacao';
 import { mesmoConteudo } from './avaliacoes';
+import type { FichaNoTempo } from '../formularios/evolucao-plantao';
 import type { DadosPlantao, EscalaNoPlantao, Turno } from '../formularios/plantao';
 import { ehFalhaDeRede, ErroFichaMudou, ErroJaGravada, ErroSemConexao } from './erros';
 import type {
@@ -568,6 +569,22 @@ export function criarBackendSupabase(cliente: SupabaseClient): Backend {
         autor: um(l.profissionais as unknown as Um<{ nome: string }>)?.nome ?? null,
         criadoEm: l.criado_em as string,
       }));
+    },
+
+    async listarFichasNoTempo(internacaoId) {
+      const fichas: FichaNoTempo[] = [];
+      for (;;) {
+        const { data, error, count } = await cliente
+          .from('fichas_plantao')
+          .select('dia, turno, valores:dados->valores, exames:dados->exames', { count: 'exact' })
+          .eq('internacao_id', internacaoId)
+          .order('criado_em', { ascending: false })
+          .order('id')
+          .range(fichas.length, fichas.length + LOTE - 1);
+        if (error) throw traduzirErro(error);
+        fichas.push(...(data as unknown as FichaNoTempo[]));
+        if (data.length === 0 || fichas.length >= (count ?? 0)) return fichas;
+      }
     },
 
     async salvarFicha(f) {

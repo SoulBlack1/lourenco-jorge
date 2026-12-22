@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { formatarNumero } from '../escalas/apresentacao';
 import {
@@ -36,6 +36,8 @@ interface Props {
   prazos?: Reavaliacao[];
   /** Escala aberta no gráfico individual. Padrão: a avaliada mais recentemente. */
   escalaInicial?: string;
+  /** Gráficos das fichas de plantão da internação escolhida; quem monta a página carrega os dados. */
+  evolucaoPlantao?: (internacaoId: string) => ReactNode;
   profissional?: Profissional;
   acoes?: AcoesPaciente;
 }
@@ -322,7 +324,7 @@ function VisaoCombinada({ resumos }: { resumos: ResumoEscala[] }) {
 }
 
 /** Painel de evolução do paciente. Só exibe: recebe os dados já carregados. */
-export function PainelPaciente({ paciente, internacoes, avaliacoes, prazos = [], hoje = new Date(), escalaInicial, profissional, acoes }: Props) {
+export function PainelPaciente({ paciente, internacoes, avaliacoes, prazos = [], hoje = new Date(), escalaInicial, profissional, acoes, evolucaoPlantao }: Props) {
   const ultima = internacoes[internacoes.length - 1];
   // Guarda a escolha só quando é uma internação anterior; sem escolha, vale sempre a última (mesmo depois de reinternar).
   const [anterior, setAnterior] = useState<string | null>(null);
@@ -410,6 +412,12 @@ export function PainelPaciente({ paciente, internacoes, avaliacoes, prazos = [],
 
           {resumos.filter((r) => !amplitudeDaEscala(r.escala).tetoDoCampo).length > 1 && <VisaoCombinada resumos={resumos} />}
         </>
+      )}
+      {evolucaoPlantao && internacao && (
+        <section className="secao" aria-labelledby="titulo-evolucao-plantao">
+          <h2 id="titulo-evolucao-plantao">Evolução nas fichas de plantão</h2>
+          {evolucaoPlantao(internacao.id)}
+        </section>
       )}
       {daInternacao.length > 0 && (
         <HistoricoAvaliacoes key={internacao?.id} avaliacoes={daInternacao} profissional={profissional} onAnular={acoes?.anular} />

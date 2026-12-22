@@ -1,4 +1,5 @@
 import type { Respostas } from '../escalas/tipos';
+import type { FichaNoTempo } from '../formularios/evolucao-plantao';
 import type { DadosPlantao, EscalaNoPlantao, FichaPlantao, Turno } from '../formularios/plantao';
 
 /*
@@ -299,6 +300,8 @@ export interface Backend {
   listarPlantao(): Promise<PacienteNoPlantao[]>;
   /** Fichas da internação, da mais nova para a mais antiga. */
   listarFichas(internacaoId: string): Promise<FichaPlantao[]>;
+  /** Tudo o que os gráficos usam das fichas da internação, sem limite de versões, da salva por último para a primeira. */
+  listarFichasNoTempo(internacaoId: string): Promise<FichaNoTempo[]>;
   /**
    * Grava uma versão nova sobre `anteriorId`. Se alguém salvou outra depois dela, lança `ErroFichaMudou`.
    * Reenviar com o mesmo id confirma sem duplicar.
