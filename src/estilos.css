@@ -624,3 +624,52 @@ fieldset { border: 1px solid var(--borda); border-radius: var(--raio-p); backgro
 .form-anular label { display: grid; gap: 4px; font-weight: 600; font-size: 0.92rem; }
 .form-anular small { font-weight: 400; color: var(--texto-2); }
 .form-anular textarea { min-height: 44px; padding: 8px 10px; border: 1px solid var(--borda-forte); border-radius: var(--raio-p); background: var(--superficie); font-weight: 400; }
+
+/* Sugestões: unidade, coordenação, duas etapas, prazos, variação */
+.topo-nav { flex-wrap: wrap; }
+a.topo-nome { color: #fff; display: inline-block; padding: 11px 0; }
+.variacao.melhora { color: var(--sucesso); font-weight: 600; }
+.variacao.piora { color: var(--perigo); font-weight: 600; }
+.variacao small { color: var(--texto-2); font-weight: 400; }
+.selo-solto { align-self: flex-start; }
+.item .selo { white-space: normal; border-radius: 10px; }
+.lista-prazos, .lista-intervalos, .lista-conferir, .opcoes-conferir { list-style: none; padding: 0; margin: 0; }
+.lista-prazos { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.lista-prazos li { display: inline-flex; align-items: center; gap: 8px; }
+.lista-prazos a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.lista-intervalos { padding: 6px 18px; }
+.linha-intervalo { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--borda); }
+.lista-intervalos li:last-child .linha-intervalo { border-bottom: 0; }
+.linha-intervalo label { font-weight: 600; flex: 1 1 240px; }
+.linha-intervalo input { width: 120px; min-height: 44px; padding: 8px 10px; border: 1px solid var(--borda-forte); border-radius: var(--raio-p); background: var(--superficie); }
+.abas { margin: 14px 0; }
+.abas .chip { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.chip-ativo { background: var(--primaria); border-color: var(--primaria); color: var(--primaria-texto); }
+.lista-conferir h3 { margin: 0 0 8px; font-size: 1rem; }
+.opcoes-conferir { margin: 0 0 12px; }
+.opcoes-conferir li { padding: 4px 0; }
+.opcoes-conferir strong { display: inline-block; min-width: 2.2em; font-variant-numeric: tabular-nums; }
+.progresso-conferencia { width: 100%; height: 12px; accent-color: var(--sucesso); margin-bottom: 14px; }
+.ordem-pacote { margin: 0; padding-left: 22px; }
+.ordem-pacote li { padding: 4px 0; }
+.ordem-pacote li > span:first-child { display: inline-block; min-width: 9em; font-weight: 600; }
+.ordem-pacote .acoes-linha { display: inline-flex; }
+.numeros-unidade { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.numero-unidade { display: flex; flex-direction: column; gap: 2px; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px 16px; box-shadow: var(--sombra); }
+.numero-unidade strong { font-size: 2rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.numero-unidade a { display: inline-flex; align-items: center; min-height: 44px; margin-top: auto; }
+.secao h3 { margin: 16px 0 4px; font-size: 1rem; }
+.passos { padding-left: 20px; margin: 0; display: grid; gap: 10px; }
+.qr { display: block; background: #fff; padding: 8px; border-radius: var(--raio-p); margin-top: 8px; }
+.segredo { overflow-wrap: anywhere; user-select: all; }
+.form-entrar input:not([type]), .form-entrar input[inputmode='numeric'] { min-height: 44px; padding: 8px 10px; border: 1px solid var(--borda-forte); border-radius: var(--raio-p); background: var(--superficie); font-size: 1.2rem; letter-spacing: 0.12em; max-width: 220px; }
+.salvar label { min-width: 0; }
+.salvar select, .salvar input:not([type='checkbox']), .salvar textarea { width: 100%; max-width: 100%; min-width: 0; }
+/* No celular, marca e conta na primeira linha; o menu na segunda, rolando para o lado se faltar espaço. */
+@media (max-width: 720px) {
+  .topo-linha { gap: 4px 12px; }
+  .topo-sub { display: none; }
+  .topo-nome { max-width: 12ch; }
+  .topo-nav { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -8px; }
+  .topo-nav a { padding: 10px 9px; font-size: 0.95rem; flex: none; }
+}

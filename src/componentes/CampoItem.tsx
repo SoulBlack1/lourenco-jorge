@@ -1,18 +1,21 @@
 import { formatarNumero, formatarPontosOpcao, layoutOpcoes, passoNumerico } from '../escalas/apresentacao';
 import type { ItemNumerico, ItemOpcoes } from '../escalas/tipos';
+import type { Conferencia } from '../lib/tipos-dados';
 
 interface CabecalhoProps {
   numero: string;
   enunciado: string;
   rotuloId: string;
   textoConferido: boolean;
+  /** Conferência registrada pela coordenação nesta versão da escala. */
+  conferencia?: Conferencia;
   respondido: boolean;
   opcional?: boolean;
   instrucao?: string;
 }
 
 /** Número, enunciado, selos (conferência, opcional, respondido) e instrução do item. */
-function CabecalhoItem({ numero, enunciado, rotuloId, textoConferido, respondido, opcional, instrucao }: CabecalhoProps) {
+function CabecalhoItem({ numero, enunciado, rotuloId, textoConferido, conferencia, respondido, opcional, instrucao }: CabecalhoProps) {
   return (
     <div className="item-cabecalho">
       <span className={respondido ? 'item-numero respondido' : 'item-numero'} aria-hidden="true">
@@ -31,7 +34,15 @@ function CabecalhoItem({ numero, enunciado, rotuloId, textoConferido, respondido
           {respondido && <span className="visualmente-oculto"> (respondido)</span>}
         </p>
         <div className="selos">
-          {!textoConferido && (
+          {!textoConferido && conferencia?.situacao === 'confere' && (
+            <span className="selo selo-alta" title={`Fonte: ${conferencia.fonte}`}>
+              conferido por {conferencia.conferidoPor} em {new Date(conferencia.conferidoEm).toLocaleDateString('pt-BR')}
+            </span>
+          )}
+          {!textoConferido && conferencia?.situacao === 'diverge' && (
+            <span className="selo selo-anulada">texto diferente da ficha: {conferencia.observacao}</span>
+          )}
+          {!textoConferido && !conferencia && (
             <span className="selo selo-pendente" title="Texto ainda não conferido com a ficha oficial">
               conferir na ficha oficial
             </span>
@@ -46,6 +57,7 @@ function CabecalhoItem({ numero, enunciado, rotuloId, textoConferido, respondido
 
 interface CampoOpcoesProps {
   item: ItemOpcoes;
+  conferencia?: Conferencia;
   valor: number | undefined;
   onEscolher: (pontos: number) => void;
   /** A escala tem pontos negativos (ex.: RASS): mostra o sinal de + nas opções positivas. */
@@ -53,7 +65,7 @@ interface CampoOpcoesProps {
   destacarPendente: boolean;
 }
 
-export function CampoOpcoes({ item, valor, onEscolher, comSinal, destacarPendente }: CampoOpcoesProps) {
+export function CampoOpcoes({ item, conferencia, valor, onEscolher, comSinal, destacarPendente }: CampoOpcoesProps) {
   const rotuloId = `rotulo-${item.id}`;
   const avisoId = `pendente-${item.id}`;
   const layout = layoutOpcoes(item);
@@ -71,6 +83,7 @@ export function CampoOpcoes({ item, valor, onEscolher, comSinal, destacarPendent
         enunciado={item.enunciado}
         rotuloId={rotuloId}
         textoConferido={item.textoConferido}
+        conferencia={conferencia}
         respondido={valor !== undefined}
         opcional={item.opcional}
         instrucao={item.instrucao}
@@ -130,6 +143,7 @@ export function CampoOpcoes({ item, valor, onEscolher, comSinal, destacarPendent
 
 interface CampoNumericoProps {
   item: ItemNumerico;
+  conferencia?: Conferencia;
   /** Texto digitado (aceita valores parciais como "12,"). */
   rascunho: string;
   valor: number | undefined;
@@ -138,7 +152,7 @@ interface CampoNumericoProps {
   destacarPendente: boolean;
 }
 
-export function CampoNumerico({ item, rascunho, valor, erro, onDigitar, destacarPendente }: CampoNumericoProps) {
+export function CampoNumerico({ item, conferencia, rascunho, valor, erro, onDigitar, destacarPendente }: CampoNumericoProps) {
   const rotuloId = `rotulo-${item.id}`;
   const ajudaId = `ajuda-${item.id}`;
   const erroId = `erro-${item.id}`;
@@ -155,6 +169,7 @@ export function CampoNumerico({ item, rascunho, valor, erro, onDigitar, destacar
         enunciado={item.enunciado}
         rotuloId={rotuloId}
         textoConferido={item.textoConferido}
+        conferencia={conferencia}
         respondido={valor !== undefined}
         opcional={item.opcional}
         instrucao={item.instrucao}

@@ -17,14 +17,14 @@ export function resumirPacientes(pacientes: Paciente[], avaliacoes: AvaliacaoSal
   return pacientes.map((paciente) => {
     const lista = porPaciente.get(paciente.id) ?? [];
     const ultima = lista.reduce<string | null>((m, a) => (m === null || a.avaliadoEm > m ? a.avaliadoEm : m), null);
-    return { paciente, ultima, escalas: new Set(lista.map((a) => a.escalaId)).size, avaliacoes: lista.length };
+    return { paciente, ultima, escalas: new Set(lista.map((a) => a.escalaId)).size, avaliacoes: lista.length, atrasadas: 0 };
   });
 }
 
 export function filtrarPacientes(resumos: ResumoPaciente[], filtro: FiltroPacientes, busca: string): ResumoPaciente[] {
   const alvo = normalizarBusca(busca);
   return resumos
-    .filter((r) => (filtro === 'todos' ? true : filtro === 'alta' ? r.paciente.dataAlta !== null : r.paciente.dataAlta === null))
+    .filter((r) => (filtro === 'todos' ? true : filtro === 'reavaliar' ? r.atrasadas > 0 : filtro === 'alta' ? r.paciente.dataAlta !== null : r.paciente.dataAlta === null))
     .filter((r) =>
       !alvo ? true : [r.paciente.prontuario, r.paciente.leito, r.paciente.iniciais].some((t) => t && normalizarBusca(t).includes(alvo)),
     )

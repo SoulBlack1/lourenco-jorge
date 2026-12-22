@@ -1,6 +1,8 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useSessao } from '../lib/sessao';
 import { ErroCarregar } from './ErroCarregar';
+import { ProvedorConferencias } from '../lib/conferencias';
+import { PaginaSegundoFator } from '../paginas/PaginaConta';
 import { PaginaAcessoPendente } from '../paginas/PaginaEntrar';
 
 /** Só mostra as rotas internas para profissional com acesso liberado. */
@@ -27,5 +29,10 @@ export function RotaProtegida() {
   }
   if (estado.tipo === 'anonimo') return <Navigate to="/entrar" replace state={saiu() ? null : { de: local.pathname + local.search }} />;
   if (estado.tipo === 'pendente') return <PaginaAcessoPendente email={estado.email} />;
-  return <Outlet />;
+  if (estado.tipo === 'segundo-fator') return <PaginaSegundoFator email={estado.email} />;
+  return (
+    <ProvedorConferencias>
+      <Outlet />
+    </ProvedorConferencias>
+  );
 }

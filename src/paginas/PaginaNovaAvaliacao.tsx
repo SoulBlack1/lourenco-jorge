@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ErroCarregar } from '../componentes/ErroCarregar';
 import { escalaCombinaComBusca } from '../escalas/apresentacao';
 import { catalogo } from '../escalas/categorias';
+import { buscarEscala } from '../escalas/registro';
 import { formatarData } from '../escalas/evolucao';
 import { useCarregar } from '../lib/sessao';
 
@@ -11,6 +12,7 @@ export function PaginaNovaAvaliacao() {
   const { pacienteId = '' } = useParams();
   const paciente = useCarregar((b) => b.buscarPaciente(pacienteId), [pacienteId]);
   const avaliacoes = useCarregar((b) => b.listarAvaliacoes({ pacienteId }), [pacienteId]);
+  const pacotes = useCarregar((b) => b.listarPacotes(), []);
   const [busca, setBusca] = useState('');
 
   const ultimaPorEscala = useMemo(() => {
@@ -52,6 +54,24 @@ export function PaginaNovaAvaliacao() {
           <input type="search" placeholder="Buscar por nome ou sigla" value={busca} onChange={(e) => setBusca(e.target.value)} />
         </label>
       </div>
+      {!busca && pacotes.dados && pacotes.dados.length > 0 && (
+        <section className="grupo" aria-labelledby="titulo-pacotes">
+          <div className="grupo-cabecalho">
+            <h2 id="titulo-pacotes">Pacotes</h2>
+            <p>Várias escalas em sequência</p>
+          </div>
+          <ul className="grade-escalas">
+            {pacotes.dados.map((k) => (
+              <li key={k.id}>
+                <Link to={`/pacientes/${pacienteId}/avaliar/${k.escalas[0]}?pacote=${k.id}`} className="cartao-escala">
+                  <span className="cartao-nome">{k.nome}</span>
+                  <span className="cartao-meta">{k.escalas.map((id) => buscarEscala(id)?.sigla ?? buscarEscala(id)?.nome ?? id).join(' → ')}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {grupos.map((g) => (
         <section key={g.categoria.id} className="grupo">
           <div className="grupo-cabecalho">

@@ -1,17 +1,24 @@
+import { diaDeInternacao } from '../escalas/evolucao';
 import { mesmoConteudo } from './avaliacoes';
 import { ErroJaGravada } from './erros';
 import { filtrarPacientes, resumirPacientes } from './resumo';
 import type {
   AvaliacaoSalva,
   Backend,
+  Conferencia,
   EstadoAcesso,
+  Exportacao,
   Internacao,
   MudancasPaciente,
   NovoPaciente,
   Paciente,
+  Pacote,
   Profissional,
+  Reavaliacao,
   RegistroAvaliacao,
 } from './tipos-dados';
+import { resumirUnidade, medianaDe } from './unidade';
+import { validarConferencia, validarExportacao, validarIntervalo, validarPacote } from './validacao';
 import { diaLocal, internacaoDaData, ordenarInternacoes, validarData, validarMotivo, validarMudancas, validarNovoPaciente } from './validacao';
 
 /*
@@ -35,7 +42,12 @@ interface DadosDemo {
   /** Leito e datas ficam em `internacoes`. */
   pacientes: PacienteGuardado[];
   internacoes: Internacao[];
-  avaliacoes: (AvaliacaoSalva & { criadoEm: string })[];
+  avaliacoes: (AvaliacaoSalva & { criadoEm: string; duracao?: number | null })[];
+  conferencias: Conferencia[];
+  pacotes: Pacote[];
+  intervalos: Record<string, number>;
+  codigos: Record<string, string>;
+  exportacoes: Exportacao[];
 }
 
 export const CHAVE_DEMO = 'lourenco-jorge:demonstracao:v2';
@@ -44,11 +56,11 @@ export const PROFISSIONAL_DEMO: Profissional = {
   id: 'demo-profissional',
   nome: 'Profissional de demonstração',
   email: 'demonstracao@local',
-  papel: 'fisioterapeuta',
+  papel: 'coordenador',
 };
 
 function vazio(): DadosDemo {
-  return { versao: 2, sessao: null, pacientes: [], internacoes: [], avaliacoes: [] };
+  return { versao: 2, sessao: null, pacientes: [], internacoes: [], avaliacoes: [], conferencias: [], pacotes: [], intervalos: {}, codigos: {}, exportacoes: [] };
 }
 
 export interface OpcoesDemo {
@@ -68,7 +80,7 @@ export function criarBackendDemo({ armazenamento, agora = () => new Date(), gera
       const bruto = armazenamento.getItem(CHAVE_DEMO);
       if (!bruto) return vazio();
       const dados = JSON.parse(bruto) as DadosDemo;
-      return dados.versao === 2 ? dados : vazio();
+      return dados.versao === 2 ? { ...vazio(), ...dados } : vazio();
     } catch {
       return vazio();
     }
@@ -96,6 +108,32 @@ export function criarBackendDemo({ armazenamento, agora = () => new Date(), gera
       dataInternacao: ultima?.entrada ?? null,
       dataAlta: ultima?.alta ?? null,
     };
+  }
+
+  function reavaliacoesDe(dados: DadosDemo, pacienteId: string): Reavaliacao[] {
+    const paciente = dados.pacientes.find((p) => p.id === pacienteId);
+    const atual = paciente && montarPaciente(dados, paciente);
+    if (!atual || atual.dataAlta) return [];
+    const ultimas = new Map<string, string>();
+    for (const a of dados.avaliacoes) {
+      if (a.pacienteId !== pacienteId || a.anulacao || a.internacaoId !== atual.internacaoId) continue;
+      if ((ultimas.get(a.escalaId) ?? '') < a.avaliadoEm) ultimas.set(a.escalaId, a.avaliadoEm);
+    }
+    return [...ultimas]
+      .filter(([escalaId]) => dados.intervalos[escalaId] !== undefined)
+      .map(([escalaId, ultima]) => {
+        const horas = dados.intervalos[escalaId]!;
+        return { escalaId, ultima, horas, venceEm: new Date(new Date(ultima).getTime() + horas * 36e5).toISOString() };
+      })
+      .sort((a, b) => a.venceEm.localeCompare(b.venceEm));
+  }
+
+  function resumos(dados: DadosDemo) {
+    const hoje = agora().toISOString();
+    return resumirPacientes(dados.pacientes.map((p) => montarPaciente(dados, p)), dados.avaliacoes).map((r) => ({
+      ...r,
+      atrasadas: reavaliacoesDe(dados, r.paciente.id).filter((x) => x.venceEm < hoje).length,
+    }));
   }
 
   function acharInternacao(dados: DadosDemo, id: string): Internacao {
@@ -131,7 +169,7 @@ export function criarBackendDemo({ armazenamento, agora = () => new Date(), gera
 
     async estadoAtual(): Promise<EstadoAcesso> {
       const { sessao } = ler();
-      return sessao ? { tipo: 'ativo', profissional: sessao } : { tipo: 'anonimo' };
+      return sessao ? { tipo: 'ativo', profissional: sessao, duasEtapas: true } : { tipo: 'anonimo' };
     },
 
     observar(aoMudar) {
@@ -156,7 +194,7 @@ export function criarBackendDemo({ armazenamento, agora = () => new Date(), gera
     async listarPacientes({ busca = '', filtro = 'todos', limite = 50, deslocamento = 0 } = {}) {
       const dados = ler();
       exigirSessao(dados);
-      const todos = filtrarPacientes(resumirPacientes(dados.pacientes.map((p) => montarPaciente(dados, p)), dados.avaliacoes), filtro, busca);
+      const todos = filtrarPacientes(resumos(dados), filtro, busca);
       return { itens: todos.slice(deslocamento, deslocamento + limite), total: todos.length };
     },
 
@@ -164,7 +202,7 @@ export function criarBackendDemo({ armazenamento, agora = () => new Date(), gera
       const dados = ler();
       exigirSessao(dados);
       const alta = dados.pacientes.filter((p) => montarPaciente(dados, p).dataAlta !== null).length;
-      return { internados: dados.pacientes.length - alta, alta };
+      return { internados: dados.pacientes.length - alta, alta, reavaliar: resumos(dados).filter((r) => r.atrasadas > 0).length };
     },
 
     async buscarPaciente(id) {
@@ -249,7 +287,7 @@ export function criarBackendDemo({ armazenamento, agora = () => new Date(), gera
       return dados.avaliacoes
         .filter((a) => a.pacienteId === pacienteId)
         .sort((a, b) => a.avaliadoEm.localeCompare(b.avaliadoEm))
-        .map(({ criadoEm: _criadoEm, ...a }) => a);
+        .map(({ criadoEm: _criadoEm, duracao: _duracao, ...a }) => a);
     },
 
     async salvarAvaliacao(r: RegistroAvaliacao) {
@@ -279,6 +317,7 @@ export function criarBackendDemo({ armazenamento, agora = () => new Date(), gera
         avaliadorNome: profissional.nome,
         anulacao: null,
         criadoEm: agora().toISOString(),
+        duracao: r.duracao_segundos,
       });
       gravar(dados);
       return { id: r.id };
@@ -295,6 +334,120 @@ export function criarBackendDemo({ armazenamento, agora = () => new Date(), gera
       if (a.anulacao) throw new Error('Esta avaliação já foi anulada.');
       a.anulacao = { motivo: validarMotivo(motivo), autorNome: profissional.nome, anuladaEm: agora().toISOString() };
       gravar(dados);
+    },
+
+    async listarConferencias() {
+      const dados = ler();
+      exigirSessao(dados);
+      return dados.conferencias;
+    },
+
+    async registrarConferencia(nova) {
+      const dados = ler();
+      const profissional = exigirSessao(dados);
+      const c = { ...validarConferencia(nova), conferidoPor: profissional.nome, conferidoEm: agora().toISOString() };
+      dados.conferencias = [
+        ...dados.conferencias.filter((x) => x.escalaId !== c.escalaId || x.escalaVersao !== c.escalaVersao || x.itemId !== c.itemId),
+        c,
+      ];
+      gravar(dados);
+    },
+
+    async listarPacotes() {
+      const dados = ler();
+      exigirSessao(dados);
+      return [...dados.pacotes].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    },
+
+    async salvarPacote({ id, nome, escalas }) {
+      const dados = ler();
+      exigirSessao(dados);
+      const limpo = validarPacote(nome, escalas);
+      if (dados.pacotes.some((p) => p.id !== id && p.nome.toLowerCase() === limpo.nome.toLowerCase())) {
+        throw new Error('Já existe um pacote com esse nome.');
+      }
+      dados.pacotes = [...dados.pacotes.filter((p) => p.id !== id), { id: id ?? gerarId(), ...limpo }];
+      gravar(dados);
+    },
+
+    async desativarPacote(id) {
+      const dados = ler();
+      exigirSessao(dados);
+      dados.pacotes = dados.pacotes.filter((p) => p.id !== id);
+      gravar(dados);
+    },
+
+    async listarIntervalos() {
+      const dados = ler();
+      exigirSessao(dados);
+      return dados.intervalos;
+    },
+
+    async definirIntervalo(escalaId, horas) {
+      const dados = ler();
+      exigirSessao(dados);
+      const h = validarIntervalo(horas);
+      if (h === null) delete dados.intervalos[escalaId];
+      else dados.intervalos[escalaId] = h;
+      gravar(dados);
+    },
+
+    async listarReavaliacoes(pacienteId) {
+      const dados = ler();
+      exigirSessao(dados);
+      return reavaliacoesDe(dados, pacienteId);
+    },
+
+    async temposPorEscala() {
+      const dados = ler();
+      exigirSessao(dados);
+      const porEscala = new Map<string, number[]>();
+      for (const a of dados.avaliacoes) {
+        if (a.anulacao || typeof a.duracao !== 'number') continue;
+        porEscala.set(a.escalaId, [...(porEscala.get(a.escalaId) ?? []), a.duracao]);
+      }
+      return [...porEscala].map(([escalaId, t]) => ({ escalaId, medidas: t.length, mediana: Math.round(medianaDe(t, 0.5)!), p90: Math.round(medianaDe(t, 0.9)!) }));
+    },
+
+    async painelUnidade(escalas) {
+      const dados = ler();
+      exigirSessao(dados);
+      return {
+        ...resumirUnidade(dados.internacoes, dados.avaliacoes, escalas, agora()),
+        comAtraso: resumos(dados).filter((r) => r.atrasadas > 0).length,
+      };
+    },
+
+    async exportarPesquisa(pedido) {
+      const dados = ler();
+      exigirSessao(dados);
+      const { protocolo, finalidade } = validarExportacao(pedido);
+      const linhas = dados.avaliacoes
+        .filter((a) => !a.anulacao)
+        .map((a) => {
+          dados.codigos[a.pacienteId] ??= `P${gerarId().replaceAll('-', '').slice(0, 10).toUpperCase()}`;
+          const doPaciente = ordenarInternacoes(dados.internacoes.filter((i) => i.pacienteId === a.pacienteId));
+          const ordem = doPaciente.findIndex((i) => i.id === a.internacaoId);
+          return {
+            codigo: dados.codigos[a.pacienteId]!,
+            internacao: ordem + 1,
+            dia: diaDeInternacao(doPaciente[ordem]?.entrada ?? null, new Date(`${diaLocal(a.avaliadoEm)}T12:00`)),
+            escala: a.escalaId,
+            versao: a.escalaVersao,
+            pontuacao: a.pontuacaoTotal,
+            maxima: a.pontuacaoMaxima,
+            respostas: a.respostas,
+          };
+        });
+      dados.exportacoes.unshift({ id: gerarId(), protocolo, finalidade, linhas: linhas.length, feitaEm: agora().toISOString() });
+      gravar(dados);
+      return linhas;
+    },
+
+    async listarExportacoes() {
+      const dados = ler();
+      exigirSessao(dados);
+      return dados.exportacoes;
     },
 
     apagarTudo() {

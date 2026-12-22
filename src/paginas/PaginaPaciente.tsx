@@ -11,12 +11,14 @@ export function PaginaPaciente() {
   const paciente = useCarregar((b) => b.buscarPaciente(pacienteId), [pacienteId]);
   const internacoes = useCarregar((b) => b.listarInternacoes(pacienteId), [pacienteId]);
   const avaliacoes = useCarregar((b) => b.listarAvaliacoes({ pacienteId }), [pacienteId]);
+  const prazos = useCarregar((b) => b.listarReavaliacoes(pacienteId), [pacienteId]);
   const erro = paciente.erro ?? internacoes.erro ?? avaliacoes.erro;
 
   function recarregarTudo() {
     paciente.atualizar();
     internacoes.atualizar();
     avaliacoes.atualizar();
+    prazos.atualizar();
   }
 
   /** Executa a mudança e atualiza a tela; o erro volta para quem pediu mostrar. */
@@ -45,6 +47,7 @@ export function PaginaPaciente() {
             paciente={paciente.dados}
             internacoes={internacoes.dados}
             avaliacoes={avaliacoes.dados}
+            prazos={prazos.dados ?? []}
             escalaInicial={parametros.get('escala') ?? undefined}
             profissional={estado.tipo === 'ativo' ? estado.profissional : undefined}
             acoes={

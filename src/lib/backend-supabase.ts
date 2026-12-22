@@ -5,15 +5,29 @@ import { ehFalhaDeRede, ErroJaGravada, ErroSemConexao } from './erros';
 import type {
   AvaliacaoSalva,
   Backend,
+  Conferencia,
+  DuasEtapas,
   EstadoAcesso,
   Internacao,
+  LinhaPesquisa,
   MudancasPaciente,
   Paciente,
+  Pacote,
+  PainelUnidade,
   PapelProfissional,
   RegistroAvaliacao,
   ResumoPaciente,
 } from './tipos-dados';
-import { validarData, validarMotivo, validarMudancas, validarNovoPaciente } from './validacao';
+import {
+  validarConferencia,
+  validarData,
+  validarExportacao,
+  validarIntervalo,
+  validarMotivo,
+  validarMudancas,
+  validarNovoPaciente,
+  validarPacote,
+} from './validacao';
 
 /*
  * Back-end real: Supabase Auth (e-mail e senha) + tabelas `profissionais`, `pacientes`, `internacoes`,
@@ -36,6 +50,7 @@ interface LinhaResumo extends LinhaPaciente {
   ultima_avaliacao: string | null;
   escalas: number;
   avaliacoes: number;
+  atrasadas: number;
 }
 
 type Um<T> = T | T[] | null;
@@ -92,7 +107,7 @@ export function pacienteDaLinha(l: LinhaPaciente): Paciente {
 }
 
 function resumoDaLinha(l: LinhaResumo): ResumoPaciente {
-  return { paciente: pacienteDaLinha(l), ultima: l.ultima_avaliacao, escalas: l.escalas, avaliacoes: l.avaliacoes };
+  return { paciente: pacienteDaLinha(l), ultima: l.ultima_avaliacao, escalas: l.escalas, avaliacoes: l.avaliacoes, atrasadas: l.atrasadas };
 }
 
 function internacaoDaLinha(l: LinhaInternacao): Internacao {
@@ -138,6 +153,7 @@ export function traduzirErro(e: { message: string; code?: string; name?: string 
   if (e.code === '23505') {
     if (/pacientes_prontuario_unico/.test(e.message)) return new Error('Já existe paciente com esse prontuário.');
     if (/internacoes_uma_aberta/.test(e.message)) return new Error('Este paciente já tem uma internação aberta.');
+    if (/pacotes_nome_unico/.test(e.message)) return new Error('Já existe um pacote com esse nome.');
     if (/anulacoes_pkey/.test(e.message)) return new Error('Esta avaliação já foi anulada.');
     return new Error('Este registro já existe.');
   }
@@ -145,6 +161,7 @@ export function traduzirErro(e: { message: string; code?: string; name?: string 
   if (e.code === '42501') return new Error('Seu usuário não tem permissão para isso. Confira se o seu cadastro foi liberado.');
   if (/internacoes_alta_depois_entrada/.test(e.message)) return new Error('A data de alta não pode ser anterior à internação.');
   if (/avaliacoes_data_nao_futura/.test(e.message)) return new Error('A data da avaliação não pode estar no futuro.');
+  if (/invalid totp|mfa.*(code|verif)/i.test(e.message)) return new Error('Código incorreto ou vencido. Use o código que está aparecendo agora no aplicativo.');
   if (/Invalid login credentials/i.test(e.message)) return new Error('E-mail ou senha incorretos.');
   if (/Email not confirmed/i.test(e.message)) return new Error('Confirme o e-mail pelo link que você recebeu antes de entrar.');
   return new Error(e.message);
@@ -153,6 +170,51 @@ export function traduzirErro(e: { message: string; code?: string; name?: string 
 /** Texto para `ilike`: `%`, `_` e `\\` digitados valem como letras. */
 function padraoBusca(busca: string): string {
   return `%${normalizarBusca(busca).replace(/[\\%_]/g, '\\$&')}%`;
+}
+
+function daCoordenacao(e: { message: string; code?: string }): Error {
+  return e.code === '42501' ? new Error('Só a coordenação, com a verificação em duas etapas ativa, pode fazer isso.') : traduzirErro(e);
+}
+
+/** Segundo fator por aplicativo autenticador (TOTP), pelo Supabase Auth. */
+function criarDuasEtapas(cliente: SupabaseClient): DuasEtapas {
+  async function fatores() {
+    const { data, error } = await cliente.auth.mfa.listFactors();
+    if (error) throw traduzirErro(error);
+    return data.all.filter((f) => f.factor_type === 'totp');
+  }
+  async function usarCodigo(factorId: string, codigo: string) {
+    const code = codigo.replace(/\s/g, '');
+    if (!/^\d{6}$/.test(code)) throw new Error('O código tem 6 números.');
+    const { error } = await cliente.auth.mfa.challengeAndVerify({ factorId, code });
+    if (error) throw traduzirErro(error);
+  }
+  async function remover(id: string) {
+    const { error } = await cliente.auth.mfa.unenroll({ factorId: id });
+    if (error) throw traduzirErro(error);
+  }
+  return {
+    async listar() {
+      return (await fatores()).filter((f) => f.status === 'verified').map((f) => ({ id: f.id, criadoEm: f.created_at }));
+    },
+    async iniciar() {
+      // Cadastros começados e não confirmados impedem começar outro.
+      for (const f of await fatores()) if (f.status !== 'verified') await remover(f.id);
+      const { data, error } = await cliente.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Autenticador ${Date.now()}` });
+      if (error) throw traduzirErro(error);
+      return { id: data.id, qr: data.totp.qr_code, segredo: data.totp.secret };
+    },
+    confirmar: usarCodigo,
+    async remover(id) {
+      await remover(id);
+      await cliente.auth.refreshSession();
+    },
+    async verificar(codigo) {
+      const fator = (await fatores()).find((f) => f.status === 'verified');
+      if (!fator) throw new Error('Nenhum aplicativo autenticador cadastrado.');
+      await usarCodigo(fator.id, codigo);
+    },
+  };
 }
 
 export function criarBackendSupabase(cliente: SupabaseClient): Backend {
@@ -172,8 +234,12 @@ export function criarBackendSupabase(cliente: SupabaseClient): Backend {
         .maybeSingle();
       if (error) throw traduzirErro(error);
       if (!perfil || !perfil.ativo) return { tipo: 'pendente', email: usuario.email ?? '' };
+      const { data: nivel, error: erroNivel } = await cliente.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (erroNivel) throw traduzirErro(erroNivel);
+      if (nivel.nextLevel === 'aal2' && nivel.currentLevel !== 'aal2') return { tipo: 'segundo-fator', email: usuario.email ?? '' };
       return {
         tipo: 'ativo',
+        duasEtapas: nivel.currentLevel === 'aal2',
         profissional: { id: perfil.id, nome: perfil.nome, email: perfil.email, papel: perfil.papel as PapelProfissional },
       };
     },
@@ -209,8 +275,9 @@ export function criarBackendSupabase(cliente: SupabaseClient): Backend {
     async listarPacientes({ busca = '', filtro = 'todos', limite = 50, deslocamento = 0 } = {}) {
       let consulta = cliente
         .from('resumo_pacientes')
-        .select(`${COLUNAS_PACIENTE}, ultima_avaliacao, escalas, avaliacoes`, { count: 'exact' });
+        .select(`${COLUNAS_PACIENTE}, ultima_avaliacao, escalas, avaliacoes, atrasadas`, { count: 'exact' });
       if (filtro === 'internados') consulta = consulta.is('data_alta', null);
+      if (filtro === 'reavaliar') consulta = consulta.gt('atrasadas', 0);
       if (filtro === 'alta') consulta = consulta.not('data_alta', 'is', null);
       if (normalizarBusca(busca)) consulta = consulta.ilike('busca', padraoBusca(busca));
       const { data, error, count } = await consulta
@@ -224,10 +291,14 @@ export function criarBackendSupabase(cliente: SupabaseClient): Backend {
 
     async contarPacientes() {
       const contar = () => cliente.from('resumo_pacientes').select('id', { count: 'exact', head: true });
-      const [internados, alta] = await Promise.all([contar().is('data_alta', null), contar().not('data_alta', 'is', null)]);
-      const error = internados.error ?? alta.error;
+      const [internados, alta, reavaliar] = await Promise.all([
+        contar().is('data_alta', null),
+        contar().not('data_alta', 'is', null),
+        contar().gt('atrasadas', 0),
+      ]);
+      const error = internados.error ?? alta.error ?? reavaliar.error;
       if (error) throw traduzirErro(error);
-      return { internados: internados.count ?? 0, alta: alta.count ?? 0 };
+      return { internados: internados.count ?? 0, alta: alta.count ?? 0, reavaliar: reavaliar.count ?? 0 };
     },
 
     async buscarPaciente(id) {
@@ -320,10 +391,143 @@ export function criarBackendSupabase(cliente: SupabaseClient): Backend {
 
     async anularAvaliacao(avaliacaoId, motivo) {
       const { error } = await cliente.from('anulacoes').insert({ avaliacao_id: avaliacaoId, motivo: validarMotivo(motivo) });
-      if (error?.code === '42501') throw new Error('Só quem fez a avaliação ou a coordenação pode anular.');
+      if (error?.code === '42501') {
+        throw new Error('Só quem fez a avaliação ou a coordenação (com a verificação em duas etapas ativa) pode anular.');
+      }
       if (error) throw traduzirErro(error);
     },
+
+    duasEtapas: criarDuasEtapas(cliente),
+
+    async listarConferencias() {
+      const { data, error } = await cliente
+        .from('conferencias_atuais')
+        .select('escala_id, escala_versao, item_id, situacao, fonte, observacao, conferido_por, conferido_em');
+      if (error) throw traduzirErro(error);
+      return data.map((l) => ({
+        escalaId: l.escala_id as string,
+        escalaVersao: l.escala_versao as string,
+        itemId: l.item_id as string,
+        situacao: l.situacao as Conferencia['situacao'],
+        fonte: l.fonte as string,
+        observacao: l.observacao as string | null,
+        conferidoPor: l.conferido_por as string,
+        conferidoEm: l.conferido_em as string,
+      }));
+    },
+
+    async registrarConferencia(nova) {
+      const c = validarConferencia(nova);
+      const { error } = await cliente.from('conferencias_texto').insert({
+        escala_id: c.escalaId,
+        escala_versao: c.escalaVersao,
+        item_id: c.itemId,
+        situacao: c.situacao,
+        fonte: c.fonte,
+        observacao: c.observacao,
+      });
+      if (error) throw daCoordenacao(error);
+    },
+
+    async listarPacotes() {
+      const { data, error } = await cliente.from('pacotes').select('id, nome, escalas').eq('ativo', true).order('nome');
+      if (error) throw traduzirErro(error);
+      return data as Pacote[];
+    },
+
+    async salvarPacote({ id, nome, escalas }) {
+      const linha = validarPacote(nome, escalas);
+      if (!id) {
+        const { error } = await cliente.from('pacotes').insert(linha);
+        if (error) throw daCoordenacao(error);
+        return;
+      }
+      await mudarPacote(id, linha);
+    },
+
+    async desativarPacote(id) {
+      await mudarPacote(id, { ativo: false });
+    },
+
+    async listarIntervalos() {
+      const { data, error } = await cliente.from('intervalos_reavaliacao').select('escala_id, horas');
+      if (error) throw traduzirErro(error);
+      return Object.fromEntries(data.map((l) => [l.escala_id as string, l.horas as number]));
+    },
+
+    async definirIntervalo(escalaId, horas) {
+      const { error } = await cliente.rpc('definir_intervalo', { p_escala: escalaId, p_horas: validarIntervalo(horas) });
+      if (error) throw daCoordenacao(error);
+    },
+
+    async listarReavaliacoes(pacienteId) {
+      const { data, error } = await cliente
+        .from('reavaliacoes')
+        .select('escala_id, ultima, horas, vence_em')
+        .eq('paciente_id', pacienteId)
+        .order('vence_em');
+      if (error) throw traduzirErro(error);
+      return data.map((l) => ({ escalaId: l.escala_id as string, ultima: l.ultima as string, horas: l.horas as number, venceEm: l.vence_em as string }));
+    },
+
+    async temposPorEscala() {
+      const { data, error } = await cliente.from('tempo_por_escala').select('escala_id, medidas, mediana, p90').order('escala_id');
+      if (error) throw traduzirErro(error);
+      return data.map((l) => ({ escalaId: l.escala_id as string, medidas: l.medidas as number, mediana: l.mediana as number, p90: l.p90 as number }));
+    },
+
+    async painelUnidade(escalas) {
+      const { data, error } = await cliente.rpc('painel_unidade', { p_escalas: escalas });
+      if (error) throw traduzirErro(error);
+      const d = data as {
+        inicio: string;
+        internados: number;
+        avaliados_hoje: number;
+        com_atraso: number;
+        altas: number;
+        semanas: PainelUnidade['semanas'];
+        na_alta: { escala: string; n: number; mediana_primeira: number | null; mediana_ultima: number | null }[];
+      };
+      return {
+        inicio: d.inicio,
+        internados: d.internados,
+        avaliadosHoje: d.avaliados_hoje,
+        comAtraso: d.com_atraso,
+        altas: d.altas,
+        semanas: d.semanas,
+        naAlta: d.na_alta.map((x) => ({ escala: x.escala, n: x.n, medianaPrimeira: x.mediana_primeira, medianaUltima: x.mediana_ultima })),
+      };
+    },
+
+    async exportarPesquisa(pedido) {
+      const { protocolo, finalidade } = validarExportacao(pedido);
+      const { data, error } = await cliente.rpc('exportar_pesquisa', { p_protocolo: protocolo, p_finalidade: finalidade });
+      if (error) throw daCoordenacao(error);
+      return data as LinhaPesquisa[];
+    },
+
+    async listarExportacoes() {
+      const { data, error } = await cliente
+        .from('exportacoes_pesquisa')
+        .select('id, protocolo, finalidade, linhas, feita_em')
+        .order('feita_em', { ascending: false })
+        .limit(50);
+      if (error) throw traduzirErro(error);
+      return data.map((l) => ({
+        id: l.id as string,
+        protocolo: l.protocolo as string,
+        finalidade: l.finalidade as string,
+        linhas: l.linhas as number,
+        feitaEm: l.feita_em as string,
+      }));
+    },
   };
+
+  async function mudarPacote(id: string, linha: Record<string, unknown>) {
+    const { data, error } = await cliente.from('pacotes').update(linha).eq('id', id).select('id');
+    if (error) throw daCoordenacao(error);
+    if (data.length === 0) throw new Error('Só a coordenação, com a verificação em duas etapas, muda pacotes.');
+  }
 
   async function lerPaciente(id: string): Promise<Paciente> {
     const p = await backend.buscarPaciente(id);

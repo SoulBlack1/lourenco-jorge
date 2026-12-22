@@ -36,16 +36,18 @@ export function Topo() {
           {ativo && (
             <nav className="topo-nav" aria-label="Principal">
               <NavLink to="/pacientes">Pacientes</NavLink>
+              <NavLink to="/unidade">Unidade</NavLink>
               <NavLink to="/" end>
                 Escalas
               </NavLink>
+              {ativo.papel === 'coordenador' && <NavLink to="/coordenacao">Coordenação</NavLink>}
             </nav>
           )}
           {ativo && (
             <div className="topo-usuario">
-              <span className="topo-nome" title={ativo.email}>
+              <Link to="/conta" className="topo-nome" title={`Minha conta: ${ativo.email}`}>
                 {ativo.nome}
-              </span>
+              </Link>
               <button type="button" className="botao-topo" onClick={sair}>
                 Sair
               </button>

@@ -126,6 +126,9 @@ export function CabecalhoPaciente({ paciente, internacao, ehUltima, hoje, acoes 
                   Nova avaliação
                 </Link>
               )}
+              <Link to={`/pacientes/${paciente.id}/sbar`} className="botao">
+                Passagem de plantão
+              </Link>
               {alta && (
                 <Link to={`/pacientes/${paciente.id}/nova`} className="botao">
                   Lançar avaliação atrasada

@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { itensAConferir, progressoGeral, progressoPorDominio } from '../escalas/apresentacao';
+import { progressoGeral, progressoPorDominio } from '../escalas/apresentacao';
 import { calcularPontuacao, ehNumerico, pontuacaoMinima, todosOsItens } from '../escalas/pontuacao';
 import type { DefinicaoEscala, Respostas } from '../escalas/tipos';
-import { montarRegistro } from '../lib/avaliacoes';
+import { buscarEscala } from '../escalas/registro';
+import { duracaoEmSegundos, montarRegistro } from '../lib/avaliacoes';
+import { useConferencias } from '../lib/conferencias';
 import { ErroJaGravada, ErroSemConexao, mensagemDe } from '../lib/erros';
 import { apagarRascunho, chaveRascunho, gravarRascunho, lerRascunho } from '../lib/rascunho';
 import { useBackendAtivo, useSessao } from '../lib/sessao';
-import type { Paciente } from '../lib/tipos-dados';
+import type { Paciente, Pacote } from '../lib/tipos-dados';
 import { CampoNumerico, CampoOpcoes } from './CampoItem';
 import { SeletorPaciente } from './SeletorPaciente';
 import { PainelResultado, valorResultado } from './PainelResultado';
@@ -26,9 +28,11 @@ interface PropsFormulario {
   escala: DefinicaoEscala;
   /** Paciente já escolhido (lançamento a partir da página do paciente). Só o id é obrigatório. */
   pacienteFixo?: Pick<Paciente, 'id'> & Partial<Paciente>;
+  /** Pacote em andamento: ao salvar, oferece a próxima escala. */
+  pacote?: Pacote;
 }
 
-export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
+export function FormularioEscala({ escala, pacienteFixo, pacote }: PropsFormulario) {
   const { backend: backendSessao, estado } = useSessao();
   const backend = useBackendAtivo();
   const [pacienteEscolhido, setPacienteEscolhido] = useState('');
@@ -49,6 +53,8 @@ export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
   /** Depois de pedir o próximo pendente ou tentar salvar, os itens sem resposta ficam destacados. */
   const [mostrarPendentes, setMostrarPendentes] = useState(false);
   const [confirmandoLimpar, setConfirmandoLimpar] = useState(false);
+  /** Hora da primeira resposta, para medir o tempo de preenchimento. `false`: não dá para medir (rascunho). */
+  const inicio = useRef<number | null | false>(null);
   const formulario = useRef<HTMLFormElement>(null);
 
   // Paciente com alta: a data padrão "agora" cairia fora da internação, então o campo começa vazio.
@@ -62,7 +68,8 @@ export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
   const resultado = useMemo(() => calcularPontuacao(escala, respostas), [escala, respostas]);
   const progresso = useMemo(() => progressoGeral(escala, respostas), [escala, respostas]);
   const porDominio = useMemo(() => new Map(progressoPorDominio(escala, respostas).map((p) => [p.id, p])), [escala, respostas]);
-  const aConferir = useMemo(() => itensAConferir(escala).length, [escala]);
+  const { conferenciaDe, pendentes: textosPendentes } = useConferencias();
+  const aConferir = textosPendentes(escala).length;
   const pendentes = useMemo(() => new Set(resultado.itensPendentes), [resultado.itensPendentes]);
   const comSinal = pontuacaoMinima(escala) < 0;
   const temRespostas = Object.keys(respostas).length > 0;
@@ -104,6 +111,7 @@ export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
 
   function recuperar() {
     if (!antigo) return;
+    inicio.current = false;
     setRespostas(antigo.respostas);
     setRascunhos(
       Object.fromEntries(
@@ -124,12 +132,14 @@ export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
   }
 
   function responder(itemId: string, pontos: number) {
+    inicio.current ??= Date.now();
     setRespostas((atual) => ({ ...atual, [itemId]: pontos }));
     setStatus(null);
     setConfirmandoLimpar(false);
   }
 
   function digitar(itemId: string, texto: string) {
+    inicio.current ??= Date.now();
     setRascunhos((atual) => ({ ...atual, [itemId]: texto }));
     setStatus(null);
     setConfirmandoLimpar(false);
@@ -163,6 +173,7 @@ export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
       setConfirmandoLimpar(true);
       return;
     }
+    inicio.current = null;
     setRespostas({});
     setRascunhos({});
     setMostrarPendentes(false);
@@ -189,10 +200,11 @@ export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
     // Fixa a hora antes de enviar: a nova tentativa manda exatamente a mesma avaliação.
     setDataDigitada(avaliadoEm);
     try {
-      const registro = montarRegistro({ id: idAvaliacao, escala, respostas, pacienteId, observacoes, avaliadoEm: new Date(avaliadoEm) });
+      const registro = montarRegistro({ id: idAvaliacao, escala, respostas, pacienteId, observacoes, avaliadoEm: new Date(avaliadoEm), duracaoSegundos: duracaoEmSegundos(inicio.current || null, Date.now()) });
       await backend.salvarAvaliacao(registro);
       setStatus({ tipo: 'ok', texto: 'Avaliação salva.' });
       setSalvoPara(pacienteId);
+      inicio.current = null;
       setRespostas({});
       setRascunhos({});
       setObservacoes('');
@@ -217,6 +229,7 @@ export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
   }
 
   const resumo = valorResultado(escala, resultado);
+  const proxima = pacote?.escalas.slice(pacote.escalas.indexOf(escala.id) + 1).map(buscarEscala).find((e) => e !== undefined);
 
   return (
     <div className="lancamento">
@@ -256,6 +269,7 @@ export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
                   <CampoNumerico
                     key={item.id}
                     item={item}
+                    conferencia={conferenciaDe(escala, item.id)}
                     rascunho={rascunhos[item.id] ?? ''}
                     valor={respostas[item.id]}
                     erro={erroCampo[item.id]}
@@ -266,6 +280,7 @@ export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
                   <CampoOpcoes
                     key={item.id}
                     item={item}
+                    conferencia={conferenciaDe(escala, item.id)}
                     valor={respostas[item.id]}
                     onEscolher={(pontos) => responder(item.id, pontos)}
                     comSinal={comSinal}
@@ -331,6 +346,17 @@ export function FormularioEscala({ escala, pacienteFixo }: PropsFormulario) {
                 </>
               )}
             </p>
+          )}
+          {salvoPara && pacote && (
+            <div className="acoes-linha">
+              {proxima ? (
+                <Link to={`/pacientes/${salvoPara}/avaliar/${proxima.id}?pacote=${pacote.id}`} className="botao botao-primario">
+                  Próxima: {proxima.sigla ?? proxima.nome} ({pacote.escalas.indexOf(proxima.id) + 1} de {pacote.escalas.length})
+                </Link>
+              ) : (
+                <p className="sucesso">Pacote “{pacote.nome}” concluído.</p>
+              )}
+            </div>
           )}
           {jaGravada && (
             <div className="acoes-linha">

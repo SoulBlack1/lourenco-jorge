@@ -7,13 +7,13 @@ import { useBackendAtivo, useCarregar, useEspera } from '../lib/sessao';
 import type { FiltroPacientes, ResumoPaciente } from '../lib/tipos-dados';
 
 const POR_PAGINA = 50;
-const ROTULOS: Record<FiltroPacientes, string> = { internados: 'Internados', alta: 'Com alta', todos: 'Todos' };
+const ROTULOS: Record<FiltroPacientes, string> = { internados: 'Internados', reavaliar: 'Reavaliar', alta: 'Com alta', todos: 'Todos' };
 
 interface PropsConteudo {
   itens: ResumoPaciente[];
   /** Pacientes que atendem ao filtro e à busca, em todas as páginas. */
   total: number;
-  contagens: { internados: number; alta: number } | null;
+  contagens: { internados: number; alta: number; reavaliar: number } | null;
   filtro: FiltroPacientes;
   onFiltro: (f: FiltroPacientes) => void;
   busca: string;
@@ -55,13 +55,15 @@ export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFilt
         <p className="vazio" role="status">
           {carregando
             ? 'Carregando pacientes…'
-            : contagens && contagens.internados + contagens.alta === 0
+            : filtro === 'reavaliar' && !busca
+              ? 'Nenhuma reavaliação atrasada. Os prazos são definidos pela coordenação.'
+              : contagens && contagens.internados + contagens.alta === 0
               ? 'Nenhum paciente cadastrado ainda.'
               : 'Nenhum paciente encontrado com esse filtro.'}
         </p>
       ) : (
         <ul className="grade-pacientes">
-          {itens.map(({ paciente: p, ultima, escalas, avaliacoes: n }) => {
+          {itens.map(({ paciente: p, ultima, escalas, avaliacoes: n, atrasadas }) => {
             const dia = diaDeInternacao(p.dataInternacao, hoje, p.dataAlta);
             return (
               <li key={p.id}>
@@ -78,6 +80,7 @@ export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFilt
                     {p.iniciais && <span>{p.iniciais}</span>}
                     {dia !== null && <span>{p.dataAlta ? `${dia} dias de internação` : `D${dia} de internação`}</span>}
                   </span>
+                  {atrasadas > 0 && <span className="selo selo-anulada selo-solto">{atrasadas === 1 ? '1 reavaliação atrasada' : `${atrasadas} reavaliações atrasadas`}</span>}
                   <span className="cartao-meta">
                     {ultima
                       ? `Última avaliação ${formatarData(new Date(ultima).getTime())} · ${escalas === 1 ? '1 escala' : `${escalas} escalas`} · ${n === 1 ? '1 avaliação' : `${n} avaliações`}`
@@ -146,7 +149,7 @@ function usePaginas(filtro: FiltroPacientes, busca: string) {
 export function ListaPacientes() {
   const [parametros, setParametros] = useSearchParams();
   const [busca, setBusca] = useState('');
-  const filtro = (['internados', 'alta', 'todos'] as const).find((f) => f === parametros.get('filtro')) ?? 'internados';
+  const filtro = (['internados', 'reavaliar', 'alta', 'todos'] as const).find((f) => f === parametros.get('filtro')) ?? 'internados';
   const lista = usePaginas(filtro, useEspera(busca, 300));
   const contagens = useCarregar((b) => b.contarPacientes(), []);
   return (

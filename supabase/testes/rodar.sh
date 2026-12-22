@@ -18,6 +18,7 @@ novo_banco
 for m in migrations/*.sql; do sql -f "$m"; done
 sql -f testes/10_regras_de_acesso.sql
 sql -f testes/20_fase1.sql
+sql -f testes/25_sugestoes.sql
 
 # 2. Banco com dados anteriores à fase 1: nada pode se perder. Depois, a etapa 2 (colunas antigas).
 novo_banco

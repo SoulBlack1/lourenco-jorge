@@ -48,9 +48,11 @@ export interface ResumoPaciente {
   ultima: string | null;
   escalas: number;
   avaliacoes: number;
+  /** Escalas com a reavaliação vencida, pelos intervalos da coordenação. */
+  atrasadas: number;
 }
 
-export type FiltroPacientes = 'internados' | 'alta' | 'todos';
+export type FiltroPacientes = 'internados' | 'reavaliar' | 'alta' | 'todos';
 
 export interface ConsultaPacientes {
   busca?: string;
@@ -83,6 +85,8 @@ export interface RegistroAvaliacao {
   observacoes: string | null;
   /** ISO 8601. Quando o atendimento foi feito (pode ser anterior ao registro). */
   avaliado_em: string;
+  /** Da primeira resposta ao salvar; nulo quando não dá para medir. */
+  duracao_segundos: number | null;
 }
 
 /** Avaliação já gravada, como o app lê de volta. */
@@ -114,12 +118,94 @@ export interface Anulacao {
  * Situação de quem abriu o app:
  * - `anonimo`: não entrou;
  * - `pendente`: entrou, mas o cadastro de profissional ainda não foi liberado;
+ * - `segundo-fator`: a senha está certa, falta o código do aplicativo autenticador;
  * - `ativo`: pode ver e registrar.
  */
 export type EstadoAcesso =
   | { tipo: 'anonimo' }
   | { tipo: 'pendente'; email: string }
-  | { tipo: 'ativo'; profissional: Profissional };
+  | { tipo: 'segundo-fator'; email: string }
+  /** `duasEtapas`: esta sessão foi confirmada com o segundo fator (as ações da coordenação exigem). */
+  | { tipo: 'ativo'; profissional: Profissional; duasEtapas?: boolean };
+
+/** Resultado da conferência do texto de um item com a ficha oficial. */
+export interface Conferencia {
+  escalaId: string;
+  escalaVersao: string;
+  itemId: string;
+  situacao: 'confere' | 'diverge';
+  fonte: string;
+  observacao: string | null;
+  conferidoPor: string;
+  conferidoEm: string;
+}
+
+export type NovaConferencia = Pick<Conferencia, 'escalaId' | 'escalaVersao' | 'itemId' | 'situacao' | 'fonte' | 'observacao'>;
+
+/** Sequência de escalas definida pela coordenação (ex.: admissão). */
+export interface Pacote {
+  id: string;
+  nome: string;
+  escalas: string[];
+}
+
+export interface Reavaliacao {
+  escalaId: string;
+  ultima: string;
+  horas: number;
+  venceEm: string;
+}
+
+export interface TempoEscala {
+  escalaId: string;
+  medidas: number;
+  /** Em segundos. */
+  mediana: number;
+  p90: number;
+}
+
+/** Números da unidade, já somados, sem identificar paciente. */
+export interface PainelUnidade {
+  inicio: string;
+  internados: number;
+  avaliadosHoje: number;
+  comAtraso: number;
+  altas: number;
+  /** Média por semana, com uma medida por internação (a última da semana). */
+  semanas: { escala: string; semana: string; media: number; n: number }[];
+  /** Quem teve alta no período: primeira e última medida da internação. `n` = altas com a escala aplicada. */
+  naAlta: { escala: string; n: number; medianaPrimeira: number | null; medianaUltima: number | null }[];
+}
+
+export interface LinhaPesquisa {
+  codigo: string;
+  internacao: number;
+  /** Dia da internação (D1 = entrada). As datas não saem na exportação. */
+  dia: number | null;
+  escala: string;
+  versao: string;
+  pontuacao: number;
+  maxima: number | null;
+  respostas: Respostas;
+}
+
+export interface Exportacao {
+  id: string;
+  protocolo: string;
+  finalidade: string;
+  linhas: number;
+  feitaEm: string;
+}
+
+/** Cadastro do aplicativo autenticador. Só existe com Supabase. */
+export interface DuasEtapas {
+  listar(): Promise<{ id: string; criadoEm: string }[]>;
+  iniciar(): Promise<{ id: string; qr: string; segredo: string }>;
+  confirmar(id: string, codigo: string): Promise<void>;
+  remover(id: string): Promise<void>;
+  /** Código pedido depois da senha. */
+  verificar(codigo: string): Promise<void>;
+}
 
 /**
  * O que o app precisa do back-end. Há duas implementações: Supabase (`backend-supabase.ts`)
@@ -139,7 +225,7 @@ export interface Backend {
 
   /** Uma página da lista, da avaliação mais recente para a mais antiga. `total` conta todas as páginas. */
   listarPacientes(consulta?: ConsultaPacientes): Promise<{ itens: ResumoPaciente[]; total: number }>;
-  contarPacientes(): Promise<{ internados: number; alta: number }>;
+  contarPacientes(): Promise<{ internados: number; alta: number; reavaliar: number }>;
   buscarPaciente(id: string): Promise<Paciente | null>;
   /** Cadastra o paciente já com a primeira internação. */
   criarPaciente(novo: NovoPaciente): Promise<Paciente>;
@@ -162,4 +248,28 @@ export interface Backend {
   salvarAvaliacao(registro: RegistroAvaliacao): Promise<{ id: string }>;
   /** Só quem avaliou ou a coordenação. Não tem volta. */
   anularAvaliacao(avaliacaoId: string, motivo: string): Promise<void>;
+
+  duasEtapas?: DuasEtapas;
+
+  /** A conferência mais recente de cada item. */
+  listarConferencias(): Promise<Conferencia[]>;
+  registrarConferencia(nova: NovaConferencia): Promise<void>;
+
+  listarPacotes(): Promise<Pacote[]>;
+  /** Sem `id`, cria. */
+  salvarPacote(pacote: { id?: string; nome: string; escalas: string[] }): Promise<void>;
+  desativarPacote(id: string): Promise<void>;
+
+  /** Horas entre avaliações, por escala. Escala ausente não tem prazo. */
+  listarIntervalos(): Promise<Record<string, number>>;
+  definirIntervalo(escalaId: string, horas: number | null): Promise<void>;
+  /** Prazos do paciente na internação aberta. */
+  listarReavaliacoes(pacienteId: string): Promise<Reavaliacao[]>;
+
+  temposPorEscala(): Promise<TempoEscala[]>;
+  painelUnidade(escalas: string[]): Promise<PainelUnidade>;
+
+  /** Só a coordenação. Cada exportação fica registrada. */
+  exportarPesquisa(pedido: { protocolo: string; finalidade: string }): Promise<LinhaPesquisa[]>;
+  listarExportacoes(): Promise<Exportacao[]>;
 }

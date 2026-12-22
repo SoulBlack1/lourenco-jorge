@@ -1,4 +1,4 @@
-import type { Internacao, MudancasPaciente, NovoPaciente, Paciente } from './tipos-dados';
+import type { Internacao, MudancasPaciente, NovaConferencia, NovoPaciente, Paciente } from './tipos-dados';
 
 /*
  * Regras do cadastro de paciente, iguais às restrições da migration
@@ -87,4 +87,34 @@ export function internacaoDaData(internacoes: Internacao[], avaliadoEm: string):
   return ordenarInternacoes(internacoes)
     .reverse()
     .find((i) => (!i.entrada || i.entrada <= dia) && (!i.alta || dia <= i.alta));
+}
+
+export function validarConferencia(c: NovaConferencia): NovaConferencia {
+  const fonte = c.fonte.trim();
+  const observacao = textoOuNulo(c.observacao);
+  if (fonte.length < 5) throw new Error('Informe a fonte conferida (ex.: ficha oficial, artigo e página).');
+  if (c.situacao === 'diverge' && (observacao?.length ?? 0) < 5) throw new Error('Descreva o que está diferente da ficha.');
+  return { ...c, fonte, observacao };
+}
+
+export function validarPacote(nome: string, escalas: string[]): { nome: string; escalas: string[] } {
+  const limpo = nome.trim();
+  if (limpo.length < 2 || limpo.length > 60) throw new Error('Dê um nome ao pacote (2 a 60 letras).');
+  if (escalas.length === 0) throw new Error('Escolha pelo menos uma escala.');
+  if (escalas.length > 12) throw new Error('Um pacote tem no máximo 12 escalas.');
+  return { nome: limpo, escalas };
+}
+
+export function validarIntervalo(horas: number | null): number | null {
+  if (horas === null) return null;
+  if (!Number.isInteger(horas) || horas < 1 || horas > 2160) throw new Error('Use um número inteiro de horas, de 1 a 2160 (90 dias).');
+  return horas;
+}
+
+export function validarExportacao(p: { protocolo: string; finalidade: string }) {
+  const protocolo = p.protocolo.trim();
+  const finalidade = p.finalidade.trim();
+  if (protocolo.length < 5) throw new Error('Informe o número do protocolo (CAAE ou equivalente).');
+  if (finalidade.length < 10) throw new Error('Descreva a finalidade (pelo menos 10 letras).');
+  return { protocolo, finalidade };
 }
