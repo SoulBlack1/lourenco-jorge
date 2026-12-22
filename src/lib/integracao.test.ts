@@ -152,6 +152,7 @@ describe.skipIf(!api)('app contra o banco', () => {
     await expect(dora.salvarFicha({ ...f, id: crypto.randomUUID() })).rejects.toBeInstanceOf(ErroFichaMudou);
     await dora.salvarFicha({ ...f, id: crypto.randomUUID(), anteriorId: f.id });
     expect((await caio.listarFichas(p.internacaoId)).map((x) => x.autor)).toEqual(['dora', 'caio']);
+    expect(await caio.listarFichasNoTempo(p.internacaoId)).toEqual([1, 2].map(() => ({ dia: iso(0), turno: '24h', valores: { peep: '8' }, exames: [] })));
     expect((await caio.listarPlantao()).find((x) => x.pacienteId === pid)!.ficha).toMatchObject({ autor: 'dora', dados: { valores: { peep: '8' } } });
   });
 });

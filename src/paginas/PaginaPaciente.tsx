@@ -1,5 +1,6 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ErroCarregar } from '../componentes/ErroCarregar';
+import { EvolucaoPlantao } from '../componentes/EvolucaoPlantao';
 import { PainelPaciente } from '../componentes/PainelPaciente';
 import { useBackendAtivo, useCarregar, useSessao } from '../lib/sessao';
 
@@ -50,6 +51,7 @@ export function PaginaPaciente() {
             prazos={prazos.dados ?? []}
             escalaInicial={parametros.get('escala') ?? undefined}
             profissional={estado.tipo === 'ativo' ? estado.profissional : undefined}
+            evolucaoPlantao={(internacaoId) => <EvolucaoPlantao key={internacaoId} pacienteId={pacienteId} internacaoId={internacaoId} />}
             acoes={
               backend
                 ? {

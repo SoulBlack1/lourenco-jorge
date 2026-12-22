@@ -43,7 +43,7 @@ const MARGEM = { topo: 14, direita: 14, base: 30, esquerda: 46 };
 /** Distância máxima (ms) para um ponto entrar na caixa de valores da data escolhida. */
 const JANELA_MS = 12 * 60 * 60 * 1000;
 
-function useLargura(padrao: number) {
+export function useLargura(padrao: number) {
   const ref = useRef<HTMLDivElement>(null);
   const [largura, setLargura] = useState(padrao);
   useEffect(() => {

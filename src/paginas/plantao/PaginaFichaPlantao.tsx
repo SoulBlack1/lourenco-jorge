@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { EvolucaoPlantao } from '../../componentes/EvolucaoPlantao';
 import { ErroCarregar } from '../../componentes/ErroCarregar';
 import { diaDeInternacao, formatarData, formatarDataHora } from '../../escalas/evolucao';
 import {
@@ -26,6 +27,7 @@ import { useHoje } from '../../lib/hoje';
 import { buscarEscala } from '../../escalas/registro';
 import { EscalasDoPlantao, textoEscala } from './EscalasDoPlantao';
 import { JanelaEscala } from './JanelaEscala';
+import { JanelaSair } from './JanelaSair';
 
 interface PropsCampo {
   campo: CampoPlantao;
@@ -165,14 +167,15 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
   const continua = anterior?.dia === dia && anterior.turno === turno;
   const calculos = useMemo(() => calcularMecanica(dados.valores), [dados.valores]);
 
-  // Fechar a aba ou tocar num link com texto não salvo pede confirmação.
+  // Link, menu ou "voltar" do celular com texto não salvo: a saída espera a decisão. Abrir escala não sai da ficha.
+  const saida = useBlocker(({ currentLocation, nextLocation }) => mudou && currentLocation.pathname !== nextLocation.pathname);
+  // Fechar ou recarregar a aba, e o botão Sair, que não passam pelo roteador.
   useEffect(() => {
     if (!mudou) return;
     const avisar = (e: BeforeUnloadEvent) => e.preventDefault();
     const aoClicar = (e: MouseEvent) => {
-      const link = e.target instanceof Element ? e.target.closest('a[href]') : null;
-      if (!link || link.getAttribute('href')?.startsWith('#') || e.ctrlKey || e.metaKey) return;
-      if (window.confirm('Sair sem salvar a ficha? O que você escreveu será perdido.')) return;
+      if (!(e.target instanceof Element) || !e.target.closest('[data-sair]')) return;
+      if (window.confirm('Sair do app sem salvar a ficha? O que você escreveu será perdido.')) return;
       e.preventDefault();
       e.stopPropagation();
     };
@@ -183,6 +186,17 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
       document.removeEventListener('click', aoClicar, true);
     };
   }, [mudou]);
+  // A janela de saída devolve o foco ao fechar; só depois dela dá para levar ao campo com erro.
+  const campoComErro = useRef<string | null>(null);
+  useEffect(() => {
+    if (saida.state !== 'unblocked' || !campoComErro.current) return;
+    document.getElementById(campoComErro.current)?.focus();
+    campoComErro.current = null;
+  }, [saida.state]);
+  async function salvarESair() {
+    if (await salvar(false, true)) saida.proceed?.();
+    else saida.reset?.();
+  }
 
   function tocar() {
     setMudou(true);
@@ -247,16 +261,17 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
   }
 
   /** `porCima`: depois de um conflito, salva a tela como versão mais nova; a outra continua no histórico. */
-  async function salvar(porCima = false) {
+  async function salvar(porCima = false, saindo = false): Promise<boolean> {
     const achados = validarPlantao(dados, dia);
     setErros(achados);
     const primeiro = camposPlantao.find((c) => achados[c.id]);
     if (primeiro) {
       setMensagem({ tipo: 'erro', texto: `Confira o campo ${primeiro.rotulo}.` });
-      document.getElementById(`plantao-${primeiro.id}`)?.focus();
-      return;
+      campoComErro.current = `plantao-${primeiro.id}`;
+      if (!saindo) document.getElementById(campoComErro.current)?.focus();
+      return false;
     }
-    if (!backend) return;
+    if (!backend) return false;
     setSalvando(true);
     setMensagem(null);
     try {
@@ -274,7 +289,8 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
         dados: { valores: limpos, exames: dados.exames, escalas: agora?.escalas ?? escalas },
       });
       setMudou(false);
-      onSalvo();
+      if (!saindo) onSalvo();
+      return true;
     } catch (e) {
       setMensagem(
         e instanceof ErroFichaMudou
@@ -287,6 +303,7 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
                   : mensagemDe(e, 'Não foi possível salvar.'),
             },
       );
+      return false;
     } finally {
       setSalvando(false);
     }
@@ -501,6 +518,9 @@ function Formulario({ paciente, onSalvo, onRecarregar }: { paciente: PacienteNoP
         )}
       </div>
     </form>
+    {saida.state === 'blocked' && (
+      <JanelaSair salvando={salvando} onFicar={() => saida.reset()} onDescartar={() => saida.proceed()} onSalvar={() => void salvarESair()} />
+    )}
     {janela && (
       <JanelaEscala
         aberta={janela}
@@ -520,6 +540,8 @@ export function PaginaFichaPlantao() {
   const { pacienteId = '' } = useParams();
   const [abertura, setAbertura] = useState(0);
   const [salva, setSalva] = useState(false);
+  /** Os gráficos só são carregados quando alguém abre a seção. */
+  const [verEvolucao, setVerEvolucao] = useState(false);
   const plantao = useCarregar(async (b) => (await b.listarPlantao()).find((p) => p.pacienteId === pacienteId) ?? null, [pacienteId, abertura]);
   const p = plantao.dados;
   const fichas = useCarregar(p ? (b) => b.listarFichas(p.internacaoId) : null, [p?.internacaoId, abertura]);
@@ -571,6 +593,10 @@ export function PaginaFichaPlantao() {
               Ficha salva.
             </p>
           )}
+          <details className="secao evolucao-na-ficha" onToggle={(e) => e.currentTarget.open && setVerEvolucao(true)}>
+            <summary>Gráficos de evolução desta internação</summary>
+            {verEvolucao && <EvolucaoPlantao key={abertura} pacienteId={pacienteId} internacaoId={p.internacaoId} />}
+          </details>
           <Formulario key={`${p.internacaoId}-${abertura}`} paciente={p} onSalvo={() => reabrir(true)} onRecarregar={() => reabrir(false)} />
           {fichas.dados && fichas.dados.length > 0 && (
             <section className="secao" aria-labelledby="titulo-fichas">
