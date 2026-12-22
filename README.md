@@ -113,7 +113,7 @@ Os gráficos mostram a variação com sinal (+5, −2), mas não dizem se é mel
 
 ## Banco
 
-Projeto Supabase: **lourenco-jorge** (`yvvlxazvbkjhazkuagxg`, região São Paulo). As oito primeiras migrations abaixo já foram aplicadas nele em 21/12/2026, com os mesmos números de versão dos arquivos, e os avisos de segurança do Supabase ficaram sem pendências.
+Projeto Supabase: **lourenco-jorge** (`yvvlxazvbkjhazkuagxg`, região São Paulo). As nove migrations abaixo já foram aplicadas nele em 21/12/2026, com os mesmos números de versão dos arquivos, e os avisos de segurança do Supabase ficaram sem pendências.
 
 1. `20261221222051_avaliacoes.sql`: tabela `avaliacoes`.
 2. `20261221222352_profissionais_pacientes.sql`: tabelas `profissionais` e `pacientes`, avaliação ligada ao paciente (`paciente_id`) e regras de acesso da equipe:
@@ -133,7 +133,7 @@ Da fase 1 (o site anterior também funciona com elas):
 Depois da fase 1:
 
 8. `20261222000108_sugestoes.sql`: duas etapas, conferências, pacotes, prazos, painel da unidade, tempo de preenchimento e exportação. As ações da coordenação exigem o segundo fator.
-9. `20261222130000_fichas_plantao.sql` (**ainda não aplicada**; aplicar antes de publicar): tabela `fichas_plantao`, só de inserção, e view `plantao_atual`.
+9. `20261222001915_fichas_plantao.sql`: tabela `fichas_plantao`, só de inserção, e view `plantao_atual`.
 
 Antes da fase 1, os dados foram copiados para o schema `copia_antes_fase1`, que a API não expõe; apague-o quando a fase 1 estiver estável.
 
