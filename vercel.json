@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": {
-      "ficha-plantao": false
+      "tema-cores": false
     }
   },
   "framework": "vite",
