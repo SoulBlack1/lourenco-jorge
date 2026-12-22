@@ -20,12 +20,13 @@ export function PaginaNovoPaciente() {
 
   async function salvar(e: FormEvent) {
     e.preventDefault();
+    const naFicha = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'ficha';
     if (!backend) return;
     setSalvando(true);
     setErro(null);
     try {
       const paciente = await backend.criarPaciente({ prontuario, iniciais, leito, dataInternacao });
-      navegar(`/pacientes/${paciente.id}`, { replace: true });
+      navegar(naFicha ? `/plantao/${paciente.id}` : `/pacientes/${paciente.id}`, { replace: true });
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível cadastrar.');
     } finally {
@@ -59,9 +60,14 @@ export function PaginaNovoPaciente() {
           Data de internação <small>(opcional)</small>
           <input type="date" value={dataInternacao} onChange={(e) => setDataInternacao(e.target.value)} max={hojeISO()} />
         </label>
-        <button type="submit" className="botao botao-primario" disabled={salvando || !backend}>
-          {salvando ? 'Salvando…' : 'Cadastrar'}
-        </button>
+        <div className="acoes-linha">
+          <button type="submit" value="ficha" className="botao botao-primario" disabled={salvando || !backend}>
+            {salvando ? 'Salvando…' : 'Cadastrar e abrir a ficha de plantão'}
+          </button>
+          <button type="submit" value="paciente" className="botao" disabled={salvando || !backend}>
+            Só cadastrar
+          </button>
+        </div>
         {erro && (
           <p className="erro" role="alert">
             {erro}

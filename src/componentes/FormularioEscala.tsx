@@ -4,11 +4,12 @@ import { progressoGeral, progressoPorDominio } from '../escalas/apresentacao';
 import { calcularPontuacao, ehNumerico, pontuacaoMinima, todosOsItens } from '../escalas/pontuacao';
 import type { DefinicaoEscala, Respostas } from '../escalas/tipos';
 import { buscarEscala } from '../escalas/registro';
+import { aplicarSugestoes, ESCALAS_COM_REAPROVEITAMENTO, sugestoesParaEscala, type FonteEscala } from '../formularios/reaproveitar';
 import { duracaoEmSegundos, montarRegistro } from '../lib/avaliacoes';
 import { useConferencias } from '../lib/conferencias';
 import { ErroJaGravada, ErroSemConexao, mensagemDe } from '../lib/erros';
 import { apagarRascunho, chaveRascunho, gravarRascunho, lerRascunho } from '../lib/rascunho';
-import { useBackendAtivo, useSessao } from '../lib/sessao';
+import { useBackendAtivo, useCarregar, useSessao } from '../lib/sessao';
 import type { Paciente, Pacote } from '../lib/tipos-dados';
 import { CampoNumerico, CampoOpcoes } from './CampoItem';
 import { SeletorPaciente } from './SeletorPaciente';
@@ -32,9 +33,11 @@ interface PropsFormulario {
   pacote?: Pacote;
   /** Aberto dentro de outra tela: avisa quem abriu e não mostra links que sairiam dela. */
   onSalvo?: (escalaId: string) => void;
+  /** O que a ficha de plantão aberta já sabe do paciente. Sem isto, o formulário busca a última salva. */
+  fonte?: FonteEscala;
 }
 
-export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo }: PropsFormulario) {
+export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte }: PropsFormulario) {
   const { backend: backendSessao, estado } = useSessao();
   const backend = useBackendAtivo();
   const [pacienteEscolhido, setPacienteEscolhido] = useState('');
@@ -47,6 +50,8 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo }: Prop
   const [jaGravada, setJaGravada] = useState(false);
   const [salvoPara, setSalvoPara] = useState<string | null>(null);
   const [respostas, setRespostas] = useState<Respostas>({});
+  /** Itens respondidos pelo app, com a origem do dado. */
+  const [automaticos, setAutomaticos] = useState<Record<string, string>>({});
   /** Texto digitado nos campos numéricos, para aceitar valores parciais como "12,". */
   const [rascunhos, setRascunhos] = useState<Record<string, string>>({});
   const [observacoes, setObservacoes] = useState('');
@@ -75,6 +80,33 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo }: Prop
   const pendentes = useMemo(() => new Set(resultado.itensPendentes), [resultado.itensPendentes]);
   const comSinal = pontuacaoMinima(escala) < 0;
   const temRespostas = Object.keys(respostas).length > 0;
+  /** O que o app preencheu sozinho não vira rascunho. */
+  const respondeuAlgo = Object.keys(respostas).some((id) => !(id in automaticos));
+
+  const pacienteId = pacienteFixo?.id ?? pacienteEscolhido;
+  const buscarFonte = !fonte && pacienteId !== '' && ESCALAS_COM_REAPROVEITAMENTO.includes(escala.id);
+  const guardada = useCarregar(
+    buscarFonte
+      ? async (b): Promise<FonteEscala | null> => {
+          const p = (await b.listarPlantao()).find((x) => x.pacienteId === pacienteId);
+          return p ? { valores: p.ficha?.dados.valores ?? {}, dia: p.ficha?.dia ?? null, escalas: p.escalas } : null;
+        }
+      : null,
+    [pacienteId, escala.id],
+  );
+  const dadosDoPaciente = fonte ?? (buscarFonte ? guardada.dados : null);
+  const sugestoes = useMemo(
+    () => (dadosDoPaciente && !antigo ? sugestoesParaEscala(escala.id, dadosDoPaciente, new Date(avaliadoEm)) : []),
+    [dadosDoPaciente, antigo, escala.id, avaliadoEm],
+  );
+  // Mudou o paciente, a data ou o dado de origem: sai o que o app tinha posto e entra o novo.
+  const chaveSugestoes = JSON.stringify([pacienteId, sugestoes]);
+  useEffect(() => {
+    if (sugestoes.length === 0 && Object.keys(automaticos).length === 0) return;
+    const novo = aplicarSugestoes(respostas, automaticos, sugestoes);
+    setRespostas(novo.respostas);
+    setAutomaticos(novo.automaticos);
+  }, [chaveSugestoes]);
 
   const itensNumericos = useMemo(
     () => new Map(todosOsItens(escala).filter(ehNumerico).map((i) => [i.id, i])),
@@ -96,8 +128,8 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo }: Prop
 
   useEffect(() => {
     // Enquanto há um rascunho antigo sem decisão, ele não é sobrescrito por um formulário vazio.
-    if (!chave || (antigo && !temRespostas)) return;
-    if (!temRespostas) {
+    if (!chave || (antigo && !respondeuAlgo)) return;
+    if (!respondeuAlgo) {
       apagarRascunho(chave);
       return;
     }
@@ -109,7 +141,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo }: Prop
       pacienteId: pacienteFixo ? null : pacienteEscolhido || null,
       salvoEm: new Date().toISOString(),
     });
-  }, [chave, antigo, temRespostas, respostas, dataDigitada, abertoEm, idAvaliacao, pacienteEscolhido, pacienteFixo?.id, escala]);
+  }, [chave, antigo, respondeuAlgo, respostas, dataDigitada, abertoEm, idAvaliacao, pacienteEscolhido, pacienteFixo?.id, escala]);
 
   function recuperar() {
     if (!antigo) return;
@@ -136,6 +168,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo }: Prop
   function responder(itemId: string, pontos: number) {
     inicio.current ??= Date.now();
     setRespostas((atual) => ({ ...atual, [itemId]: pontos }));
+    setAutomaticos(({ [itemId]: _trocado, ...resto }) => resto);
     setStatus(null);
     setConfirmandoLimpar(false);
   }
@@ -177,13 +210,12 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo }: Prop
     }
     inicio.current = null;
     setRespostas({});
+    setAutomaticos({});
     setRascunhos({});
     setMostrarPendentes(false);
     setConfirmandoLimpar(false);
     setStatus(null);
   }
-
-  const pacienteId = pacienteFixo?.id ?? pacienteEscolhido;
 
   async function salvar() {
     if (!resultado.completa) {
@@ -208,6 +240,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo }: Prop
       setSalvoPara(pacienteId);
       inicio.current = null;
       setRespostas({});
+      setAutomaticos({});
       setRascunhos({});
       setObservacoes('');
       setMostrarPendentes(false);
@@ -285,6 +318,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo }: Prop
                     item={item}
                     conferencia={conferenciaDe(escala, item.id)}
                     valor={respostas[item.id]}
+                    origem={automaticos[item.id]}
                     onEscolher={(pontos) => responder(item.id, pontos)}
                     comSinal={comSinal}
                     destacarPendente={destacar}
@@ -349,6 +383,16 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo }: Prop
                 </>
               )}
             </p>
+          )}
+          {status?.tipo === 'ok' && salvoPara && !onSalvo && !pacote && !pacienteFixo?.dataAlta && (
+            <div className="acoes-linha">
+              <Link to={`/pacientes/${salvoPara}/nova`} className="botao">
+                Lançar outra escala
+              </Link>
+              <Link to={`/plantao/${salvoPara}`} className="botao">
+                Ir para a ficha de plantão
+              </Link>
+            </div>
           )}
           {salvoPara && pacote && (
             <div className="acoes-linha">

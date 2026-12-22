@@ -86,7 +86,7 @@ describe('layout e datas das escalas', () => {
 describe('impressão', () => {
   it('traz os dados, os dias de tubo e o P/F, com o nome em branco', () => {
     const html = renderToStaticMarkup(createElement(FichaImpressa, { ficha, paciente: { prontuario: 'X-1', iniciais: null, leito: 'UTI 4' }, escalas: { ims: { valor: 1, faixa: null, em: '2026-03-10T10:00:00Z', maximo: 3 } } }));
-    for (const t of ['01/03/2026 (há 9 dias)', '>300<', '(X) Poltrona', '( ) No leito', 'imp-linha', 'IMS máximo na internação:</b> 3']) expect(html).toContain(t);
+    for (const t of ['01/03/2026 (há 9 dias)', '>300 ↓<', '(X) Poltrona', '( ) No leito', 'imp-linha', 'IMS máximo na internação:</b> 3']) expect(html).toContain(t);
   });
 });
 

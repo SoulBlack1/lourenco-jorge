@@ -19,7 +19,8 @@ export function PaginaSbarPaciente() {
   const dados = useCarregar(
     async (b) => {
       const [paciente, avaliacoes, prazos] = await Promise.all([b.buscarPaciente(pacienteId), b.listarAvaliacoes({ pacienteId }), b.listarReavaliacoes(pacienteId)]);
-      return { paciente, avaliacoes, prazos };
+      const ficha = paciente?.internacaoId ? ((await b.listarFichas(paciente.internacaoId))[0] ?? null) : null;
+      return { paciente, avaliacoes, prazos, ficha };
     },
     [pacienteId],
   );
@@ -27,7 +28,7 @@ export function PaginaSbarPaciente() {
     const p = dados.dados?.paciente;
     if (!p) return null;
     const daInternacao = dados.dados!.avaliacoes.filter((a) => a.internacaoId === p.internacaoId);
-    return preencherSbar(p, resumoPorEscala(daInternacao, buscarEscala), dados.dados!.prazos);
+    return preencherSbar(p, resumoPorEscala(daInternacao, buscarEscala), dados.dados!.prazos, new Date(), dados.dados!.ficha);
   }, [dados.dados]);
   if (inicial && dados.dados?.paciente) return <FormularioSbar key={pacienteId} inicial={inicial} paciente={dados.dados.paciente} />;
   return (
@@ -74,7 +75,7 @@ function FormularioSbar({ inicial, paciente }: { inicial: Record<string, string>
       <p className="aviso">Não escreva o nome do paciente. O texto não é salvo no app.</p>
       {paciente && (
         <p>
-          Leito, dia de internação e últimos resultados já foram preenchidos. Revise e complete o resto. O texto leva o prontuário: cole só em
+          Leito, dia de internação, últimos resultados e a última ficha de plantão já foram preenchidos. Revise e complete o resto. O texto leva o prontuário: cole só em
           sistema autorizado pelo hospital.
         </p>
       )}
