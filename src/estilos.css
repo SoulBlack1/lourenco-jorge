@@ -2,40 +2,49 @@
  * Estilos do app. Cores em variáveis, com tema escuro automático (prefers-color-scheme).
  * Contraste mínimo AA nos textos; alvos de toque de 44 px ou mais para uso em tablet à beira do leito.
  */
+/* Inter vem junto com o app (licença em src/fontes), sem pedir nada a outro site. */
+@font-face {
+  font-family: Inter; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('./fontes/inter-latin-wght-normal.woff2') format('woff2');
+}
+
 :root {
-  --fundo: #f3f6f9;
+  --fundo: #f3f5fb;
   --superficie: #ffffff;
-  --superficie-2: #f7f9fb;
-  --borda: #d9e1e9;
-  --borda-forte: #b8c5d3;
-  --texto: #15212e;
-  --texto-2: #4a5866;
-  --primaria: #0b5c8f;
-  --primaria-forte: #084a74;
-  --primaria-suave: #e3f0f8;
-  --primaria-texto: #ffffff;
+  --superficie-2: #f5f5f5;
+  --borda: #e3e3e3;
+  --borda-forte: #b3b8c6;
+  --texto: #010101;
+  --texto-2: #454545;
+  --primaria: #19398d;
+  --primaria-forte: #122a69;
+  --primaria-suave: #e6ebf8;
+  --primaria-texto: #f3f5f9;
   --sucesso: #17703a;
   --sucesso-suave: #e3f4e9;
   --atencao: #7a5200;
   --atencao-suave: #fff4d6;
   --atencao-borda: #e8c66a;
-  --perigo: #b3261e;
-  --perigo-suave: #fdeceb;
-  --foco: #1a73c7;
-  --tom-0: #dcebf6;
-  --tom-1: #c3dcef;
-  --tom-2: #a7cbe6;
-  --tom-3: #8bb9dc;
-  --sombra: 0 1px 2px rgba(16, 34, 52, 0.06), 0 4px 14px rgba(16, 34, 52, 0.06);
+  --perigo: #9b0033;
+  --perigo-suave: #fbe9ef;
+  --foco: #324f9a;
+  --tom-0: #e4e9f6;
+  --tom-1: #ced7ef;
+  --tom-2: #b6c3e6;
+  --tom-3: #9eafdc;
+  --sombra: 0 1px 2px rgba(26, 33, 55, 0.05);
   /* Cores das linhas dos gráficos: paleta categórica em ordem fixa (validada para daltonismo nos pares vizinhos). */
-  --serie-1: #257de0; --serie-2: #f47230; --serie-3: #00b894; --serie-4: #f2a600;
+  --serie-1: #0159b7; --serie-2: #f47230; --serie-3: #00b894; --serie-4: #f2a600;
   --serie-5: #ee7fac; --serie-6: #008a17; --serie-7: #6a4ce2; --serie-8: #ec4647;
-  --grade: #e3e9ef;
-  --eixo: #b8c5d3;
-  --raio: 12px;
-  --raio-p: 8px;
+  --topo: #001b3c;
+  --topo-texto: #f4f5fc;
+  --topo-ativo: #19398d;
+  --grade: #e3e3e3;
+  --eixo: #b3b8c6;
+  --raio: 8px;
+  --raio-p: 6px;
 
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--texto);
   background: var(--fundo);
   line-height: 1.45;
@@ -45,34 +54,37 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --fundo: #0e151c;
-    --superficie: #16212b;
-    --superficie-2: #1b2834;
-    --borda: #2a3a49;
-    --borda-forte: #3d5164;
-    --texto: #e7eef5;
-    --texto-2: #a9b8c6;
-    --primaria: #5fb0ea;
-    --primaria-forte: #84c4f2;
-    --primaria-suave: #17344b;
-    --primaria-texto: #08202f;
+    --fundo: #050505;
+    --superficie: #0a0a0a;
+    --superficie-2: #171717;
+    --borda: #282828;
+    --borda-forte: #4a4a4a;
+    --texto: #fafafa;
+    --texto-2: #a1a1a1;
+    --primaria: #6a8dd8;
+    --primaria-forte: #8ca8e3;
+    --primaria-suave: #18213a;
+    --primaria-texto: #0a0a0a;
     --sucesso: #6fd496;
     --sucesso-suave: #143323;
     --atencao: #f2cf72;
     --atencao-suave: #3a2f12;
     --atencao-borda: #6b5520;
-    --perigo: #ff8a80;
-    --perigo-suave: #3b1b19;
-    --foco: #84c4f2;
-    --tom-0: #1d3a52;
-    --tom-1: #23476a;
-    --tom-2: #2a5682;
-    --tom-3: #31659a;
-    --sombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.25);
-    --serie-1: #338ced; --serie-2: #e76624; --serie-3: #00a888; --serie-4: #d28e05;
+    --perigo: #cd6e7b;
+    --perigo-suave: #2b1418;
+    --foco: #6a8dd8;
+    --tom-0: #151b2c;
+    --tom-1: #1b243d;
+    --tom-2: #222e50;
+    --tom-3: #293964;
+    --sombra: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --serie-1: #6a8dd8; --serie-2: #e76624; --serie-3: #00a888; --serie-4: #d28e05;
     --serie-5: #e24d8b; --serie-6: #0aac23; --serie-7: #9887ef; --serie-8: #eb6263;
-    --grade: #24323f;
-    --eixo: #3d5164;
+    --topo: #0a0a0a;
+    --topo-texto: #fafafa;
+    --topo-ativo: #262626;
+    --grade: #282828;
+    --eixo: #4a4a4a;
     color-scheme: dark;
   }
 }
@@ -98,8 +110,9 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .pular:focus { top: 12px; }
 
 /* Topo */
-.topo { background: var(--primaria-forte); color: #fff; padding: 10px 20px; }
-@media (prefers-color-scheme: dark) { .topo { background: #0b2437; } }
+.topo { background: var(--topo); color: var(--topo-texto); padding: 10px 20px; border-bottom: 1px solid var(--topo); }
+.topo :focus-visible { outline-color: var(--topo-texto); }
+@media (prefers-color-scheme: dark) { .topo { border-bottom-color: var(--borda); } }
 .topo-marca { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 650; min-height: 44px; }
 .topo-logo {
   display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px;
@@ -411,7 +424,7 @@ fieldset { border: 1px solid var(--borda); border-radius: var(--raio-p); backgro
   min-height: 44px; display: inline-flex; align-items: center; opacity: 0.85;
 }
 .topo-nav a:hover { background: rgba(255, 255, 255, 0.1); opacity: 1; }
-.topo-nav a.active { background: rgba(255, 255, 255, 0.18); opacity: 1; }
+.topo-nav a.active { background: var(--topo-ativo); opacity: 1; }
 .topo-usuario { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .topo-nome { font-size: 0.9rem; opacity: 0.9; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .botao-topo {
