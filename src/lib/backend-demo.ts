@@ -5,6 +5,7 @@ import type { EscalaNoPlantao, FichaPlantao } from '../formularios/plantao';
 import { ErroFichaMudou, ErroJaGravada, ErroSemConexao } from './erros';
 import { filtrarPacientes, resumirPacientes } from './resumo';
 import type {
+  MembroEquipe,
   AvaliacaoSalva,
   Backend,
   Conferencia,
@@ -51,6 +52,7 @@ interface DadosDemo {
   faixas: FaixaUnidade[];
   codigos: Record<string, string>;
   exportacoes: Exportacao[];
+  equipe?: MembroEquipe[];
   fichas: (FichaPlantao & { internacaoId: string; anteriorId: string | null })[];
 }
 
@@ -477,6 +479,40 @@ export function criarBackendDemo({ armazenamento, semRede = () => typeof navigat
       const dados = ler();
       exigirSessao(dados);
       return dados.exportacoes;
+    },
+
+    async listarEquipe() {
+      const dados = ler();
+      const eu = exigirSessao(dados);
+      return [{ ...eu, ativo: true, criouSenha: true, ultimoAcesso: agora().toISOString() }, ...(dados.equipe ?? [])].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    },
+
+    async convidar(pessoas) {
+      const dados = ler();
+      exigirSessao(dados);
+      const equipe = (dados.equipe ??= []);
+      const resultado = pessoas.map(({ nome, email }) => {
+        if (equipe.some((m) => m.email === email)) return { email, erro: 'Já tem cadastro. Veja na lista da equipe.' };
+        equipe.push({ id: gerarId(), nome: nome || email.split('@')[0]!, email, papel: 'fisioterapeuta', ativo: true, criouSenha: false, ultimoAcesso: null });
+        return { email, link: { codigo: 'demonstracao', tipo: 'invite' as const } };
+      });
+      gravar(dados);
+      return resultado;
+    },
+
+    async novoLink() {
+      exigirSessao(ler());
+      return { codigo: 'demonstracao', tipo: 'recovery' };
+    },
+
+    async salvarMembro({ id, nome, papel, ativo }) {
+      const dados = ler();
+      exigirSessao(dados);
+      if (nome.trim().length < 2) throw new Error('O nome precisa ter de 2 a 120 letras.');
+      const m = dados.equipe?.find((x) => x.id === id);
+      if (!m) throw new Error('Na demonstração, o seu próprio cadastro não muda.');
+      Object.assign(m, { nome: nome.trim(), papel, ativo });
+      gravar(dados);
     },
 
     async registrarExportacaoPaciente({ internacaoId, finalidade }) {

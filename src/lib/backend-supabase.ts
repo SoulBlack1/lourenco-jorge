@@ -1,7 +1,8 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { isAuthSessionMissingError, type SupabaseClient } from '@supabase/supabase-js';
 import { normalizarBusca } from '../escalas/apresentacao';
 import { mesmoConteudo } from './avaliacoes';
 import { validarFaixa, type FaixaUnidade, type Grupo } from '../formularios/alertas';
+import type { LinkDeAcesso } from '../formularios/equipe';
 import type { FichaNoTempo } from '../formularios/evolucao-plantao';
 import type { DadosPlantao, EscalaNoPlantao, Turno } from '../formularios/plantao';
 import { ehFalhaDeRede, ErroFichaMudou, ErroJaGravada, ErroSemConexao } from './erros';
@@ -179,7 +180,7 @@ function padraoBusca(busca: string): string {
 
 /** Tabela ou view que ainda não existe: a migration não foi aplicada. */
 function faltaNoBanco(e: { code?: string }): boolean {
-  return e.code === 'PGRST205' || e.code === '42P01';
+  return e.code === 'PGRST205' || e.code === 'PGRST202' || e.code === '42P01';
 }
 
 function daCoordenacao(e: { message: string; code?: string }): Error {
@@ -229,6 +230,15 @@ function criarDuasEtapas(cliente: SupabaseClient): DuasEtapas {
 }
 
 export function criarBackendSupabase(cliente: SupabaseClient): Backend {
+  /** Criação de contas: roda no servidor, porque a chave que cria conta não pode estar no navegador. */
+  async function chamarEquipe<T>(corpo: unknown): Promise<T> {
+    const { data, error } = await cliente.functions.invoke('equipe', { body: corpo as Record<string, unknown> });
+    if (!error) return data as T;
+    const resposta = (error as { context?: unknown }).context;
+    const detalhe = resposta instanceof Response ? ((await resposta.json().catch(() => null)) as { erro?: string } | null) : null;
+    throw new Error(detalhe?.erro ?? 'Não deu para falar com o servidor. Confira a conexão e tente de novo.');
+  }
+
   const backend: Backend = {
     modo: 'supabase',
 
@@ -245,7 +255,11 @@ export function criarBackendSupabase(cliente: SupabaseClient): Backend {
         .maybeSingle();
       if (error) throw traduzirErro(error);
       if (!perfil || !perfil.ativo) return { tipo: 'pendente', email: usuario.email ?? '' };
-      const { data: nivel, error: erroNivel } = await cliente.auth.mfa.getAuthenticatorAssuranceLevel();
+      // Com o token, a pergunta vai ao servidor. A sessão guardada no aparelho não sabe que o autenticador foi ativado
+      // em outro lugar: o banco já não devolveria nada, e a tela mostraria listas vazias em vez de pedir o código.
+      const { data: nivel, error: erroNivel } = await cliente.auth.mfa.getAuthenticatorAssuranceLevel(data.session!.access_token);
+      // Sessão encerrada no servidor (ativar o autenticador encerra as outras): é preciso entrar de novo.
+      if (erroNivel && isAuthSessionMissingError(erroNivel)) return { tipo: 'anonimo' };
       if (erroNivel) throw traduzirErro(erroNivel);
       if (nivel.nextLevel === 'aal2' && nivel.currentLevel !== 'aal2') return { tipo: 'segundo-fator', email: usuario.email ?? '' };
       return {
@@ -593,6 +607,41 @@ export function criarBackendSupabase(cliente: SupabaseClient): Backend {
             : null,
         })),
       );
+    },
+
+    async listarEquipe() {
+      const { data, error } = await cliente.rpc('listar_equipe');
+      if (error) throw daCoordenacao(error);
+      return (data as { id: string; nome: string; email: string; papel: PapelProfissional; ativo: boolean; criou_senha: boolean; ultimo_acesso: string | null }[]).map((m) => ({
+        id: m.id,
+        nome: m.nome,
+        email: m.email,
+        papel: m.papel,
+        ativo: m.ativo,
+        criouSenha: m.criou_senha,
+        ultimoAcesso: m.ultimo_acesso,
+      }));
+    },
+
+    async convidar(pessoas) {
+      const { resultado } = await chamarEquipe<{ resultado: { email: string; codigo?: string; tipo?: LinkDeAcesso['tipo']; erro?: string }[] }>({ pessoas });
+      return resultado.map(({ email, codigo, tipo, erro }) => (codigo && tipo ? { email, link: { codigo, tipo } } : { email, erro: erro ?? 'Não foi possível criar o acesso.' }));
+    },
+
+    async novoLink(id) {
+      return chamarEquipe<LinkDeAcesso>({ novoLink: id });
+    },
+
+    async salvarMembro({ id, nome, papel, ativo }) {
+      const { error } = await cliente.rpc('salvar_profissional', { p_id: id, p_nome: nome, p_papel: papel, p_ativo: ativo });
+      if (error) throw error.code === '23514' || error.code === 'P0002' ? new Error(error.message) : daCoordenacao(error);
+    },
+
+    async aceitarConvite({ codigo, tipo }) {
+      const { error } = await cliente.auth.verifyOtp({ token_hash: codigo, type: tipo });
+      if (!error) return;
+      if (ehFalhaDeRede(error)) throw new ErroSemConexao();
+      throw new Error('Este link venceu ou já foi usado. Peça outro à coordenação.');
     },
 
     async registrarExportacaoPaciente({ internacaoId, finalidade }) {

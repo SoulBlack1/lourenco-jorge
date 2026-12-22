@@ -5,7 +5,8 @@
       "fluxo-dados-automaticos": false,
       "alertas-plantao": false,
       "pacientes-ficticios": false,
-      "melhorias-repositorios": false
+      "melhorias-repositorios": false,
+      "equipe": false
     }
   },
   "framework": "vite",
