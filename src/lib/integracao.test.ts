@@ -4,6 +4,7 @@ import { buscarEscala } from '../escalas/registro';
 import { montarRegistro } from './avaliacoes';
 import { criarBackendSupabase } from './backend-supabase';
 import { ErroFichaMudou, ErroJaGravada, ErroSemConexao } from './erros';
+import { criarFila, novaChave, type RegistroCifrado } from './fila-fichas';
 
 /*
  * O código real do app contra um PostgREST + Postgres locais, com as migrations aplicadas.
@@ -154,5 +155,46 @@ describe.skipIf(!api)('app contra o banco', () => {
     expect((await caio.listarFichas(p.internacaoId)).map((x) => x.autor)).toEqual(['dora', 'caio']);
     expect(await caio.listarFichasNoTempo(p.internacaoId)).toEqual([1, 2].map(() => ({ dia: iso(0), turno: '24h', valores: { peep: '8' }, exames: [] })));
     expect((await caio.listarPlantao()).find((x) => x.pacienteId === pid)!.ficha).toMatchObject({ autor: 'dora', dados: { valores: { peep: '8' } } });
+  });
+
+  it('faixas da unidade: a coordenação define, todos leem, e tirar volta à do app', async () => {
+    const nova = { variavel: 'hb', grupo: 'homem' as const, idadeDe: 65, criticoAte: 6.5, de: 12.5, ate: 17, criticoDesde: null, fonte: 'Laboratório do hospital' };
+    await expect(caio.definirFaixa(nova)).rejects.toThrow(/coordenação/);
+    await eva.definirFaixa(nova);
+    await eva.definirFaixa({ ...nova, de: 13 });
+    const lidas = (await caio.listarFaixas()).filter((f) => f.variavel === 'hb');
+    expect(lidas).toEqual([expect.objectContaining({ ...nova, de: 13, definidaPor: 'eva' })]);
+    await eva.removerFaixa(lidas[0]!);
+    expect((await caio.listarFaixas()).filter((f) => f.variavel === 'hb')).toEqual([]);
+  });
+
+  it('exportação de paciente fica registrada, e só a coordenação consegue', async () => {
+    const { internacaoId } = (await caio.buscarPaciente(pid))!;
+    const pedido = { internacaoId: internacaoId!, finalidade: 'teste de integração' };
+    await expect(caio.registrarExportacaoPaciente(pedido)).rejects.toThrow(/coordenação/);
+    await expect(eva.registrarExportacaoPaciente(pedido)).resolves.toBeUndefined();
+  });
+
+  it('fila: a rede cai depois de gravar, a fila confirma sem duplicar; quem chegou depois vira conflito', async () => {
+    const p = await caio.criarPaciente({ prontuario: `FILA-${Date.now()}`, leito: 'UTI 9', dataInternacao: iso(3) });
+    const registros = new Map<string, RegistroCifrado>();
+    const chave = novaChave();
+    const fila = criarFila({ chave: () => chave, todos: async () => [...registros.values()], por: async (r) => void registros.set(r.id, r), tirar: async (id) => void registros.delete(id) });
+    const ficha = (anteriorId: string | null, evolucao: string) => ({
+      id: crypto.randomUUID(), pacienteId: p.id, internacaoId: p.internacaoId!, anteriorId, dia: iso(0), turno: '24h' as const, dados: { valores: { evolucao }, exames: [], escalas: {} },
+    });
+    const primeira = ficha(null, 'primeira');
+    await fila.guardar('caio', primeira, 'UTI 9');
+    perderResposta = true;
+    expect(await fila.enviar(caio, 'caio')).toEqual([]);
+    perderResposta = false;
+    expect(await fila.enviar(caio, 'caio')).toEqual([primeira.id]);
+    expect(await caio.listarFichas(p.internacaoId!)).toHaveLength(1);
+
+    await fila.guardar('caio', ficha(primeira.id, 'a do caio, sem rede'), 'UTI 9');
+    await dora.salvarFicha(ficha(primeira.id, 'a da dora, salva antes'));
+    expect(await fila.enviar(caio, 'caio')).toEqual([]);
+    expect((await fila.listar('caio'))[0]!.situacao).toBe('conflito');
+    expect((await caio.listarFichas(p.internacaoId!)).map((f) => f.dados.valores.evolucao)).toEqual(['a da dora, salva antes', 'primeira']);
   });
 });

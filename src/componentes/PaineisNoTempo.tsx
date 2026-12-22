@@ -120,6 +120,15 @@ export function PaineisNoTempo({ titulo, idTabela, dias, series, suportes = [], 
             const pontos = s.pontos.filter((p) => p.y !== null);
             return (
               <g key={s.id} className="serie-1">
+                {s.faixa && (
+                  <rect
+                    x={ESQ}
+                    width={plot}
+                    y={py(Math.min(s.faixa[1] ?? y1, y1))}
+                    height={Math.max(py(Math.max(s.faixa[0] ?? y0, y0)) - py(Math.min(s.faixa[1] ?? y1, y1)), 0)}
+                    className="faixa-referencia"
+                  />
+                )}
                 <text x={ESQ} y={t - 7} className="painel-titulo">
                   {s.nome}
                   <tspan className="marca" dx={6}>

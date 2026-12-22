@@ -1,7 +1,8 @@
 import { diaDeInternacao } from '../escalas/evolucao';
 import { mesmoConteudo } from './avaliacoes';
+import { validarFaixa, type FaixaUnidade } from '../formularios/alertas';
 import type { EscalaNoPlantao, FichaPlantao } from '../formularios/plantao';
-import { ErroFichaMudou, ErroJaGravada } from './erros';
+import { ErroFichaMudou, ErroJaGravada, ErroSemConexao } from './erros';
 import { filtrarPacientes, resumirPacientes } from './resumo';
 import type {
   AvaliacaoSalva,
@@ -19,7 +20,7 @@ import type {
   RegistroAvaliacao,
 } from './tipos-dados';
 import { resumirUnidade, medianaDe } from './unidade';
-import { validarConferencia, validarExportacao, validarIntervalo, validarPacote } from './validacao';
+import { validarConferencia, validarExportacao, validarFinalidade, validarIntervalo, validarPacote } from './validacao';
 import { diaLocal, internacaoDaData, ordenarInternacoes, ordenarPorLeito, validarData, validarMotivo, validarMudancas, validarNovoPaciente } from './validacao';
 
 /*
@@ -47,6 +48,7 @@ interface DadosDemo {
   conferencias: Conferencia[];
   pacotes: Pacote[];
   intervalos: Record<string, number>;
+  faixas: FaixaUnidade[];
   codigos: Record<string, string>;
   exportacoes: Exportacao[];
   fichas: (FichaPlantao & { internacaoId: string; anteriorId: string | null })[];
@@ -62,16 +64,20 @@ export const PROFISSIONAL_DEMO: Profissional = {
 };
 
 function vazio(): DadosDemo {
-  return { versao: 2, sessao: null, pacientes: [], internacoes: [], avaliacoes: [], conferencias: [], pacotes: [], intervalos: {}, codigos: {}, exportacoes: [], fichas: [] };
+  return { versao: 2, sessao: null, pacientes: [], internacoes: [], avaliacoes: [], conferencias: [], pacotes: [], intervalos: {}, faixas: [], codigos: {}, exportacoes: [], fichas: [] };
 }
+
+const mesmaFaixa = (a: FaixaUnidade, b: Pick<FaixaUnidade, 'variavel' | 'grupo' | 'idadeDe'>) => a.variavel === b.variavel && a.grupo === b.grupo && a.idadeDe === b.idadeDe;
 
 export interface OpcoesDemo {
   armazenamento: ArmazenamentoSimples;
+  /** Para testar o modo avião: sem rede, salvar a ficha falha como falharia com o servidor. */
+  semRede?: () => boolean;
   agora?: () => Date;
   gerarId?: () => string;
 }
 
-export function criarBackendDemo({ armazenamento, agora = () => new Date(), gerarId = () => crypto.randomUUID() }: OpcoesDemo): Backend & {
+export function criarBackendDemo({ armazenamento, semRede = () => typeof navigator !== 'undefined' && navigator.onLine === false, agora = () => new Date(), gerarId = () => crypto.randomUUID() }: OpcoesDemo): Backend & {
   apagarTudo(): void;
   importarExemplo(exemplo: { pacientes: Paciente[]; internacoes: Internacao[]; avaliacoes: AvaliacaoSalva[]; fichas?: DadosDemo['fichas'] }): void;
 } {
@@ -400,6 +406,27 @@ export function criarBackendDemo({ armazenamento, agora = () => new Date(), gera
       return reavaliacoesDe(dados, pacienteId);
     },
 
+    async listarFaixas() {
+      const dados = ler();
+      exigirSessao(dados);
+      return dados.faixas;
+    },
+
+    async definirFaixa(nova) {
+      const dados = ler();
+      const profissional = exigirSessao(dados);
+      const f = { ...validarFaixa(nova), definidaPor: profissional.nome, definidaEm: agora().toISOString() };
+      dados.faixas = [...dados.faixas.filter((x) => !mesmaFaixa(x, f)), f];
+      gravar(dados);
+    },
+
+    async removerFaixa(faixa) {
+      const dados = ler();
+      exigirSessao(dados);
+      dados.faixas = dados.faixas.filter((x) => !mesmaFaixa(x, faixa));
+      gravar(dados);
+    },
+
     async temposPorEscala() {
       const dados = ler();
       exigirSessao(dados);
@@ -452,6 +479,13 @@ export function criarBackendDemo({ armazenamento, agora = () => new Date(), gera
       return dados.exportacoes;
     },
 
+    async registrarExportacaoPaciente({ internacaoId, finalidade }) {
+      const dados = ler();
+      exigirSessao(dados);
+      acharInternacao(dados, internacaoId);
+      validarFinalidade(finalidade);
+    },
+
     async listarPlantao() {
       const dados = ler();
       exigirSessao(dados);
@@ -485,6 +519,7 @@ export function criarBackendDemo({ armazenamento, agora = () => new Date(), gera
     },
 
     async salvarFicha(f) {
+      if (semRede()) throw new ErroSemConexao();
       const dados = ler();
       const profissional = exigirSessao(dados);
       if (dados.fichas.some((x) => x.id === f.id)) return;

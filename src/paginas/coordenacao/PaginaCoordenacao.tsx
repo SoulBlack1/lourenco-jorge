@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { useSessao } from '../../lib/sessao';
 import { AbaConferencia } from './AbaConferencia';
+import { AbaFaixas } from './AbaFaixas';
 import { AbaPacotes } from './AbaPacotes';
 import { AbaPesquisa } from './AbaPesquisa';
 import { AbaReavaliacao } from './AbaReavaliacao';
@@ -9,6 +10,7 @@ import { AbaTempos } from './AbaTempos';
 const ABAS = [
   { id: 'conferencia', nome: 'Conferir textos', Conteudo: AbaConferencia },
   { id: 'reavaliacao', nome: 'Reavaliação', Conteudo: AbaReavaliacao },
+  { id: 'faixas', nome: 'Faixas dos alertas', Conteudo: AbaFaixas },
   { id: 'pacotes', nome: 'Pacotes', Conteudo: AbaPacotes },
   { id: 'tempos', nome: 'Tempo por escala', Conteudo: AbaTempos },
   { id: 'pesquisa', nome: 'Pesquisa', Conteudo: AbaPesquisa },

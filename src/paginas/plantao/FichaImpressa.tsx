@@ -15,7 +15,7 @@ import {
   type EscalaNoPlantao,
   type FichaPlantao,
 } from '../../formularios/plantao';
-import { avaliarValor, emVmInvasiva, menorDeIdade, resumirAlertas } from '../../formularios/alertas';
+import { avaliarValor, emVmInvasiva, menorDeIdade, resumirAlertas, type FaixaUnidade } from '../../formularios/alertas';
 import { buscarEscala } from '../../escalas/registro';
 import { textoEscala } from './EscalasDoPlantao';
 
@@ -38,12 +38,12 @@ function valorImpresso(c: CampoPlantao, v: string, dia: string): string {
 }
 
 /** A ficha no formato do papel: A4 deitado, cinco colunas. O nome é uma linha em branco, para preencher à mão. */
-export function FichaImpressa({ ficha, paciente, escalas }: { ficha: FichaPlantao; paciente: Identificacao; escalas: Record<string, EscalaNoPlantao> }) {
+export function FichaImpressa({ ficha, paciente, escalas, faixas = [] }: { ficha: FichaPlantao; paciente: Identificacao; escalas: Record<string, EscalaNoPlantao>; faixas?: FaixaUnidade[] }) {
   const v = ficha.dados.valores;
-  const resumo = resumirAlertas(ficha.dados, ficha.dia);
+  const resumo = resumirAlertas(ficha.dados, ficha.dia, faixas);
   /** Seta ao lado do número: ↑ acima, ↓ abaixo da referência; "!" quando crítico. */
   const seta = (id: string, texto: string | null | undefined): string => {
-    const a = menorDeIdade(v) ? null : avaliarValor(id, texto ?? undefined, emVmInvasiva(v));
+    const a = menorDeIdade(v) ? null : avaliarValor(id, texto ?? undefined, emVmInvasiva(v), resumo.referencias.get(id));
     if (!a || a.situacao === 'normal' || a.situacao === 'conferir') return '';
     return ` ${a.situacao === 'alto' ? '↑' : '↓'}${a.critico ? '!' : ''}`;
   };

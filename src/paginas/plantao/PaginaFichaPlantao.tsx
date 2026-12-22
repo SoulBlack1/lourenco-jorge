@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PainelAlertas } from '../../componentes/PainelAlertas';
-import { avaliarValor, emVmInvasiva, menorDeIdade, PALAVRA, referencia, resumirAlertas, textoFaixa, type Avaliacao } from '../../formularios/alertas';
+import { avaliarValor, emVmInvasiva, menorDeIdade, PALAVRA, resumirAlertas, textoFaixa, type Avaliacao, type FaixaUnidade, type Referencia } from '../../formularios/alertas';
 import { EvolucaoPlantao } from '../../componentes/EvolucaoPlantao';
 import { ErroCarregar } from '../../componentes/ErroCarregar';
 import { diaDeInternacao, formatarData, formatarDataHora } from '../../escalas/evolucao';
@@ -29,9 +29,12 @@ import {
   primeiraFicha,
   proximoSemFicha,
 } from '../../formularios/reaproveitar';
+import { AVISO_FAIXAS, carregarFaixas } from '../../lib/faixas';
+import { useFila } from '../../lib/fila';
+import type { FichaNaFila } from '../../lib/fila-fichas';
 import { ErroFichaMudou, ErroSemConexao, mensagemDe } from '../../lib/erros';
 import { useBackendAtivo, useCarregar } from '../../lib/sessao';
-import type { PacienteNoPlantao } from '../../lib/tipos-dados';
+import type { NovaFicha, PacienteNoPlantao } from '../../lib/tipos-dados';
 import { useHoje } from '../../lib/hoje';
 import { buscarEscala } from '../../escalas/registro';
 import { ESCALAS_DA_FICHA, EscalasDoPlantao, textoEscala } from './EscalasDoPlantao';
@@ -39,9 +42,7 @@ import { JanelaEscala } from './JanelaEscala';
 import { JanelaSair } from './JanelaSair';
 
 /** Faixa de referência embaixo do campo, com o aviso escrito quando o valor sai dela. */
-function NotaReferencia({ id, variavel, avaliacao }: { id?: string; variavel: string; avaliacao: Avaliacao | null }) {
-  const ref = referencia(variavel);
-  if (!ref) return null;
+function NotaReferencia({ id, referencia: ref, avaliacao }: { id?: string; referencia: Referencia; avaliacao: Avaliacao | null }) {
   const fora = avaliacao && avaliacao.situacao !== 'normal' ? avaliacao : null;
   return (
     <small id={id} className={fora ? (fora.critico ? 'nota-ref fora critico' : 'nota-ref fora') : 'nota-ref'}>
@@ -62,11 +63,12 @@ interface PropsCampo {
   dia: string;
   /** undefined: variável sem referência ou alertas desligados. */
   avaliacao?: Avaliacao | null;
+  referencia?: Referencia;
   onRepetir: () => void;
   onMudar: (v: string) => void;
 }
 
-function Campo({ campo: c, valor, anterior, origem, erro, dia, avaliacao, onRepetir, onMudar }: PropsCampo) {
+function Campo({ campo: c, valor, anterior, origem, erro, dia, avaliacao, referencia, onRepetir, onMudar }: PropsCampo) {
   const id = `plantao-${c.id}`;
   const descricao = [c.ajuda && `${id}-ajuda`, avaliacao !== undefined && `${id}-ref`, anterior && !valor && `${id}-anterior`, origem && valor && `${id}-origem`, erro && `${id}-erro`].filter(Boolean).join(' ') || undefined;
   const [noCelular, naTelaLarga] = LARGURAS[c.id] ?? [6, 6];
@@ -76,7 +78,7 @@ function Campo({ campo: c, valor, anterior, origem, erro, dia, avaliacao, onRepe
   const notas = (
     <>
       {c.ajuda && <small id={`${id}-ajuda`}>{c.ajuda}</small>}
-      {avaliacao !== undefined && <NotaReferencia id={`${id}-ref`} variavel={c.id} avaliacao={avaliacao} />}
+      {avaliacao !== undefined && referencia && <NotaReferencia id={`${id}-ref`} referencia={referencia} avaliacao={avaliacao} />}
       {dias !== null && <small>Há {dias === 1 ? '1 dia' : `${dias} dias`}</small>}
       {anterior && !valor && (
         <small id={`${id}-anterior`} className="valor-anterior">
@@ -188,6 +190,7 @@ interface PropsFormulario {
   paciente: PacienteNoPlantao;
   /** Última ficha da internação passada, só quando esta ainda não tem nenhuma. */
   internacaoAnterior: FichaPlantao | null;
+  faixas: FaixaUnidade[];
   /** Próximo leito sem ficha do dia. */
   proximoDe: (dia: string) => PacienteNoPlantao | null;
   onSalvo: () => void;
@@ -196,7 +199,7 @@ interface PropsFormulario {
 
 const nomeDoLeito = (leito: string | null, prontuario: string) => (leito ? `leito ${leito.replace(/^leito\s+/i, '')}` : prontuario);
 
-function Formulario({ paciente, internacaoAnterior, proximoDe, onSalvo, onRecarregar }: PropsFormulario) {
+function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, onRecarregar }: PropsFormulario) {
   const backend = useBackendAtivo();
   const hoje = useHoje();
   /** "Hoje" que a tela já considerou; difere de `hoje` logo depois da meia-noite. */
@@ -216,7 +219,7 @@ function Formulario({ paciente, internacaoAnterior, proximoDe, onSalvo, onRecarr
   const [origens, setOrigens] = useState<Record<string, string>>(inicial.origens);
   const [mudou, setMudou] = useState(false);
   const [erros, setErros] = useState<Record<string, string>>({});
-  const [mensagem, setMensagem] = useState<{ tipo: 'erro' | 'conflito'; texto: string } | null>(null);
+  const [mensagem, setMensagem] = useState<{ tipo: 'erro' | 'conflito' | 'sem-rede' | 'guardada'; texto: string } | null>(null);
   const [salvando, setSalvando] = useState(false);
   /** Id da próxima versão: o mesmo ao tentar de novo, outro a cada mudança. */
   const id = useRef<string>(crypto.randomUUID());
@@ -224,6 +227,43 @@ function Formulario({ paciente, internacaoAnterior, proximoDe, onSalvo, onRecarr
   const base = useRef(anterior?.id ?? null);
   const continua = anterior?.dia === dia && anterior.turno === turno;
   const calculos = useMemo(() => calcularMecanica(dados.valores), [dados.valores]);
+
+  const fila = useFila();
+  /** Ficha desta internação parada no aparelho, desta ou de outra visita. */
+  const guardada = fila.itens.find((i) => i.internacaoId === paciente.internacaoId);
+  /** O que a última tentativa mandou, para guardar exatamente aquilo. */
+  const tentada = useRef<NovaFicha | null>(null);
+  const nome = nomeDoLeito(paciente.leito, paciente.prontuario);
+  const enviada = fila.enviadas[paciente.internacaoId];
+  // A guardada chegou ao banco com a tela aberta: a próxima versão parte dela.
+  const vista = useRef(enviada);
+  useEffect(() => {
+    if (!enviada || enviada === vista.current) return;
+    vista.current = enviada;
+    base.current = enviada;
+    if (!mudou) onSalvo();
+  }, [enviada]);
+
+  async function guardarNoAparelho() {
+    if (!tentada.current) return;
+    try {
+      await fila.guardar(tentada.current, nome.replace(/^l/, 'L'));
+      setMudou(false);
+      setMensagem({ tipo: 'guardada', texto: 'Guardada neste aparelho. Será enviada quando a rede voltar, com o app aberto, em até 48 horas.' });
+    } catch {
+      setMensagem({ tipo: 'erro', texto: 'Este navegador não deixou guardar a ficha. O texto continua na tela: não feche esta página.' });
+    }
+  }
+
+  /** Traz a guardada para a tela, para conferir com a atual. Só vira versão nova quando a pessoa salvar. */
+  function abrirGuardada(f: FichaNaFila) {
+    tocar();
+    setDia(f.ficha.dia);
+    setTurno(f.ficha.turno);
+    setDados({ valores: f.ficha.dados.valores, exames: f.ficha.dados.exames });
+    setOrigens({});
+    setErros({});
+  }
 
   /** Já salvou e está indo para o próximo leito: não há o que perder. */
   const podeSair = useRef(false);
@@ -259,6 +299,7 @@ function Formulario({ paciente, internacaoAnterior, proximoDe, onSalvo, onRecarr
   }
 
   function tocar() {
+    tentada.current = null;
     setMudou(true);
     setMensagem(null);
     id.current = crypto.randomUUID();
@@ -355,22 +396,27 @@ function Formulario({ paciente, internacaoAnterior, proximoDe, onSalvo, onRecarr
       return false;
     }
     if (!backend) return false;
+    const limpos = Object.fromEntries(Object.entries(dados.valores).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
+    const montar = (e: typeof escalas): NovaFicha => ({
+      id: id.current,
+      pacienteId: paciente.pacienteId,
+      internacaoId: paciente.internacaoId,
+      anteriorId: base.current,
+      dia,
+      turno,
+      dados: { valores: limpos, exames: dados.exames, escalas: e },
+    });
+    // A rede pode cair antes mesmo de reler as escalas: aí vão as que estão na tela.
+    tentada.current = montar(escalas);
     setSalvando(true);
     setMensagem(null);
     try {
-      const limpos = Object.fromEntries(Object.entries(dados.valores).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
       // As escalas são relidas na hora: alguém pode ter lançado uma depois que a ficha foi aberta.
       const agora = (await backend.listarPlantao()).find((p) => p.internacaoId === paciente.internacaoId);
       if (porCima) base.current = agora?.ficha?.id ?? null;
-      await backend.salvarFicha({
-        id: id.current,
-        pacienteId: paciente.pacienteId,
-        internacaoId: paciente.internacaoId,
-        anteriorId: base.current,
-        dia,
-        turno,
-        dados: { valores: limpos, exames: dados.exames, escalas: agora?.escalas ?? escalas },
-      });
+      tentada.current = montar(agora?.escalas ?? escalas);
+      await backend.salvarFicha(tentada.current);
+      if (guardada) await fila.tirarDaInternacao(paciente.internacaoId).catch(() => undefined);
       setMudou(false);
       if (!saindo && !indoAoProximo) onSalvo();
       return true;
@@ -378,13 +424,9 @@ function Formulario({ paciente, internacaoAnterior, proximoDe, onSalvo, onRecarr
       setMensagem(
         e instanceof ErroFichaMudou
           ? { tipo: 'conflito', texto: e.message }
-          : {
-              tipo: 'erro',
-              texto:
-                e instanceof ErroSemConexao
-                  ? 'Sem conexão: não deu para confirmar se salvou. O texto continua na tela. Tente de novo quando a rede voltar; não duplica.'
-                  : mensagemDe(e, 'Não foi possível salvar.'),
-            },
+          : e instanceof ErroSemConexao
+            ? { tipo: 'sem-rede', texto: 'Sem conexão: não deu para confirmar se salvou. O texto continua na tela. Tente de novo quando a rede voltar; não duplica.' }
+            : { tipo: 'erro', texto: mensagemDe(e, 'Não foi possível salvar.') },
       );
       return false;
     } finally {
@@ -399,10 +441,11 @@ function Formulario({ paciente, internacaoAnterior, proximoDe, onSalvo, onRecarr
     navegar(`/plantao/${proximo.pacienteId}`, { state: { salva: nomeDoLeito(paciente.leito, paciente.prontuario) } });
   }
 
-  const resumo = useMemo(() => resumirAlertas(dados, dia), [dados, dia]);
+  const resumo = useMemo(() => resumirAlertas(dados, dia, faixas), [dados, dia, faixas]);
+  const referencia = (variavel: string) => resumo.referencias.get(variavel);
   const adulto = !menorDeIdade(dados.valores);
   const avaliar = (variavel: string, texto: string | undefined) =>
-    adulto && referencia(variavel) ? avaliarValor(variavel, texto, emVmInvasiva(dados.valores)) : undefined;
+    adulto && referencia(variavel) ? avaliarValor(variavel, texto, emVmInvasiva(dados.valores), referencia(variavel)) : undefined;
 
   /** Quantos campos da parte já têm valor, para ver de longe o que falta. */
   const preenchidos = (parte: string): string => {
@@ -553,6 +596,25 @@ function Formulario({ paciente, internacaoAnterior, proximoDe, onSalvo, onRecarr
             </span>
           </div>
         )}
+        {guardada && !mudou && mensagem?.tipo !== 'guardada' && (
+          <div className="campo-largo aviso aviso-acao" role="status">
+            <span>
+              {guardada.situacao === 'conflito'
+                ? 'Uma ficha sua ficou guardada neste aparelho, e outra pessoa salvou antes. Abra a sua, confira com a atual e salve: a sua vira a mais nova, e a outra continua no histórico.'
+                : guardada.situacao === 'recusada'
+                  ? `Uma ficha sua ficou guardada neste aparelho, e o banco recusou. ${guardada.motivo ?? ''}`
+                  : 'Uma ficha sua está guardada neste aparelho, esperando a rede. O que aparece abaixo é a última versão salva no banco.'}
+            </span>
+            <span className="acoes-linha">
+              <button type="button" className="botao" onClick={() => abrirGuardada(guardada)}>
+                Abrir a guardada
+              </button>
+              <button type="button" className="botao" onClick={() => window.confirm('Apagar a ficha guardada neste aparelho? Ela não foi salva no banco.') && void fila.tirarDaInternacao(paciente.internacaoId)}>
+                Descartar
+              </button>
+            </span>
+          </div>
+        )}
         <p className="campo-largo aviso">Não escreva o nome do paciente em nenhum campo.</p>
       </div>
       <nav className="atalhos-ficha" aria-label="Partes da ficha">
@@ -618,6 +680,7 @@ function Formulario({ paciente, internacaoAnterior, proximoDe, onSalvo, onRecarr
                 erro={erros[c.id]}
                 dia={dia}
                 avaliacao={avaliar(c.id, dados.valores[c.id])}
+                referencia={referencia(c.id)}
                 onRepetir={() => repetir([c.id])}
                 onMudar={(v) => mudar(c.id, v)}
               />,
@@ -631,7 +694,7 @@ function Formulario({ paciente, internacaoAnterior, proximoDe, onSalvo, onRecarr
                         </span>
                         <output>{k?.valor ?? '—'}</output>
                         <small>{nome === 'DP' ? 'P platô − PEEP' : 'VT ÷ (P platô − PEEP)'}</small>
-                        {nome === 'DP' && adulto && <NotaReferencia variavel="dp" avaliacao={avaliarValor('dp', k?.valor.replace(' cmH₂O', ''))} />}
+                        {nome === 'DP' && adulto && <NotaReferencia referencia={referencia('dp')!} avaliacao={avaliar('dp', k?.valor.replace(' cmH₂O', '')) ?? null} />}
                       </div>
                     );
                   })
@@ -669,8 +732,16 @@ function Formulario({ paciente, internacaoAnterior, proximoDe, onSalvo, onRecarr
           </button>
         )}
         {mensagem ? (
-          <span className="erro" role="alert">
+          <span className={mensagem.tipo === 'guardada' ? 'sucesso' : 'erro'} role="alert">
             {mensagem.texto}{' '}
+            {mensagem.tipo === 'sem-rede' && fila.disponivel && (
+              <span className="acoes-linha guardar-aparelho">
+                <button type="button" className="botao" onClick={() => void guardarNoAparelho()}>
+                  Guardar neste aparelho e enviar depois
+                </button>
+                <small>Fica cifrada neste navegador até ser enviada, por no máximo 48 horas. Evite em aparelho compartilhado.</small>
+              </span>
+            )}
             {mensagem.tipo === 'conflito' && (
               <span className="acoes-linha">
                 <button type="button" className="botao" onClick={() => void salvar(true)}>
@@ -728,7 +799,7 @@ function FichaDoPaciente({ pacienteId }: { pacienteId: string }) {
   const [verEvolucao, setVerEvolucao] = useState(false);
   const plantao = useCarregar(
     async (b) => {
-      const lista = await b.listarPlantao();
+      const [lista, unidade] = await Promise.all([b.listarPlantao(), carregarFaixas(b)]);
       const p = lista.find((x) => x.pacienteId === pacienteId) ?? null;
       // Reinternação sem ficha ainda: a história pregressa vem da internação passada.
       let internacaoAnterior: FichaPlantao | null = null;
@@ -736,7 +807,7 @@ function FichaDoPaciente({ pacienteId }: { pacienteId: string }) {
         const passada = (await b.listarInternacoes(pacienteId)).filter((i) => i.id !== p.internacaoId).at(-1);
         if (passada) internacaoAnterior = (await b.listarFichas(passada.id))[0] ?? null;
       }
-      return { lista, p, internacaoAnterior };
+      return { lista, p, internacaoAnterior, unidade };
     },
     [pacienteId, abertura],
   );
@@ -808,7 +879,8 @@ function FichaDoPaciente({ pacienteId }: { pacienteId: string }) {
             <summary>Gráficos de evolução desta internação</summary>
             {verEvolucao && <EvolucaoPlantao key={abertura} pacienteId={pacienteId} internacaoId={p.internacaoId} />}
           </details>
-          <Formulario key={`${p.internacaoId}-${abertura}`} paciente={p} internacaoAnterior={plantao.dados!.internacaoAnterior} proximoDe={(d) => proximoSemFicha(lista, p.internacaoId, d)} onSalvo={() => reabrir(true)} onRecarregar={() => reabrir(false)} />
+          {plantao.dados!.unidade.falhou && <p className="aviso">{AVISO_FAIXAS}</p>}
+          <Formulario key={`${p.internacaoId}-${abertura}`} faixas={plantao.dados!.unidade.faixas} paciente={p} internacaoAnterior={plantao.dados!.internacaoAnterior} proximoDe={(d) => proximoSemFicha(lista, p.internacaoId, d)} onSalvo={() => reabrir(true)} onRecarregar={() => reabrir(false)} />
           {fichas.dados && fichas.dados.length > 0 && (
             <section className="secao" aria-labelledby="titulo-fichas">
               <h2 id="titulo-fichas">Versões salvas</h2>

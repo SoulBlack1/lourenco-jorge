@@ -1,4 +1,5 @@
 import type { Respostas } from '../escalas/tipos';
+import type { FaixaUnidade, NovaFaixa } from '../formularios/alertas';
 import type { FichaNoTempo } from '../formularios/evolucao-plantao';
 import type { DadosPlantao, EscalaNoPlantao, FichaPlantao, Turno } from '../formularios/plantao';
 
@@ -289,12 +290,20 @@ export interface Backend {
   /** Prazos do paciente na internação aberta. */
   listarReavaliacoes(pacienteId: string): Promise<Reavaliacao[]>;
 
+  /** Faixas de referência definidas pela coordenação. Vazio: valem as do app. */
+  listarFaixas(): Promise<FaixaUnidade[]>;
+  definirFaixa(nova: NovaFaixa): Promise<void>;
+  /** Volta à faixa do app. A anterior continua no histórico do banco. */
+  removerFaixa(faixa: FaixaUnidade): Promise<void>;
+
   temposPorEscala(): Promise<TempoEscala[]>;
   painelUnidade(escalas: string[]): Promise<PainelUnidade>;
 
   /** Só a coordenação. Cada exportação fica registrada. */
   exportarPesquisa(pedido: { protocolo: string; finalidade: string }): Promise<LinhaPesquisa[]>;
   listarExportacoes(): Promise<Exportacao[]>;
+  /** Só a coordenação. Registra quem exportou os dados de um paciente, e para quê, antes de gerar o arquivo. */
+  registrarExportacaoPaciente(pedido: { internacaoId: string; finalidade: string }): Promise<void>;
 
   /** Todos os internados, com a ficha de plantão mais recente (se houver) e as escalas da internação, por leito. */
   listarPlantao(): Promise<PacienteNoPlantao[]>;

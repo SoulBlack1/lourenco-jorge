@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { ehBackendDemo } from '../lib/backend-demo';
+import { useFila } from '../lib/fila';
 import { mensagemDe } from '../lib/erros';
 import { apagarTodosRascunhos } from '../lib/rascunho';
 import { useSessao } from '../lib/sessao';
 
 export function Topo() {
   const { backend, estado, erro, recarregar, sair: encerrar } = useSessao();
+  const fila = useFila();
   const navegar = useNavigate();
   const [confirmandoApagar, setConfirmandoApagar] = useState(false);
   const [erroSair, setErroSair] = useState<string | null>(null);
@@ -14,8 +16,11 @@ export function Topo() {
 
   async function sair() {
     setErroSair(null);
+    const n = fila.itens.length;
+    if (n > 0 && !window.confirm(`${n === 1 ? 'Há 1 ficha guardada' : `Há ${n} fichas guardadas`} neste aparelho que ainda não ${n === 1 ? 'foi enviada' : 'foram enviadas'}. Sair apaga. Sair mesmo assim?`)) return;
     try {
       await encerrar();
+      await fila.apagarTudo().catch(() => undefined);
     } catch (e) {
       setErroSair(`Você ainda não saiu. ${mensagemDe(e, 'Tente de novo.')}`);
       return;
@@ -79,6 +84,7 @@ export function Topo() {
                   onClick={() => {
                     backend.apagarTudo();
                     apagarTodosRascunhos();
+                    void fila.apagarTudo();
                     setConfirmandoApagar(false);
                     navegar('/entrar', { replace: true });
                   }}

@@ -4,7 +4,8 @@ import { progressoGeral, progressoPorDominio } from '../escalas/apresentacao';
 import { calcularPontuacao, ehNumerico, pontuacaoMinima, todosOsItens } from '../escalas/pontuacao';
 import type { DefinicaoEscala, Respostas } from '../escalas/tipos';
 import { buscarEscala } from '../escalas/registro';
-import { aplicarSugestoes, ESCALAS_COM_REAPROVEITAMENTO, sugestoesParaEscala, type FonteEscala } from '../formularios/reaproveitar';
+import { PrimeiroDiaCti } from './PrimeiroDiaCti';
+import { aplicarSugestoes, ESCALAS_COM_REAPROVEITAMENTO, sugestoesParaEscala, type FonteEscala, type Sugestao } from '../formularios/reaproveitar';
 import { duracaoEmSegundos, montarRegistro } from '../lib/avaliacoes';
 import { useConferencias } from '../lib/conferencias';
 import { ErroJaGravada, ErroSemConexao, mensagemDe } from '../lib/erros';
@@ -267,6 +268,13 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
   const resumo = valorResultado(escala, resultado);
   const proxima = pacote?.escalas.slice(pacote.escalas.indexOf(escala.id) + 1).map(buscarEscala).find((e) => e !== undefined);
 
+  /** Entra como resposta automática: mostra de onde veio e pode ser trocada. */
+  function usarDasFichas(sugeridas: Sugestao[]) {
+    setRespostas((r) => ({ ...Object.fromEntries(sugeridas.map((s) => [s.itemId, s.pontos])), ...r }));
+    setAutomaticos((a) => ({ ...a, ...Object.fromEntries(sugeridas.map((s) => [s.itemId, `Das fichas: ${s.origem}`])) }));
+    setStatus(null);
+  }
+
   return (
     <div className="lancamento">
       <form ref={formulario} className="formulario" onSubmit={(e) => e.preventDefault()} noValidate>
@@ -287,6 +295,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
             </span>
           </div>
         )}
+        {escala.id === 'apache-ii' && pacienteId !== '' && !antigo && <PrimeiroDiaCti key={pacienteId} pacienteId={pacienteId} respondidos={Object.keys(respostas)} onUsar={usarDasFichas} />}
         {escala.dominios.map((dominio) => {
           const p = porDominio.get(dominio.id);
           return (

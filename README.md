@@ -92,6 +92,31 @@ Respostas de uma avaliação anterior não são copiadas para a nova. Regra nova
 - Abaixo de 18 anos (campo Idade), os alertas ficam desligados. Sem idade, valem as faixas de adulto.
 - Nada disso é gravado: é recalculado do que foi digitado. Mudar uma faixa muda também as setas das fichas antigas.
 
+### Faixas por sexo, gestação e unidade
+
+- O campo **Sexo** da ficha (Feminino, Gestante, Masculino) ajusta Hb, HTC e creatinina; na gestação, também pH, PCO₂ e HCO₃. Sem o campo, valem as faixas gerais.
+- Para gestante, o app não sugere distúrbio ácido-base: as regras de compensação partem de PCO₂ 40 e HCO₃ 24.
+- **Coordenação → Faixas dos alertas** troca a faixa por grupo e idade, com fonte obrigatória. O banco guarda todas as mudanças (`faixas_referencia`, só inserção). Sem a migration ou sem mudança, valem as do app.
+- Os gráficos de evolução desenham a faixa do paciente no fundo.
+
+## Ventilação e primeiro dia de CTI
+
+`src/formularios/ventilacao.ts` agrupa as fichas em períodos de suporte e mostra, no APACHE II, o pior valor registrado no dia da entrada no CTI e no seguinte. A ficha não tem hora: por isso os valores só entram quando a pessoa toca em “Usar”.
+
+## Ficha sem internet
+
+Se salvar a ficha falhar por falta de rede, a pessoa pode guardá-la no aparelho (`src/lib/fila-fichas.ts`). O envio é automático quando a rede volta, **com o app aberto**. O conteúdo fica cifrado no IndexedDB e some ao enviar, ao sair e depois de 48 horas. Se outra pessoa salvou antes, a fila não envia: quem escreveu decide na ficha.
+
+Limites: abrir ou recarregar o app sem rede ainda não funciona, e as avaliações por escala não entram na fila. A cifra não protege um aparelho desbloqueado com a sessão aberta.
+
+## Exportar em FHIR
+
+Na página do paciente, a coordenação baixa uma internação em FHIR R4. Ver `docs/fhir.md`.
+
+## Projetos de referência
+
+O que foi adaptado, de onde e com que licença: `docs/creditos.md`.
+
 ## Pacientes de teste
 
 No modo de demonstração (`npm run dev` sem `.env.local`), a entrada oferece 15 pacientes inventados com fichas de plantão, e a faixa do topo leva ao **Roteiro de teste**. Os casos ficam em `src/lib/pacientes-teste.ts`, e o teste confere que cada ficha mostra o que o roteiro promete. Eles não entram no banco real.
