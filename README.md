@@ -108,7 +108,7 @@ Os gráficos mostram a variação com sinal (+5, −2), mas não dizem se é mel
 
 ## Banco
 
-Projeto Supabase: **lourenco-jorge** (`yvvlxazvbkjhazkuagxg`, região São Paulo). As sete migrations abaixo já foram aplicadas nele em 21/12/2026, com os mesmos números de versão dos arquivos, e os avisos de segurança do Supabase ficaram sem pendências.
+Projeto Supabase: **lourenco-jorge** (`yvvlxazvbkjhazkuagxg`, região São Paulo). As oito migrations abaixo já foram aplicadas nele em 21/12/2026, com os mesmos números de versão dos arquivos, e os avisos de segurança do Supabase ficaram sem pendências.
 
 1. `20261221222051_avaliacoes.sql`: tabela `avaliacoes`.
 2. `20261221222352_profissionais_pacientes.sql`: tabelas `profissionais` e `pacientes`, avaliação ligada ao paciente (`paciente_id`) e regras de acesso da equipe:
@@ -125,11 +125,13 @@ Da fase 1 (o site anterior também funciona com elas):
 6. `20261221233132_resumo_pacientes.sql`: view `resumo_pacientes`, que respeita o RLS.
 7. `20261221233148_anulacoes.sql`: tabela `anulacoes`, só de inserção.
 
+Depois da fase 1:
+
+8. `20261222000108_sugestoes.sql`: duas etapas, conferências, pacotes, prazos, painel da unidade, tempo de preenchimento e exportação. As ações da coordenação exigem o segundo fator.
+
 Antes da fase 1, os dados foram copiados para o schema `copia_antes_fase1`, que a API não expõe; apague-o quando a fase 1 estiver estável.
 
-**Ainda não aplicada:** `20261222120000_sugestoes.sql` (duas etapas, conferências, pacotes, prazos, painel, tempo e exportação). Aplicar **antes** de publicar o site que a usa. Depois dela, as ações da coordenação passam a exigir o segundo fator.
-
-**Também não aplicada**, para alguns dias depois, com backup feito: `supabase/pendentes/etapa2_remover_colunas_antigas.sql`.
+**Ainda não aplicada**, para alguns dias depois, com backup feito: `supabase/pendentes/etapa2_remover_colunas_antigas.sql`.
 
 `supabase/testes/rodar.sh` aplica as migrations num Postgres local descartável (com um mínimo simulado do Supabase) e confere essas regras:
 
