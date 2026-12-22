@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useSessao } from '../lib/sessao';
 import { ErroCarregar } from './ErroCarregar';
@@ -5,10 +6,21 @@ import { ProvedorConferencias } from '../lib/conferencias';
 import { PaginaSegundoFator } from '../paginas/PaginaConta';
 import { PaginaAcessoPendente } from '../paginas/PaginaEntrar';
 
+/** Intervalo mínimo entre duas conferências do acesso ao trocar de página. */
+const CONFERIR_ACESSO_MS = 60_000;
+
 /** Só mostra as rotas internas para profissional com acesso liberado. */
 export function RotaProtegida() {
   const { estado, erro, recarregar, saiu } = useSessao();
   const local = useLocation();
+  // O acesso pode mudar com o app aberto (autenticador ativado em outro aparelho, acesso desligado). Confere ao trocar
+  // de página, e não a qualquer hora, para nunca fechar um formulário no meio do preenchimento.
+  const conferidoEm = useRef(Date.now());
+  useEffect(() => {
+    if (Date.now() - conferidoEm.current < CONFERIR_ACESSO_MS) return;
+    conferidoEm.current = Date.now();
+    recarregar();
+  }, [local.pathname, recarregar]);
   if (estado.tipo === 'carregando') {
     return (
       <main id="conteudo">

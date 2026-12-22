@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { AuthSessionMissingError, type SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import { resumoPorEscala } from '../escalas/evolucao';
 import { buscarEscala } from '../escalas/registro';
@@ -143,11 +143,12 @@ describe('exportação', () => {
 });
 
 describe('segundo fator', () => {
-  function backendCom(nivel: { currentLevel: string; nextLevel: string }) {
+  const tokens: unknown[] = [];
+  function backendCom(nivel: { currentLevel: string; nextLevel: string } | null, erro: unknown = null) {
     const perfil = { id: 'u', nome: 'Eva', email: 'e', papel: 'coordenador', ativo: true };
     const consulta = { select: () => consulta, eq: () => consulta, maybeSingle: async () => ({ data: perfil, error: null }) };
     return criarBackendSupabase({
-      auth: { getSession: async () => ({ data: { session: { user: { id: 'u', email: 'e@x' } } }, error: null }), mfa: { getAuthenticatorAssuranceLevel: async () => ({ data: nivel, error: null }) } },
+      auth: { getSession: async () => ({ data: { session: { access_token: 't', user: { id: 'u', email: 'e@x' } } }, error: null }), mfa: { getAuthenticatorAssuranceLevel: async (t?: string) => (tokens.push(t), { data: nivel, error: erro }) } },
       from: () => consulta,
     } as unknown as SupabaseClient);
   }
@@ -155,5 +156,10 @@ describe('segundo fator', () => {
     expect(await backendCom({ currentLevel: 'aal1', nextLevel: 'aal2' }).estadoAtual()).toEqual({ tipo: 'segundo-fator', email: 'e@x' });
     expect(await backendCom({ currentLevel: 'aal2', nextLevel: 'aal2' }).estadoAtual()).toMatchObject({ tipo: 'ativo', duasEtapas: true });
     expect(await backendCom({ currentLevel: 'aal1', nextLevel: 'aal1' }).estadoAtual()).toMatchObject({ tipo: 'ativo', duasEtapas: false });
+    // Sem o token, a resposta sairia da cópia guardada no aparelho, que pode estar velha.
+    expect(tokens).toEqual(['t', 't', 't']);
+  });
+  it('sessão encerrada no servidor pede para entrar de novo', async () => {
+    expect(await backendCom(null, new AuthSessionMissingError()).estadoAtual()).toEqual({ tipo: 'anonimo' });
   });
 });

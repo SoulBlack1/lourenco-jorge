@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { isAuthSessionMissingError, type SupabaseClient } from '@supabase/supabase-js';
 import { normalizarBusca } from '../escalas/apresentacao';
 import { mesmoConteudo } from './avaliacoes';
 import { validarFaixa, type FaixaUnidade, type Grupo } from '../formularios/alertas';
@@ -245,7 +245,11 @@ export function criarBackendSupabase(cliente: SupabaseClient): Backend {
         .maybeSingle();
       if (error) throw traduzirErro(error);
       if (!perfil || !perfil.ativo) return { tipo: 'pendente', email: usuario.email ?? '' };
-      const { data: nivel, error: erroNivel } = await cliente.auth.mfa.getAuthenticatorAssuranceLevel();
+      // Com o token, a pergunta vai ao servidor. A sessão guardada no aparelho não sabe que o autenticador foi ativado
+      // em outro lugar: o banco já não devolveria nada, e a tela mostraria listas vazias em vez de pedir o código.
+      const { data: nivel, error: erroNivel } = await cliente.auth.mfa.getAuthenticatorAssuranceLevel(data.session!.access_token);
+      // Sessão encerrada no servidor (ativar o autenticador encerra as outras): é preciso entrar de novo.
+      if (erroNivel && isAuthSessionMissingError(erroNivel)) return { tipo: 'anonimo' };
       if (erroNivel) throw traduzirErro(erroNivel);
       if (nivel.nextLevel === 'aal2' && nivel.currentLevel !== 'aal2') return { tipo: 'segundo-fator', email: usuario.email ?? '' };
       return {
