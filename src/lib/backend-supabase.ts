@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { normalizarBusca } from '../escalas/apresentacao';
 import { mesmoConteudo } from './avaliacoes';
+import { validarFaixa, type FaixaUnidade, type Grupo } from '../formularios/alertas';
 import type { FichaNoTempo } from '../formularios/evolucao-plantao';
 import type { DadosPlantao, EscalaNoPlantao, Turno } from '../formularios/plantao';
 import { ehFalhaDeRede, ErroFichaMudou, ErroJaGravada, ErroSemConexao } from './erros';
@@ -24,6 +25,7 @@ import {
   validarConferencia,
   validarData,
   validarExportacao,
+  validarFinalidade,
   validarIntervalo,
   validarMotivo,
   validarMudancas,
@@ -175,7 +177,13 @@ function padraoBusca(busca: string): string {
   return `%${normalizarBusca(busca).replace(/[\\%_]/g, '\\$&')}%`;
 }
 
+/** Tabela ou view que ainda não existe: a migration não foi aplicada. */
+function faltaNoBanco(e: { code?: string }): boolean {
+  return e.code === 'PGRST205' || e.code === '42P01';
+}
+
 function daCoordenacao(e: { message: string; code?: string }): Error {
+  if (faltaNoBanco(e)) return new Error('O banco ainda não tem esta função. A migration nova precisa ser aplicada antes.');
   return e.code === '42501' ? new Error('Só a coordenação, com a verificação em duas etapas ativa, pode fazer isso.') : traduzirErro(e);
 }
 
@@ -473,6 +481,40 @@ export function criarBackendSupabase(cliente: SupabaseClient): Backend {
       return data.map((l) => ({ escalaId: l.escala_id as string, ultima: l.ultima as string, horas: l.horas as number, venceEm: l.vence_em as string }));
     },
 
+    async listarFaixas() {
+      const { data, error } = await cliente
+        .from('faixas_atuais')
+        .select('variavel, grupo, idade_de, critico_ate, de, ate, critico_desde, fonte, definida_por, definida_em');
+      // O site pode ser publicado antes da migration: sem a tabela, valem as faixas do app.
+      if (error && faltaNoBanco(error)) return [];
+      if (error) throw traduzirErro(error);
+      return data.map((l): FaixaUnidade => ({
+        variavel: l.variavel as string,
+        grupo: l.grupo as Grupo,
+        idadeDe: l.idade_de as number | null,
+        criticoAte: l.critico_ate as number | null,
+        de: l.de as number | null,
+        ate: l.ate as number | null,
+        criticoDesde: l.critico_desde as number | null,
+        fonte: l.fonte as string,
+        definidaPor: l.definida_por as string,
+        definidaEm: l.definida_em as string,
+      }));
+    },
+
+    async definirFaixa(nova) {
+      const f = validarFaixa(nova);
+      const { error } = await cliente.from('faixas_referencia').insert({
+        variavel: f.variavel, grupo: f.grupo, idade_de: f.idadeDe, critico_ate: f.criticoAte, de: f.de, ate: f.ate, critico_desde: f.criticoDesde, fonte: f.fonte,
+      });
+      if (error) throw daCoordenacao(error);
+    },
+
+    async removerFaixa(f) {
+      const { error } = await cliente.from('faixas_referencia').insert({ variavel: f.variavel, grupo: f.grupo, idade_de: f.idadeDe, removida: true, fonte: 'Volta à faixa do app' });
+      if (error) throw daCoordenacao(error);
+    },
+
     async temposPorEscala() {
       const { data, error } = await cliente.from('tempo_por_escala').select('escala_id, medidas, mediana, p90').order('escala_id');
       if (error) throw traduzirErro(error);
@@ -551,6 +593,11 @@ export function criarBackendSupabase(cliente: SupabaseClient): Backend {
             : null,
         })),
       );
+    },
+
+    async registrarExportacaoPaciente({ internacaoId, finalidade }) {
+      const { error } = await cliente.from('exportacoes_paciente').insert({ internacao_id: internacaoId, finalidade: validarFinalidade(finalidade) });
+      if (error) throw daCoordenacao(error);
     },
 
     async listarFichas(internacaoId) {

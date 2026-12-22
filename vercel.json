@@ -4,7 +4,8 @@
     "deploymentEnabled": {
       "fluxo-dados-automaticos": false,
       "alertas-plantao": false,
-      "pacientes-ficticios": false
+      "pacientes-ficticios": false,
+      "melhorias-repositorios": false
     }
   },
   "framework": "vite",

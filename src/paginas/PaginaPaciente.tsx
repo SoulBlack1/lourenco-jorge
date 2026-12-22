@@ -1,6 +1,7 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ErroCarregar } from '../componentes/ErroCarregar';
 import { EvolucaoPlantao } from '../componentes/EvolucaoPlantao';
+import { ExportarFhir } from '../componentes/ExportarFhir';
 import { PainelPaciente } from '../componentes/PainelPaciente';
 import { useBackendAtivo, useCarregar, useSessao } from '../lib/sessao';
 
@@ -43,6 +44,7 @@ export function PaginaPaciente() {
       ) : (
         internacoes.dados &&
         avaliacoes.dados && (
+          <>
           <PainelPaciente
             key={pacienteId}
             paciente={paciente.dados}
@@ -63,6 +65,8 @@ export function PaginaPaciente() {
                 : undefined
             }
           />
+          {estado.tipo === 'ativo' && estado.profissional.papel === 'coordenador' && estado.duasEtapas !== false && <ExportarFhir key={`fhir-${pacienteId}`} internacoes={internacoes.dados} avaliacoes={avaliacoes.dados} />}
+          </>
         )
       )}
     </main>

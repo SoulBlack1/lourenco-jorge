@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { ErroCarregar } from '../../componentes/ErroCarregar';
+import { AVISO_FAIXAS, carregarFaixas } from '../../lib/faixas';
 import { useCarregar } from '../../lib/sessao';
 import { FichaImpressa } from './FichaImpressa';
 
@@ -8,6 +9,7 @@ export function PaginaImprimirPlantao() {
   const [parametros] = useSearchParams();
   const pacienteId = parametros.get('paciente');
   const versao = parametros.get('versao');
+  const unidade = useCarregar(carregarFaixas, []);
   const plantao = useCarregar(
     async (b) => {
       const lista = (await b.listarPlantao()).filter((p) => !pacienteId || p.pacienteId === pacienteId);
@@ -28,6 +30,7 @@ export function PaginaImprimirPlantao() {
         </nav>
         <h1>Imprimir plantão</h1>
         <ErroCarregar erro={plantao.erro} onTentar={plantao.atualizar} />
+        {unidade.dados?.falhou && <p className="aviso">{AVISO_FAIXAS}</p>}
         {plantao.carregando && <p className="dica" role="status">Carregando…</p>}
         {plantao.dados && (
           <>
@@ -38,14 +41,14 @@ export function PaginaImprimirPlantao() {
             {semFicha.length > 0 && (
               <p className="aviso">Sem ficha, fora da impressão: {semFicha.map((p) => p.leito ?? p.prontuario).join(', ')}.</p>
             )}
-            <button type="button" className="botao botao-primario" disabled={comFicha.length === 0} onClick={() => window.print()}>
+            <button type="button" className="botao botao-primario" disabled={comFicha.length === 0 || !unidade.dados} onClick={() => window.print()}>
               Imprimir ou salvar em PDF
             </button>
           </>
         )}
       </div>
-      {comFicha.map((p) => (
-        <FichaImpressa key={p.internacaoId} ficha={p.ficha!} paciente={p} escalas={p.escalas} />
+      {unidade.dados && comFicha.map((p) => (
+        <FichaImpressa key={p.internacaoId} ficha={p.ficha!} paciente={p} escalas={p.escalas} faixas={unidade.dados!.faixas} />
       ))}
     </main>
   );

@@ -2,6 +2,7 @@
  * Séries dos gráficos da passagem de plantão, montadas a partir das fichas salvas e das avaliações.
  * Só organiza o que foi digitado: não interpreta, não preenche dia sem registro e não inventa valor.
  */
+import { menorDeIdade, perfilDe, referenciasPara, type FaixaUnidade } from './alertas';
 import { diaLocal } from '../lib/validacao';
 import { calcularPF, diasDesde, EXAMES, GASOMETRIA, lerNumero, mecanica, type ColunaExames, type Turno } from './plantao';
 
@@ -30,6 +31,8 @@ export interface SerieNoTempo {
   pontos: PontoNoTempo[];
   /** Eixo fixo, para escalas com limites conhecidos. */
   dominio?: [number, number];
+  /** Faixa de referência do paciente, na unidade do gráfico. */
+  faixa?: [number | null, number | null];
 }
 
 export interface EvolucaoPlantao {
@@ -180,10 +183,27 @@ export function montarEvolucao(fichas: FichaNoTempo[], ims: { em: string; valor:
   };
 }
 
+/**
+ * Põe a faixa de referência em cada série. A P0.1 fica de fora: o gráfico mostra o sinal digitado, e a faixa é sem sinal.
+ * Abaixo de 18 anos nenhuma faixa vale.
+ */
+export function comFaixas(series: SerieNoTempo[], valores: Record<string, string>, faixas: FaixaUnidade[]): SerieNoTempo[] {
+  if (menorDeIdade(valores)) return series;
+  const referencias = referenciasPara(perfilDe(valores), faixas);
+  return series.map((s) => {
+    const ref = s.id === 'po1' ? undefined : referencias.get(s.id);
+    if (!ref) return s;
+    const escala = s.id === 'leuc' ? 1000 : 1;
+    const [min, max] = ref.faixa;
+    return { ...s, faixa: [min === null ? null : min / escala, max === null ? null : max / escala] };
+  });
+}
+
 /** Limites do eixo com folga; com um valor só, ele fica no meio. */
 export function dominioDaSerie(s: SerieNoTempo): [number, number] {
   if (s.dominio) return s.dominio;
-  const ys = s.pontos.flatMap((p) => (p.y === null ? [] : [p.y]));
+  // A faixa entra na conta do eixo: sem ela, um valor muito fora apareceria sem o que comparar.
+  const ys = [...s.pontos.flatMap((p) => (p.y === null ? [] : [p.y])), ...(s.faixa ?? []).flatMap((x) => (x === null ? [] : [x]))];
   const min = Math.min(...ys);
   const max = Math.max(...ys);
   const folga = (max - min) * 0.15 || Math.abs(max) * 0.1 || 1;

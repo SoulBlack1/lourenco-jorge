@@ -111,12 +111,16 @@ export function validarIntervalo(horas: number | null): number | null {
   return horas;
 }
 
+export function validarFinalidade(finalidade: string): string {
+  const limpa = finalidade.trim();
+  if (limpa.length < 10) throw new Error('Descreva a finalidade (pelo menos 10 letras).');
+  return limpa.slice(0, 500);
+}
+
 export function validarExportacao(p: { protocolo: string; finalidade: string }) {
   const protocolo = p.protocolo.trim();
-  const finalidade = p.finalidade.trim();
   if (protocolo.length < 5) throw new Error('Informe o número do protocolo (CAAE ou equivalente).');
-  if (finalidade.length < 10) throw new Error('Descreva a finalidade (pelo menos 10 letras).');
-  return { protocolo, finalidade };
+  return { protocolo, finalidade: validarFinalidade(p.finalidade) };
 }
 
 /** Leito em ordem natural (4 antes de 10); quem não tem leito vai para o fim. */

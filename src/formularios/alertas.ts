@@ -20,6 +20,7 @@ export const FONTES = {
   p01: { nome: 'Telias et al., AJRCCM 2020;201(9):1086', url: 'https://pubmed.ncbi.nlm.nih.gov/32097569/' },
   news: { nome: 'Royal College of Physicians, NEWS2, 2017', url: 'https://www.rcp.ac.uk/media/a4ibkkbf/news2-final-report_0_0.pdf' },
   irpa: { nome: 'Insuficiência respiratória aguda, revisão, PubMed 38432694', url: 'https://pubmed.ncbi.nlm.nih.gov/38432694/' },
+  gestacao: { nome: 'Alterações respiratórias na gestação normal, NIHMS1763708, tabela 1', url: 'https://pmc.ncbi.nlm.nih.gov/articles/mid/NIHMS1763708/table/T1' },
   sdra: { nome: 'Matthay et al., definição global de SDRA, AJRCCM 2024;209(1):37', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10870872/' },
 } as const;
 export type Fonte = keyof typeof FONTES;
@@ -36,7 +37,38 @@ export interface Referencia {
   plausivel: [number, number];
   nota?: string;
   fontes: Fonte[];
+  /** Preenchida quando a coordenação trocou a faixa: vale esta fonte, e não `fontes`. */
+  daUnidade?: FaixaUnidade;
 }
+
+export const GRUPOS = { todos: 'Todos os adultos', mulher: 'Mulher', homem: 'Homem', gestante: 'Gestante' } as const;
+export type Grupo = keyof typeof GRUPOS;
+
+/** Faixa definida pela coordenação. A chave é variável + grupo + idade. */
+export interface NovaFaixa {
+  variavel: string;
+  grupo: Grupo;
+  /** Vale desta idade para cima; nulo = qualquer adulto. */
+  idadeDe: number | null;
+  criticoAte: number | null;
+  de: number | null;
+  ate: number | null;
+  criticoDesde: number | null;
+  /** De onde veio: laudo do laboratório, protocolo da unidade. */
+  fonte: string;
+}
+export interface FaixaUnidade extends NovaFaixa {
+  definidaPor: string;
+  definidaEm: string;
+}
+
+export interface Perfil {
+  grupo: Exclude<Grupo, 'todos'> | null;
+  idade: number | null;
+}
+export const PERFIL_GERAL: Perfil = { grupo: null, idade: null };
+const GRUPO_DO_SEXO: Record<string, Perfil['grupo']> = { Feminino: 'mulher', Masculino: 'homem', Gestante: 'gestante' };
+export const perfilDe = (valores: Record<string, string>): Perfil => ({ grupo: GRUPO_DO_SEXO[valores.sexo ?? ''] ?? null, idade: lerNumero(valores.idade) });
 
 const r = (id: string, rotulo: string, unidade: string, faixa: Referencia['faixa'], plausivel: [number, number], fontes: Fonte[], extra: Pick<Referencia, 'critico' | 'nota'> = {}): Referencia => ({
   id, rotulo, unidade, faixa, plausivel, fontes, ...extra,
@@ -69,9 +101,66 @@ export const REFERENCIAS: Referencia[] = [
 const porId = new Map(REFERENCIAS.map((x) => [x.id, x]));
 export const referencia = (id: string): Referencia | undefined => porId.get(id);
 
+/** O que muda nas faixas do app conforme o sexo e a gestação. O resto é igual para todo adulto. */
+const POR_GRUPO: Partial<Record<Exclude<Grupo, 'todos'>, Record<string, Pick<Referencia, 'faixa' | 'nota'> & { fontes?: Fonte[] }>>> = {
+  mulher: { htc: { faixa: [37, 47] }, hb: { faixa: [12, 16] }, cr: { faixa: [null, 1.1] } },
+  homem: { htc: { faixa: [42, 50] }, hb: { faixa: [14, 18] }, cr: { faixa: [null, 1.3] } },
+  gestante: {
+    ph: { faixa: [7.4, 7.47], fontes: ['gestacao', 'thomas'] },
+    pco2: { faixa: [28, 32], fontes: ['gestacao', 'thomas'] },
+    hco3: { faixa: [18, 22], fontes: ['gestacao', 'sunnybrook'] },
+    ...Object.fromEntries((['htc', 'hb', 'cr'] as const).map((id) => [id, { faixa: ({ htc: [37, 47], hb: [12, 16], cr: [null, 1.1] } as const)[id] as unknown as Referencia['faixa'], nota: 'Faixa de mulher não gestante: na gestação, valores menores são comuns.' }])),
+  },
+};
+
+export type Referencias = Map<string, Referencia>;
+
+function daUnidade(faixas: FaixaUnidade[], variavel: string, grupo: Grupo, idade: number | null): FaixaUnidade | undefined {
+  return faixas
+    .filter((f) => f.variavel === variavel && f.grupo === grupo && (f.idadeDe === null || (idade !== null && idade >= f.idadeDe)))
+    .sort((a, b) => (b.idadeDe ?? -1) - (a.idadeDe ?? -1))[0];
+}
+
+/**
+ * A faixa que vale para cada variável neste paciente, da mais específica para a mais geral. A da unidade vence a do
+ * app, com uma exceção: "todos os adultos" não apaga a faixa de gestante, que é outra fisiologia.
+ */
+export function referenciasPara(perfil: Perfil, faixas: FaixaUnidade[] = []): Referencias {
+  return new Map(
+    REFERENCIAS.map((base) => {
+      const { grupo, idade } = perfil;
+      const doApp = grupo ? POR_GRUPO[grupo]?.[base.id] : undefined;
+      const propria = doApp ? { ...base, nota: undefined, ...doApp, fontes: doApp.fontes ?? base.fontes } : base;
+      const u = (g: Grupo) => daUnidade(faixas, base.id, g, idade);
+      const escolhida = grupo === 'gestante' ? (u('gestante') ?? (doApp?.fontes ? undefined : (u('mulher') ?? u('todos')))) : ((grupo && u(grupo)) ?? u('todos'));
+      if (!escolhida) return [base.id, propria];
+      const { criticoAte, criticoDesde, de, ate } = escolhida;
+      const critico = { ...(criticoAte !== null && { ate: criticoAte }), ...(criticoDesde !== null && { desde: criticoDesde }) };
+      return [base.id, { ...propria, faixa: [de, ate], critico, daUnidade: escolhida, nota: base.id === 'fr' || base.id === 'po1' ? base.nota : undefined }];
+    }),
+  );
+}
+
+/** Confere a faixa antes de gravar. As mesmas regras de ordem estão no banco. */
+export function validarFaixa(n: NovaFaixa): NovaFaixa {
+  const ref = porId.get(n.variavel);
+  if (!ref) throw new Error('Variável sem referência no app.');
+  if (n.de === null && n.ate === null) throw new Error('Preencha pelo menos um limite da faixa.');
+  const ordem = [n.criticoAte, n.de, n.ate, n.criticoDesde];
+  const usados = ordem.filter((x): x is number => x !== null);
+  for (const x of usados) {
+    if (!Number.isFinite(x) || x < ref.plausivel[0] || x > ref.plausivel[1]) throw new Error(`Confira os números: ${ref.rotulo} vai de ${br(ref.plausivel[0])} a ${br(ref.plausivel[1])}${ref.unidade && ` ${ref.unidade}`}.`);
+  }
+  if (usados.some((x, i) => i > 0 && x <= usados[i - 1]!)) throw new Error('Os limites precisam estar em ordem: crítico baixo, mínimo, máximo, crítico alto.');
+  if (n.idadeDe !== null && (!Number.isInteger(n.idadeDe) || n.idadeDe < 18 || n.idadeDe > 120)) throw new Error('A idade vai de 18 a 120 anos.');
+  const fonte = n.fonte.trim();
+  if (fonte.length < 5) throw new Error('Diga de onde veio a faixa (laboratório ou protocolo).');
+  return { ...n, fonte: fonte.slice(0, 300) };
+}
+
 /** Variáveis da ficha sem faixa única, com o motivo. */
 export const SEM_FAIXA = [
-  { rotulo: 'VT', motivo: 'depende do peso predito (6 a 8 mL/kg; na SDRA, 4 a 8), e a ficha não tem altura nem sexo.' },
+  { rotulo: 'VT', motivo: 'depende do peso predito (6 a 8 mL/kg; na SDRA, 4 a 8), e a ficha não tem altura.' },
   { rotulo: 'PEEP, PS/PC, FiO₂, fluxo, T ins e VM', motivo: 'são ajustes: o valor certo depende do paciente e do modo.' },
   { rotulo: 'Cest', motivo: 'depende do tamanho do pulmão; acompanhe a tendência nos gráficos.' },
 ];
@@ -80,7 +169,7 @@ const br = (n: number, casas = 2) => n.toLocaleString('pt-BR', { maximumFraction
 
 export function textoFaixa(ref: Referencia): string {
   const [min, max] = ref.faixa;
-  if (ref.id === 'pf') return 'acima de 300';
+  if (ref.id === 'pf' && !ref.daUnidade) return 'acima de 300';
   if (min === null) return `até ${br(max!)}`;
   if (max === null) return `${br(min)} ou mais`;
   return `${br(min).replace('-', '−')} a ${br(max)}`;
@@ -105,8 +194,7 @@ export interface Avaliacao {
 }
 
 /** `null`: campo vazio, variável sem referência ou texto que não dá para ler como número. */
-export function avaliarValor(id: string, texto: string | undefined, emVmInvasiva = false): Avaliacao | null {
-  const ref = porId.get(id);
+export function avaliarValor(id: string, texto: string | undefined, emVmInvasiva = false, ref = porId.get(id)): Avaliacao | null {
   const n = lerValor(id, texto);
   if (!ref || n === null) return null;
   if (n < ref.plausivel[0] || n > ref.plausivel[1]) return { situacao: 'conferir', critico: false };
@@ -159,13 +247,14 @@ function anionGap(v: Record<string, number | null>): Hipotese[] {
 }
 
 /** Sugestões a partir de uma coleta. Vazio quando não há alteração ou faltam dados. */
-export function sugerirDisturbios(coluna: ColunaExames): Hipotese[] {
+export function sugerirDisturbios(coluna: ColunaExames, gestante = false): Hipotese[] {
   const v: Record<string, number | null> = {};
   for (const id of ['ph', 'pco2', 'po2', 'hco3', 'sao2', 'lac', 'na', 'cl', 'cr']) {
     const a = avaliarValor(id, coluna.valores[id]);
     v[id] = a && a.situacao !== 'conferir' ? lerValor(id, coluna.valores[id]) : null;
   }
-  return [...acidoBase(v), ...oxigenacao(v, coluna)];
+  // As regras de compensação partem de PCO₂ 40 e HCO₃ 24: na gestação, chamariam o normal de alcalose crônica.
+  return [...(gestante ? [] : acidoBase(v)), ...oxigenacao(v, coluna)];
 }
 
 function acidoBase(v: Record<string, number | null>): Hipotese[] {
@@ -293,6 +382,9 @@ export interface ResumoAlertas {
   dataGasometria: string | null;
   /** As faixas são de adulto: abaixo de 18 anos nada é avaliado. */
   menorDeIdade: boolean;
+  gestante: boolean;
+  /** As faixas usadas, já ajustadas ao paciente e à unidade. */
+  referencias: Referencias;
 }
 
 export const menorDeIdade = (valores: Record<string, string>): boolean => {
@@ -304,12 +396,15 @@ export const emVmInvasiva = (valores: Record<string, string>): boolean => (valor
 const DA_VENTILACAO = ['fr', 'pplato', 'dp', 'pcuff', 'po1'];
 
 /** Tudo o que está fora da faixa: ventilação do plantão e o último valor de cada exame até o dia da ficha. */
-export function resumirAlertas(dados: Pick<DadosPlantao, 'valores' | 'exames'>, dia: string): ResumoAlertas {
-  if (menorDeIdade(dados.valores)) return { alertas: [], criticos: 0, hipoteses: [], dataGasometria: null, menorDeIdade: true };
+export function resumirAlertas(dados: Pick<DadosPlantao, 'valores' | 'exames'>, dia: string, faixas: FaixaUnidade[] = []): ResumoAlertas {
+  const perfil = perfilDe(dados.valores);
+  const referencias = referenciasPara(perfil, faixas);
+  const gestante = perfil.grupo === 'gestante';
+  if (menorDeIdade(dados.valores)) return { alertas: [], criticos: 0, hipoteses: [], dataGasometria: null, menorDeIdade: true, gestante, referencias };
   const vm = emVmInvasiva(dados.valores);
   const { dp } = mecanica(dados.valores);
   const colunas = dados.exames.filter((e) => e.data <= dia).sort((a, b) => b.data.localeCompare(a.data));
-  const alertas = REFERENCIAS.flatMap((ref): Alerta[] => {
+  const alertas = [...referencias.values()].flatMap((ref): Alerta[] => {
     let texto: string | undefined;
     let data: string | null = null;
     if (DA_VENTILACAO.includes(ref.id)) texto = ref.id === 'dp' ? (dp === null ? undefined : br(dp, 1)) : dados.valores[ref.id];
@@ -318,7 +413,7 @@ export function resumirAlertas(dados: Pick<DadosPlantao, 'valores' | 'exames'>, 
       const coluna = colunas.find(ler);
       if (coluna) [texto, data] = [ler(coluna), coluna.data];
     }
-    const avaliacao = avaliarValor(ref.id, texto, vm);
+    const avaliacao = avaliarValor(ref.id, texto, vm, ref);
     if (!avaliacao || avaliacao.situacao === 'normal') return [];
     return [{ id: ref.id, rotulo: ref.rotulo, texto: texto!.trim(), data, avaliacao }];
   });
@@ -327,8 +422,10 @@ export function resumirAlertas(dados: Pick<DadosPlantao, 'valores' | 'exames'>, 
   return {
     alertas,
     criticos: alertas.filter((a) => a.avaliacao.critico).length,
-    hipoteses: gaso ? sugerirDisturbios(gaso) : [],
+    hipoteses: gaso ? sugerirDisturbios(gaso, gestante) : [],
     dataGasometria: gaso?.data ?? null,
     menorDeIdade: false,
+    gestante,
+    referencias,
   };
 }

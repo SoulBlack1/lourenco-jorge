@@ -1,5 +1,7 @@
 import { useId, useMemo, useState } from 'react';
-import { montarEvolucao, type SerieNoTempo } from '../formularios/evolucao-plantao';
+import { comFaixas, montarEvolucao, type FichaNoTempo, type SerieNoTempo } from '../formularios/evolucao-plantao';
+import { diasInvasiva, episodiosDeSuporte, TIPOS_SUPORTE } from '../formularios/ventilacao';
+import { carregarFaixas } from '../lib/faixas';
 import { useCarregar } from '../lib/sessao';
 import { ErroCarregar } from './ErroCarregar';
 import { dataCurta, PaineisNoTempo } from './PaineisNoTempo';
@@ -48,10 +50,38 @@ function Tabela({ id, dias, series }: { id: string; dias: string[]; series: Seri
   );
 }
 
+const plural = (n: number) => (n === 1 ? '1 dia' : `${n} dias`);
+
+/** Períodos em cada suporte, para ver de uma vez quanto tempo o paciente ficou no ventilador. */
+function EpisodiosDeSuporte({ fichas }: { fichas: FichaNoTempo[] }) {
+  const episodios = episodiosDeSuporte(fichas);
+  const invasiva = diasInvasiva(fichas);
+  if (episodios.length === 0) return null;
+  return (
+    <details className="episodios-suporte">
+      <summary>
+        Períodos de suporte{invasiva > 0 && `: ${plural(invasiva)} com ventilação invasiva registrada`}
+      </summary>
+      <ol>
+        {episodios.map((e) => (
+          <li key={`${e.tipo}-${e.de}`}>
+            <strong>{TIPOS_SUPORTE[e.tipo]}</strong>, {e.de === e.ate ? dataCurta(e.de) : `${dataCurta(e.de)} a ${dataCurta(e.ate)}`} ({plural(e.dias)})
+            {e.semRegistroAntes && <span className="dica"> · faltam fichas antes deste período</span>}
+          </li>
+        ))}
+      </ol>
+      <p className="dica">
+        Conta só os dias com ficha. TOT e TQT com ventilador são o mesmo período. Um período novo começa quando o suporte muda ou quando faltam 14 horas ou mais de registro.
+      </p>
+    </details>
+  );
+}
+
 /** Evolução do que foi registrado nas fichas de plantão de uma internação. */
 export function EvolucaoPlantao({ pacienteId, internacaoId }: { pacienteId: string; internacaoId: string }) {
   const fichas = useCarregar((b) => b.listarFichasNoTempo(internacaoId), [internacaoId]);
   const avaliacoes = useCarregar((b) => b.listarAvaliacoes({ pacienteId }), [pacienteId]);
+  const unidade = useCarregar(carregarFaixas, []);
   const [aba, setAba] = useState<Aba>('ventilacao');
   /** Medidas ligadas ou desligadas à mão; as outras seguem o padrão. */
   const [escolhas, setEscolhas] = useState<Record<string, boolean>>({});
@@ -80,7 +110,7 @@ export function EvolucaoPlantao({ pacienteId, internacaoId }: { pacienteId: stri
   if (!evolucao) return <p className="dica" role="status">Carregando gráficos…</p>;
   if (!fichas.dados?.length) return <p className="dica">Os gráficos aparecem depois da primeira ficha de plantão salva.</p>;
 
-  const series = evolucao[aba];
+  const series = comFaixas(evolucao[aba], fichas.dados[0]!.valores, unidade.dados?.faixas ?? []);
   // Só entra no gráfico o que tem número; texto como "não coletado" fica na tabela.
   const desenhaveis = series.filter((s) => s.pontos.some((p) => p.y !== null));
   const visiveis = desenhaveis.filter((s, i) => escolhas[s.id] ?? i < ABERTOS_NO_INICIO);
@@ -122,10 +152,11 @@ export function EvolucaoPlantao({ pacienteId, internacaoId }: { pacienteId: stri
             <p className="dica">Escolha uma medida para ver o gráfico.</p>
           )}
           <p className="dica">
-            Valores como foram digitados nas fichas, sem interpretação. O eixo de cada painel se ajusta aos valores do paciente.
+            Valores como foram digitados nas fichas. {visiveis.some((s) => s.faixa) && 'A faixa verde é a de referência, pelo sexo e pela idade da última ficha. '}O eixo de cada painel se ajusta aos valores do paciente.
             {textos > 0 && ` ${textos === 1 ? '1 valor não é número e aparece' : `${textos} valores não são números e aparecem`} só na tabela.`}
           </p>
           <Tabela id={idTabela} dias={evolucao.dias} series={series} />
+          <EpisodiosDeSuporte fichas={fichas.dados} />
         </>
       )}
     </div>

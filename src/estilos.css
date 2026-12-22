@@ -535,6 +535,8 @@ fieldset { border: 1px solid var(--borda); border-radius: var(--raio-p); backgro
 .amostra.tom-1 { background: var(--tom-1); }
 .amostra.tom-2 { background: var(--tom-2); }
 .amostra.tom-3 { background: var(--tom-3); }
+.faixa-referencia { fill: var(--sucesso); opacity: 0.15; }
+@media (prefers-color-scheme: dark) { .faixa-referencia { opacity: 0.26; } }
 .mira { stroke: var(--texto-2); stroke-width: 1; }
 .serie-linha { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .serie-ponto { stroke: var(--superficie); stroke-width: 2; }
@@ -610,6 +612,25 @@ fieldset { border: 1px solid var(--borda); border-radius: var(--raio-p); backgro
 }
 
 /* Fase 1: avisos com ação, paginação, internações, anulação */
+.linha-faixa { padding: 12px 0; border-bottom: 1px solid var(--borda); }
+.linha-faixa:last-child { border-bottom: 0; }
+.linha-faixa-topo, .faixas-unidade li { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.linha-faixa-topo > span, .faixas-unidade li > span { flex: 1 1 240px; min-width: 0; }
+.faixas-unidade { list-style: none; margin: 8px 0 0; padding: 0 0 0 12px; border-left: 3px solid var(--primaria); }
+.faixas-unidade li { padding: 4px 0; }
+.faixas-unidade small { display: block; color: var(--texto-2); }
+.editor-faixa { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; align-items: end; margin-top: 12px; }
+.editor-faixa label { display: grid; gap: 4px; font-weight: 600; font-size: 0.92rem; }
+.editor-faixa .editor-fonte, .editor-faixa .acoes-linha, .editor-faixa .erro { grid-column: 1 / -1; }
+.editor-faixa input, .editor-faixa select, .form-fhir input, .form-fhir select {
+  width: 100%; min-height: 44px; padding: 8px 10px; font: inherit; color: inherit; border: 1px solid var(--borda-forte); border-radius: var(--raio-p); background: var(--superficie);
+}
+.form-fhir { max-width: 60ch; margin-top: 8px; }
+.guardar-aparelho small { flex-basis: 100%; color: var(--texto-2); }
+.primeiro-dia { margin-bottom: 20px; }
+.primeiro-dia h2 { font-size: 1rem; margin: 0; }
+.primeiro-dia ul, .episodios-suporte ol { margin: 8px 0; padding-left: 20px; }
+.episodios-suporte { margin-top: 8px; }
 .aviso-acao { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin: 0 0 16px; }
 .aviso p { margin: 0 0 8px; }
 .faixa-conexao { position: sticky; top: 0; z-index: 12; }

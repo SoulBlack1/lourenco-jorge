@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { createBrowserRouter, createRoutesFromElements, Outlet, Route, RouterProvider } from 'react-router-dom';
+import { AvisoFila } from './componentes/AvisoFila';
 import { RotaProtegida } from './componentes/RotaProtegida';
 import { Topo } from './componentes/Topo';
+import { ProvedorFila } from './lib/fila';
 import { backendPadrao, ProvedorSessao } from './lib/sessao';
 import { ListaEscalas } from './paginas/ListaEscalas';
 import { ListaPacientes } from './paginas/ListaPacientes';
@@ -24,11 +26,14 @@ function Casca() {
   const [backend] = useState(backendPadrao);
   return (
     <ProvedorSessao backend={backend}>
+      <ProvedorFila>
       <a className="pular" href="#conteudo">
         Pular para o conteúdo
       </a>
       <Topo />
+      <AvisoFila />
       <Outlet />
+      </ProvedorFila>
     </ProvedorSessao>
   );
 }
