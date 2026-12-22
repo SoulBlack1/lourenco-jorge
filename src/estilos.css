@@ -909,3 +909,11 @@ html:has(.janela-escala[open]) { overflow: hidden; }
 .roteiro-teste { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .roteiro-teste h2 { margin: 0; }
 .roteiro-teste p { margin: 4px 0 0; }
+
+/* Equipe */
+.email-membro { margin: 0; overflow-wrap: anywhere; }
+.lista-links { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 14px; }
+.lista-links li, .link-acesso { display: grid; gap: 6px; justify-items: start; }
+.link-acesso { margin-top: 8px; }
+.link-acesso label, .link-acesso textarea { width: 100%; }
+.lista-conferir h3 { margin: 0; overflow-wrap: anywhere; }

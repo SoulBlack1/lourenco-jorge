@@ -7,6 +7,7 @@ import { ProvedorFila } from './lib/fila';
 import { backendPadrao, ProvedorSessao } from './lib/sessao';
 import { ListaEscalas } from './paginas/ListaEscalas';
 import { ListaPacientes } from './paginas/ListaPacientes';
+import { PaginaConvite } from './paginas/PaginaConvite';
 import { PaginaEntrar, PaginaRedefinirSenha } from './paginas/PaginaEntrar';
 import { PaginaErro } from './paginas/PaginaErro';
 import { PaginaEscala } from './paginas/PaginaEscala';
@@ -41,6 +42,7 @@ function Casca() {
 const rotas = createRoutesFromElements(
   <Route element={<Casca />} errorElement={<PaginaErro />}>
     <Route path="/entrar" element={<PaginaEntrar />} />
+    <Route path="/convite" element={<PaginaConvite />} />
     <Route path="/redefinir-senha" element={<PaginaRedefinirSenha />} />
     <Route element={<RotaProtegida />}>
       <Route path="/" element={<ListaEscalas />} />

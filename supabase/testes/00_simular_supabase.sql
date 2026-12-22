@@ -7,7 +7,9 @@ create schema auth;
 create table auth.users (
   id uuid primary key default gen_random_uuid(),
   email text,
-  raw_user_meta_data jsonb not null default '{}'
+  raw_user_meta_data jsonb not null default '{}',
+  encrypted_password varchar,
+  last_sign_in_at timestamptz
 );
 create schema extensions;
 -- Como no Supabase: aceita a variável por campo (testes em SQL) ou o JSON inteiro (PostgREST).

@@ -153,7 +153,7 @@ Itens cujo texto ainda não foi conferido na fonte levam `textoConferido: false`
   - O nome do paciente não é guardado: sai uma linha em branco para preencher à mão.
 - **Texto SBAR** (`/pacientes/:id/sbar`): SBAR já com leito, dia de internação, últimos resultados e o que está atrasado, para revisar e copiar.
 - **Melhora ou piora**: `src/escalas/sentido.ts` diz se subir é bom ou ruim em cada escala, a partir do resumo de interpretação dela. RASS, Ramsay e WIfI ficam neutras. A diferença mínima aparece só onde a escala já cita a fonte (Perme e FSS-ICU).
-- **Coordenação** (`/coordenacao`, exige verificação em duas etapas): conferir textos com a ficha oficial, definir prazos de reavaliação, montar pacotes de escalas, ver o tempo de preenchimento e exportar para pesquisa.
+- **Coordenação** (`/coordenacao`, exige verificação em duas etapas): cadastrar profissionais por e-mail e controlar papel e acesso (aba Equipe), conferir textos com a ficha oficial, definir prazos de reavaliação, montar pacotes de escalas, ver o tempo de preenchimento e exportar para pesquisa.
 - **Minha conta** (`/conta`): verificação em duas etapas por aplicativo autenticador. Quem ativa só acessa os dados com o código, e isso é garantido no banco. Celular perdido: um administrador remove o fator em Authentication → Users no painel do Supabase.
 - **Piloto**: roteiro em `docs/piloto.md`.
 
@@ -189,6 +189,8 @@ Depois da fase 1:
 8. `20261222000108_sugestoes.sql`: duas etapas, conferências, pacotes, prazos, painel da unidade, tempo de preenchimento e exportação. As ações da coordenação exigem o segundo fator.
 9. `20261222001915_fichas_plantao.sql`: tabela `fichas_plantao`, só de inserção, e view `plantao_atual`.
 
+Ainda não aplicada: `20261222235900_equipe.sql` (aba Equipe e registro `mudancas_equipe`). Ela anda junto com a Edge Function `supabase/functions/equipe`, publicada com `verify_jwt = false`, porque quem confere o acesso é o banco. A chave secreta só existe dentro da função e só gera links. O link é pessoal, de uso único, e só sai para quem ainda não criou a senha.
+
 Antes da fase 1, os dados foram copiados para o schema `copia_antes_fase1`, que a API não expõe; apague-o quando a fase 1 estiver estável.
 
 **Ainda não aplicada**, para alguns dias depois, com backup feito: `supabase/pendentes/etapa2_remover_colunas_antigas.sql`.
@@ -221,13 +223,8 @@ Para mudanças futuras no banco, crie uma migration nova em `supabase/migrations
 2. ~~Rodar as migrations~~ (feito).
 3. Em Authentication → Sign In / Providers → Email: desligar o cadastro aberto (“Allow new users to sign up”), para só a coordenação criar usuários.
 4. Em Authentication → URL Configuration: colocar o endereço do app em Site URL e incluir `https://<endereço do app>/redefinir-senha` em Redirect URLs.
-5. Criar cada profissional em Authentication → Users → Add user (ou Invite). O nome vem de `nome` nos metadados do usuário, se houver; senão, da parte do e-mail antes do @ (dá para corrigir na tabela `profissionais`).
-6. Liberar o acesso na tabela `profissionais` (Table Editor) marcando `ativo = true`, ou pelo SQL Editor:
-   ```sql
-   update public.profissionais set ativo = true where email = 'fulana@hospital.org';
-   -- O papel 'coordenador' fica registrado, mas ainda não muda nada no app.
-   update public.profissionais set papel = 'coordenador' where email = 'coordenacao@hospital.org';
-   ```
+5. Cadastrar cada profissional no app, em **Coordenação → Equipe**: escrever os e-mails, copiar a mensagem com o link e mandar a cada pessoa. O app não envia e-mail.
+6. Para “Esqueci minha senha” funcionar para a equipe, configurar um servidor de e-mail próprio em Authentication → SMTP: o padrão do Supabase só entrega a membros da organização do projeto.
 7. ~~Redirecionar qualquer caminho para `index.html`~~ (feito em `vercel.json`).
 8. ~~Configurar as variáveis na hospedagem~~ (`.env.production` já traz a URL e a chave publicável). Nunca use a chave secreta ou `service_role` no front.
 

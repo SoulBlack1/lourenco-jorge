@@ -1,4 +1,5 @@
 import type { Respostas } from '../escalas/tipos';
+import type { LinkDeAcesso, PessoaNova } from '../formularios/equipe';
 import type { FaixaUnidade, NovaFaixa } from '../formularios/alertas';
 import type { FichaNoTempo } from '../formularios/evolucao-plantao';
 import type { DadosPlantao, EscalaNoPlantao, FichaPlantao, Turno } from '../formularios/plantao';
@@ -15,6 +16,14 @@ export interface Profissional {
   nome: string;
   email: string;
   papel: PapelProfissional;
+}
+
+/** Profissional visto pela coordenação. */
+export interface MembroEquipe extends Profissional {
+  ativo: boolean;
+  /** Falso até a pessoa abrir o link e definir a senha dela. */
+  criouSenha: boolean;
+  ultimoAcesso: string | null;
 }
 
 /**
@@ -304,6 +313,16 @@ export interface Backend {
   listarExportacoes(): Promise<Exportacao[]>;
   /** Só a coordenação. Registra quem exportou os dados de um paciente, e para quê, antes de gerar o arquivo. */
   registrarExportacaoPaciente(pedido: { internacaoId: string; finalidade: string }): Promise<void>;
+
+  /** Profissionais com e sem acesso. Só a coordenação. */
+  listarEquipe(): Promise<MembroEquipe[]>;
+  /** Cria a conta de cada pessoa, já liberada, e devolve o link de primeiro acesso ou o motivo da falha. */
+  convidar(pessoas: PessoaNova[]): Promise<{ email: string; link?: LinkDeAcesso; erro?: string }[]>;
+  /** Outro link para quem ainda não criou a senha. */
+  novoLink(profissionalId: string): Promise<LinkDeAcesso>;
+  salvarMembro(membro: Pick<MembroEquipe, 'id' | 'nome' | 'papel' | 'ativo'>): Promise<void>;
+  /** Usa o link de primeiro acesso e abre a sessão da pessoa. Só existe com Supabase. */
+  aceitarConvite?(link: LinkDeAcesso): Promise<void>;
 
   /** Todos os internados, com a ficha de plantão mais recente (se houver) e as escalas da internação, por leito. */
   listarPlantao(): Promise<PacienteNoPlantao[]>;
