@@ -118,3 +118,13 @@ export function validarExportacao(p: { protocolo: string; finalidade: string }) 
   if (finalidade.length < 10) throw new Error('Descreva a finalidade (pelo menos 10 letras).');
   return { protocolo, finalidade };
 }
+
+/** Leito em ordem natural (4 antes de 10); quem não tem leito vai para o fim. */
+export function ordenarPorLeito<T extends { leito: string | null; prontuario: string }>(lista: T[]): T[] {
+  return [...lista].sort(
+    (a, b) =>
+      Number(!a.leito) - Number(!b.leito) ||
+      (a.leito ?? '').localeCompare(b.leito ?? '', 'pt-BR', { numeric: true }) ||
+      a.prontuario.localeCompare(b.prontuario, 'pt-BR', { numeric: true }),
+  );
+}

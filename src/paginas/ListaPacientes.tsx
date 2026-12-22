@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ErroCarregar } from '../componentes/ErroCarregar';
-import { diaDeInternacao, formatarData } from '../escalas/evolucao';
+import { diaDeInternacao, formatarData, textoDias } from '../escalas/evolucao';
 import { mensagemDe } from '../lib/erros';
 import { useBackendAtivo, useCarregar, useEspera } from '../lib/sessao';
 import type { FiltroPacientes, ResumoPaciente } from '../lib/tipos-dados';
@@ -78,7 +78,7 @@ export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFilt
                   </span>
                   <span className="cartao-meta-linha">
                     {p.iniciais && <span>{p.iniciais}</span>}
-                    {dia !== null && <span>{p.dataAlta ? `${dia} dias de internação` : `D${dia} de internação`}</span>}
+                    {dia !== null && <span>{p.dataAlta ? textoDias(dia) : `D${dia} de internação`}</span>}
                   </span>
                   {atrasadas > 0 && <span className="selo selo-anulada selo-solto">{atrasadas === 1 ? '1 reavaliação atrasada' : `${atrasadas} reavaliações atrasadas`}</span>}
                   <span className="cartao-meta">

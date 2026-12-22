@@ -13,6 +13,9 @@ import { PaginaPaciente } from './paginas/PaginaPaciente';
 import { PaginaConta } from './paginas/PaginaConta';
 import { PaginaCoordenacao } from './paginas/coordenacao/PaginaCoordenacao';
 import { PaginaSbar, PaginaSbarPaciente } from './paginas/PaginaSbar';
+import { PaginaFichaPlantao } from './paginas/plantao/PaginaFichaPlantao';
+import { PaginaImprimirPlantao } from './paginas/plantao/PaginaImprimirPlantao';
+import { PaginaPlantao } from './paginas/plantao/PaginaPlantao';
 import { PaginaUnidade } from './paginas/PaginaUnidade';
 
 export function App() {
@@ -31,6 +34,9 @@ export function App() {
             <Route path="/" element={<ListaEscalas />} />
             <Route path="/escalas/:id" element={<PaginaEscala />} />
             <Route path="/formularios/sbar" element={<PaginaSbar />} />
+            <Route path="/plantao" element={<PaginaPlantao />} />
+            <Route path="/plantao/imprimir" element={<PaginaImprimirPlantao />} />
+            <Route path="/plantao/:pacienteId" element={<PaginaFichaPlantao />} />
             <Route path="/unidade" element={<PaginaUnidade />} />
             <Route path="/coordenacao" element={<PaginaCoordenacao />} />
             <Route path="/conta" element={<PaginaConta />} />

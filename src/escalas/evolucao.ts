@@ -228,3 +228,7 @@ export function diaDeInternacao(dataInternacao: string | null, hoje = new Date()
   }
   return Math.round((fim.getTime() - inicio.getTime()) / DIA_MS) + 1;
 }
+
+export function textoDias(n: number): string {
+  return n === 1 ? '1 dia de internação' : `${n} dias de internação`;
+}

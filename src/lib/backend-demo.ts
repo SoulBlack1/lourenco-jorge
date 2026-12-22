@@ -1,6 +1,7 @@
 import { diaDeInternacao } from '../escalas/evolucao';
 import { mesmoConteudo } from './avaliacoes';
-import { ErroJaGravada } from './erros';
+import type { EscalaNoPlantao, FichaPlantao } from '../formularios/plantao';
+import { ErroFichaMudou, ErroJaGravada } from './erros';
 import { filtrarPacientes, resumirPacientes } from './resumo';
 import type {
   AvaliacaoSalva,
@@ -19,7 +20,7 @@ import type {
 } from './tipos-dados';
 import { resumirUnidade, medianaDe } from './unidade';
 import { validarConferencia, validarExportacao, validarIntervalo, validarPacote } from './validacao';
-import { diaLocal, internacaoDaData, ordenarInternacoes, validarData, validarMotivo, validarMudancas, validarNovoPaciente } from './validacao';
+import { diaLocal, internacaoDaData, ordenarInternacoes, ordenarPorLeito, validarData, validarMotivo, validarMudancas, validarNovoPaciente } from './validacao';
 
 /*
  * Modo de demonstração: usado só quando o Supabase não está configurado.
@@ -48,6 +49,7 @@ interface DadosDemo {
   intervalos: Record<string, number>;
   codigos: Record<string, string>;
   exportacoes: Exportacao[];
+  fichas: (FichaPlantao & { internacaoId: string; anteriorId: string | null })[];
 }
 
 export const CHAVE_DEMO = 'lourenco-jorge:demonstracao:v2';
@@ -60,7 +62,7 @@ export const PROFISSIONAL_DEMO: Profissional = {
 };
 
 function vazio(): DadosDemo {
-  return { versao: 2, sessao: null, pacientes: [], internacoes: [], avaliacoes: [], conferencias: [], pacotes: [], intervalos: {}, codigos: {}, exportacoes: [] };
+  return { versao: 2, sessao: null, pacientes: [], internacoes: [], avaliacoes: [], conferencias: [], pacotes: [], intervalos: {}, codigos: {}, exportacoes: [], fichas: [] };
 }
 
 export interface OpcoesDemo {
@@ -448,6 +450,54 @@ export function criarBackendDemo({ armazenamento, agora = () => new Date(), gera
       const dados = ler();
       exigirSessao(dados);
       return dados.exportacoes;
+    },
+
+    async listarPlantao() {
+      const dados = ler();
+      exigirSessao(dados);
+      const abertas = dados.internacoes.filter((i) => !i.alta);
+      return ordenarPorLeito(
+        abertas.map((i) => {
+          const p = dados.pacientes.find((x) => x.id === i.pacienteId)!;
+          const escalas: Record<string, EscalaNoPlantao> = {};
+          for (const a of dados.avaliacoes) {
+            if (a.internacaoId !== i.id || a.anulacao) continue;
+            const e = escalas[a.escalaId];
+            const maximo = Math.max(e?.maximo ?? a.pontuacaoTotal, a.pontuacaoTotal);
+            escalas[a.escalaId] = !e || a.avaliadoEm > e.em ? { valor: a.pontuacaoTotal, faixa: a.faixaTexto, em: a.avaliadoEm, maximo } : { ...e, maximo };
+          }
+          const ficha = dados.fichas.find((f) => f.internacaoId === i.id) ?? null;
+          return { pacienteId: p.id, internacaoId: i.id, prontuario: p.prontuario, iniciais: p.iniciais, leito: i.leito, entrada: i.entrada, ficha, escalas };
+        }),
+      );
+    },
+
+    async listarFichas(internacaoId) {
+      const dados = ler();
+      exigirSessao(dados);
+      return dados.fichas.filter((f) => f.internacaoId === internacaoId);
+    },
+
+    async salvarFicha(f) {
+      const dados = ler();
+      const profissional = exigirSessao(dados);
+      if (dados.fichas.some((x) => x.id === f.id)) return;
+      const ultima = dados.fichas.find((x) => x.internacaoId === f.internacaoId);
+      if ((ultima?.id ?? null) !== f.anteriorId) throw new ErroFichaMudou();
+      const i = acharInternacao(dados, f.internacaoId);
+      if ((i.entrada && f.dia < i.entrada) || (i.alta && f.dia > i.alta)) throw new Error('O dia do plantão está fora da internação do paciente.');
+      if (f.dia > diaLocal(agora())) throw new Error('O dia do plantão não pode estar no futuro.');
+      dados.fichas.unshift({
+        id: f.id,
+        internacaoId: f.internacaoId,
+        anteriorId: f.anteriorId,
+        dia: f.dia,
+        turno: f.turno,
+        dados: f.dados,
+        autor: profissional.nome,
+        criadoEm: agora().toISOString(),
+      });
+      gravar(dados);
     },
 
     apagarTudo() {
