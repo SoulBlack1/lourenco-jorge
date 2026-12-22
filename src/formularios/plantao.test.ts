@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { criarBackendDemo } from '../lib/backend-demo';
 import { ErroFichaMudou } from '../lib/erros';
 import { ordenarPorLeito } from '../lib/validacao';
+import { quandoFoi } from '../paginas/plantao/EscalasDoPlantao';
 import { FichaImpressa } from '../paginas/plantao/FichaImpressa';
-import { calcularMecanica, calcularPF, camposPlantao, diasDesde, iniciarFicha, tresDias, validarPlantao, type FichaPlantao } from './plantao';
+import { calcularMecanica, calcularPF, camposPlantao, diasDesde, iniciarFicha, LARGURAS, secoesPlantao, tresDias, validarPlantao, type FichaPlantao } from './plantao';
 
 const ficha: FichaPlantao = {
   id: 'f1',
@@ -58,6 +59,27 @@ describe('contas e conferência', () => {
   it('ordena leito 4 antes do 10', () => {
     const l = ['UTI 10', null, 'UTI 4'].map((leito, i) => ({ leito, prontuario: String(i) }));
     expect(ordenarPorLeito(l).map((x) => x.leito)).toEqual(['UTI 4', 'UTI 10', null]);
+  });
+});
+
+describe('layout e datas das escalas', () => {
+  it('toda célula tem largura, e nenhum id sobra', () => expect(Object.keys(LARGURAS).sort()).toEqual(camposPlantao.map((c) => c.id).sort()));
+  it('as linhas fecham sem buraco no celular e na tela larga', () => {
+    for (const [i, colunas] of [6, 12].entries())
+      for (const s of secoesPlantao) {
+        let x = 0;
+        for (const c of s.campos) {
+          if (c.grupo) x = 0;
+          x += LARGURAS[c.id]![i]!;
+          expect(x, `${c.id} em ${colunas} colunas`).toBeLessThanOrEqual(colunas);
+          if (x === colunas) x = 0;
+        }
+      }
+  });
+  it('escala antiga é marcada; o dia vale no fuso do hospital', () => {
+    expect(quandoFoi('2026-03-11T02:30:00Z', '2026-03-10')).toMatchObject({ antiga: false });
+    expect(quandoFoi('2026-03-11T02:30:00Z', '2026-03-11').texto).toMatch(/^Ontem/);
+    expect(quandoFoi('2026-03-05T12:00:00Z', '2026-03-10')).toEqual({ texto: 'Há 5 dias', antiga: true });
   });
 });
 

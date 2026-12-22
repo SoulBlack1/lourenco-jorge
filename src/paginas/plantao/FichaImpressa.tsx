@@ -15,6 +15,7 @@ import {
   type EscalaNoPlantao,
   type FichaPlantao,
 } from '../../formularios/plantao';
+import { buscarEscala } from '../../escalas/registro';
 import { textoEscala } from './EscalasDoPlantao';
 
 export interface Identificacao {
@@ -147,6 +148,11 @@ export function FichaImpressa({ ficha, paciente, escalas }: { ficha: FichaPlanta
             <b>IMS máximo na internação:</b> {escalas.ims && formatarNumero(escalas.ims.maximo)}
           </div>
           {escala('ims', 'IMS do dia')}
+          {Object.keys(escalas)
+            .filter((id) => !['rass', 'glasgow', 'dor-numerica', 'bps', 'mrc-ss', 'ims'].includes(id) && buscarEscala(id))
+            .map((id) => (
+              <div key={id}>{escala(id, buscarEscala(id)!.sigla ?? buscarEscala(id)!.nome)}</div>
+            ))}
           {linha('escalasNa')}
           <div className="imp-campo">
             {mobilidade.tipo === 'varias' && mobilidade.opcoes.map((o) => (

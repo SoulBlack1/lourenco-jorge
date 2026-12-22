@@ -30,9 +30,11 @@ interface PropsFormulario {
   pacienteFixo?: Pick<Paciente, 'id'> & Partial<Paciente>;
   /** Pacote em andamento: ao salvar, oferece a próxima escala. */
   pacote?: Pacote;
+  /** Aberto dentro de outra tela: avisa quem abriu e não mostra links que sairiam dela. */
+  onSalvo?: (escalaId: string) => void;
 }
 
-export function FormularioEscala({ escala, pacienteFixo, pacote }: PropsFormulario) {
+export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo }: PropsFormulario) {
   const { backend: backendSessao, estado } = useSessao();
   const backend = useBackendAtivo();
   const [pacienteEscolhido, setPacienteEscolhido] = useState('');
@@ -214,6 +216,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote }: PropsFormular
       setIdAvaliacao(crypto.randomUUID());
       setAntigo(null);
       if (chave) apagarRascunho(chave);
+      onSalvo?.(escala.id);
     } catch (e) {
       setJaGravada(e instanceof ErroJaGravada);
       setStatus({
@@ -339,7 +342,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote }: PropsFormular
           {status && (
             <p className={status.tipo === 'ok' ? 'sucesso' : 'erro'} role="status">
               {status.texto}
-              {status.tipo === 'ok' && salvoPara && (
+              {status.tipo === 'ok' && salvoPara && !onSalvo && (
                 <>
                   {' '}
                   <Link to={`/pacientes/${salvoPara}?escala=${escala.id}`}>Ver a evolução do paciente</Link>
@@ -360,9 +363,11 @@ export function FormularioEscala({ escala, pacienteFixo, pacote }: PropsFormular
           )}
           {jaGravada && (
             <div className="acoes-linha">
-              <Link to={`/pacientes/${pacienteId}?escala=${escala.id}`} className="botao">
-                Ver a que foi gravada
-              </Link>
+              {!onSalvo && (
+                <Link to={`/pacientes/${pacienteId}?escala=${escala.id}`} className="botao">
+                  Ver a que foi gravada
+                </Link>
+              )}
               <button
                 type="button"
                 className="botao"

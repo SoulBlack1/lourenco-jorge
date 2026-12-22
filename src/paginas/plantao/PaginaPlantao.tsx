@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ErroCarregar } from '../../componentes/ErroCarregar';
 import { diaDeInternacao, formatarDataHora } from '../../escalas/evolucao';
 import { TURNOS } from '../../formularios/plantao';
+import { useHoje } from '../../lib/hoje';
 import { useCarregar } from '../../lib/sessao';
 import type { PacienteNoPlantao } from '../../lib/tipos-dados';
 import { diaLocal } from '../../lib/validacao';
@@ -49,7 +50,8 @@ export function ConteudoPlantao({ lista, hoje = new Date() }: { lista: PacienteN
 }
 
 export function PaginaPlantao() {
-  const plantao = useCarregar((b) => b.listarPlantao(), []);
+  const hoje = useHoje();
+  const plantao = useCarregar((b) => b.listarPlantao(), [hoje]);
   return (
     <main id="conteudo" className="catalogo">
       <header className="catalogo-cabecalho cabecalho-com-acao">
@@ -62,7 +64,7 @@ export function PaginaPlantao() {
         </Link>
       </header>
       <ErroCarregar erro={plantao.erro} onTentar={plantao.atualizar} />
-      {plantao.dados ? <ConteudoPlantao lista={plantao.dados} /> : !plantao.erro && <p className="dica" role="status">Carregando…</p>}
+      {plantao.dados ? <ConteudoPlantao lista={plantao.dados} hoje={new Date(`${hoje}T12:00`)} /> : !plantao.erro && <p className="dica" role="status">Carregando…</p>}
     </main>
   );
 }
