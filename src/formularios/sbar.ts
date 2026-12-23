@@ -9,7 +9,8 @@ import { amplitudeDaEscala, diaDeInternacao, formatarData, formatarVariacao, typ
 import { lerVariacao } from '../escalas/sentido';
 import type { Referencia } from '../escalas/tipos';
 import type { Paciente, Reavaliacao } from '../lib/tipos-dados';
-import type { FichaPlantao } from './plantao';
+import { PALAVRA, resumirAlertas, textoFaixa, type Alerta, type FaixaUnidade } from './alertas';
+import { lerVarias, type FichaPlantao } from './plantao';
 import { sbarDaFicha } from './reaproveitar';
 
 export interface CampoSbar {
@@ -93,13 +94,42 @@ function linhaDaEscala(r: ResumoEscala): string {
   const amp = amplitudeDaEscala(r.escala);
   const valor = regra ? r.ultimo.rotulo.replace(/\.$/, '') : `${r.ultimo.rotulo}${amp.tetoDoCampo ? '' : ` (escala de ${formatarNumero(amp.minimo)} a ${formatarNumero(amp.maximo)})`}`;
   const faixa = !regra && r.ultimo.faixa ? `, ${r.ultimo.faixa.replace(/\.$/, '')}` : '';
-  const leitura = lerVariacao(r.escala, r.variacaoUltima);
-  const variacao = !regra && r.variacaoUltima !== null ? `; ${formatarVariacao(r.variacaoUltima)} desde a anterior${leitura ? ` (${leitura.rotulo.toLowerCase()})` : ''}` : '';
+  // Com itens diferentes respondidos nas duas vezes, a conta não diz melhora nem piora.
+  const leitura = r.ultimaComparavel ? lerVariacao(r.escala, r.variacaoUltima) : null;
+  const variacao = !regra && r.variacaoUltima !== null ? `; ${formatarVariacao(r.variacaoUltima)} desde a anterior${leitura ? ` (${leitura.rotulo.toLowerCase()})` : r.ultimaComparavel ? '' : ' (itens respondidos diferentes)'}` : '';
   return `${r.escala.sigla ?? r.escala.nome}: ${valor}${faixa}, em ${formatarData(r.ultimo.x)}${variacao}`;
 }
 
+const diaMes = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/');
+
+/**
+ * Valores da ficha fora da faixa, críticos primeiro, com o dia da coleta. São os mesmos alertas da ficha.
+ * As hipóteses da gasometria ficam de fora: são sugestão do app, não achado de quem passa o plantão.
+ */
+export function alertasNoSbar(ficha: FichaPlantao, faixas: FaixaUnidade[] = []): string[] {
+  const { alertas, referencias } = resumirAlertas(ficha.dados, ficha.dia, faixas);
+  const item = (a: Alerta) => {
+    const ref = referencias.get(a.id)!;
+    const situacao = a.avaliacao.situacao === 'normal' ? '' : `, ${PALAVRA[a.avaliacao.situacao]}`;
+    return `${a.rotulo} ${a.texto}${ref.unidade && ` ${ref.unidade}`}${situacao} (ref. ${textoFaixa(ref)}${ref.daUnidade ? ', da unidade' : ''}${a.data ? `; coleta de ${diaMes(a.data)}` : ''})`;
+  };
+  const linha = (titulo: string, lista: Alerta[]) => (lista.length > 0 ? [`${titulo} (ficha de ${diaMes(ficha.dia)}): ${lista.map(item).join('; ')}`] : []);
+  return [...linha('Valores críticos', alertas.filter((a) => a.avaliacao.critico)), ...linha('Outros fora da faixa', alertas.filter((a) => !a.avaliacao.critico))];
+}
+
+/** O que foi feito e observado no plantão, com o dia da ficha. */
+function plantaoNoSbar(ficha: FichaPlantao): string[] {
+  const v = ficha.dados.valores;
+  const partes = [
+    v.mobilidade && `mobilidade: ${lerVarias(v.mobilidade).join(', ')}`,
+    (v.secrecao || v.secrecaoAspecto) && `secreção traqueal: ${[v.secrecao, v.secrecaoAspecto].filter(Boolean).join(', ')}`,
+    v.hd && `hemodiálise: ${v.hd}`,
+  ].filter(Boolean);
+  return partes.length > 0 ? [`No plantão (ficha de ${diaMes(ficha.dia)}): ${partes.join('; ')}`] : [];
+}
+
 /** O que o app já sabe do paciente, para começar a passagem de plantão. O profissional revisa e completa. */
-export function preencherSbar(paciente: Paciente, resumos: ResumoEscala[], prazos: Reavaliacao[], hoje = new Date(), ficha: FichaPlantao | null = null): Record<string, string> {
+export function preencherSbar(paciente: Paciente, resumos: ResumoEscala[], prazos: Reavaliacao[], hoje = new Date(), ficha: FichaPlantao | null = null, faixas: FaixaUnidade[] = []): Record<string, string> {
   const dia = diaDeInternacao(paciente.dataInternacao, hoje, paciente.dataAlta);
   const valores: Record<string, string> = {
     motivo: [`Prontuário ${paciente.prontuario}`, paciente.leito && `leito ${paciente.leito}`, dia !== null && `D${dia} de internação`].filter(Boolean).join(', ') + '.',
@@ -109,5 +139,9 @@ export function preencherSbar(paciente: Paciente, resumos: ResumoEscala[], prazo
   if (atrasadas.length > 0) valores.recomendacao = `Reavaliar: ${atrasadas.join(', ')} (prazo vencido).`;
   // A ficha completa: não substitui o que veio das avaliações.
   for (const [id, texto] of Object.entries(ficha ? sbarDaFicha(ficha) : {})) valores[id] = valores[id] ? `${valores[id]}\n${texto}` : texto;
+  if (ficha) {
+    valores.avaliacao = [...alertasNoSbar(ficha, faixas), valores.avaliacao, ...plantaoNoSbar(ficha)].filter(Boolean).join('\n');
+    if (ficha.dados.valores.tre) valores.dispositivos = [valores.dispositivos, `TRE: ${ficha.dados.valores.tre}`].filter(Boolean).join('\n');
+  }
   return valores;
 }

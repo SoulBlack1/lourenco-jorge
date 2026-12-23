@@ -4,7 +4,9 @@ import { ErroCarregar } from '../componentes/ErroCarregar';
 import { formatarReferencia } from '../escalas/citacao';
 import { resumoPorEscala } from '../escalas/evolucao';
 import { buscarEscala } from '../escalas/registro';
+import { fichaAtual } from '../formularios/plantao';
 import { preencherSbar, referenciaSbar, secoesSbar, textoSbar } from '../formularios/sbar';
+import { AVISO_FAIXAS, carregarFaixas } from '../lib/faixas';
 import { useCarregar } from '../lib/sessao';
 import type { Paciente } from '../lib/tipos-dados';
 import { Aviso, Trilha } from '../componentes/ui';
@@ -19,9 +21,9 @@ export function PaginaSbarPaciente() {
   const { pacienteId = '' } = useParams();
   const dados = useCarregar(
     async (b) => {
-      const [paciente, avaliacoes, prazos] = await Promise.all([b.buscarPaciente(pacienteId), b.listarAvaliacoes({ pacienteId }), b.listarReavaliacoes(pacienteId)]);
-      const ficha = paciente?.internacaoId ? ((await b.listarFichas(paciente.internacaoId))[0] ?? null) : null;
-      return { paciente, avaliacoes, prazos, ficha };
+      const [paciente, avaliacoes, prazos, unidade] = await Promise.all([b.buscarPaciente(pacienteId), b.listarAvaliacoes({ pacienteId }), b.listarReavaliacoes(pacienteId), carregarFaixas(b)]);
+      const ficha = paciente?.internacaoId ? fichaAtual(await b.listarFichas(paciente.internacaoId)) : null;
+      return { paciente, avaliacoes, prazos, ficha, unidade };
     },
     [pacienteId],
   );
@@ -29,9 +31,9 @@ export function PaginaSbarPaciente() {
     const p = dados.dados?.paciente;
     if (!p) return null;
     const daInternacao = dados.dados!.avaliacoes.filter((a) => a.internacaoId === p.internacaoId);
-    return preencherSbar(p, resumoPorEscala(daInternacao, buscarEscala), dados.dados!.prazos, new Date(), dados.dados!.ficha);
+    return preencherSbar(p, resumoPorEscala(daInternacao, buscarEscala), dados.dados!.prazos, new Date(), dados.dados!.ficha, dados.dados!.unidade.faixas);
   }, [dados.dados]);
-  if (inicial && dados.dados?.paciente) return <FormularioSbar key={pacienteId} inicial={inicial} paciente={dados.dados.paciente} />;
+  if (inicial && dados.dados?.paciente) return <FormularioSbar key={pacienteId} inicial={inicial} paciente={dados.dados.paciente} avisoFaixas={dados.dados.unidade.falhou} />;
   return (
     <main id="conteudo">
       <ErroCarregar erro={dados.erro} onTentar={dados.atualizar} />
@@ -41,7 +43,7 @@ export function PaginaSbarPaciente() {
 }
 
 /** Formulário SBAR de passagem de plantão. Não salva no banco; gera um texto para copiar. */
-function FormularioSbar({ inicial, paciente }: { inicial: Record<string, string>; paciente?: Paciente }) {
+function FormularioSbar({ inicial, paciente, avisoFaixas = false }: { inicial: Record<string, string>; paciente?: Paciente; avisoFaixas?: boolean }) {
   const [valores, setValores] = useState<Record<string, string>>(inicial);
   const [erroCopiar, setErroCopiar] = useState(false);
   const [copiado, setCopiado] = useState(false);
@@ -64,9 +66,10 @@ function FormularioSbar({ inicial, paciente }: { inicial: Record<string, string>
       <p>Situação, breve histórico, avaliação e recomendação. Não é escala e não gera pontuação.</p>
       <p className="citacao">{formatarReferencia(referenciaSbar)}</p>
       <Aviso>Não escreva o nome do paciente. O texto não é salvo no app.</Aviso>
+      {avisoFaixas && <Aviso>{AVISO_FAIXAS}</Aviso>}
       {paciente && (
         <p>
-          Leito, dia de internação, últimos resultados e a última ficha de plantão já foram preenchidos. Revise e complete o resto. O texto leva o prontuário: cole só em
+          Leito, dia de internação, últimos resultados e a ficha de plantão, com os valores fora da faixa, já foram preenchidos. Revise e complete o resto. O texto leva o prontuário: cole só em
           sistema autorizado pelo hospital.
         </p>
       )}
