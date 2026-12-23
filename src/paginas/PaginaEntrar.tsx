@@ -70,7 +70,7 @@ export function PaginaEntrar() {
   return (
     <main id="conteudo" className="pagina-entrar">
       <section className="cartao-entrar" aria-labelledby="titulo-entrar">
-        <span className="topo-logo grande" aria-hidden="true">LJ</span>
+        <span className="topo-logo grande" aria-hidden="true">UF</span>
         <h1 id="titulo-entrar">Entrar</h1>
         <p className="entrar-sub">Fisioterapia · avaliação e evolução dos pacientes</p>
 
