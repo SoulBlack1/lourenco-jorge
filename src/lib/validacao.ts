@@ -6,6 +6,8 @@ import type { Internacao, MudancasPaciente, NovaConferencia, NovoPaciente, Pacie
  */
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
+/** Antes disto é erro de digitação no ano (ex.: 0226). */
+export const DATA_MINIMA = '2000-01-01';
 /** Até 4 letras, com ou sem acento. O app não guarda o nome do paciente. */
 const INICIAIS = /^\p{L}{1,4}$/u;
 
@@ -38,6 +40,7 @@ export function validarIniciais(iniciais: string | null): string | null {
 export function validarData(texto: string | null, campo: string): string | null {
   if (texto === null) return null;
   if (!dataValida(texto)) throw new Error(`${campo}: data inválida.`);
+  if (texto < DATA_MINIMA) throw new Error(`${campo}: confira o ano.`);
   return texto;
 }
 

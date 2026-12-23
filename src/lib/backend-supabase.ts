@@ -5,7 +5,7 @@ import { validarFaixa, type FaixaUnidade, type Grupo } from '../formularios/aler
 import type { LinkDeAcesso } from '../formularios/equipe';
 import type { FichaNoTempo } from '../formularios/evolucao-plantao';
 import type { DadosPlantao, EscalaNoPlantao, Turno } from '../formularios/plantao';
-import { ehFalhaDeRede, ErroFichaMudou, ErroJaGravada, ErroSemConexao } from './erros';
+import { ehFalhaDeRede, ErroFichaMudou, ErroJaGravada, ErroSemConexao, falhaPassageira } from './erros';
 import type {
   AvaliacaoSalva,
   Backend,
@@ -156,6 +156,8 @@ export function avaliacaoDaLinha(l: LinhaAvaliacao): AvaliacaoSalva {
 /** Mensagens do banco traduzidas para o profissional. */
 export function traduzirErro(e: { message: string; code?: string; name?: string }): Error {
   if (ehFalhaDeRede(e)) return new ErroSemConexao();
+  const passageira = falhaPassageira(e.code);
+  if (passageira) return passageira;
   if (e.code === '23505') {
     if (/pacientes_prontuario_unico/.test(e.message)) return new Error('Já existe paciente com esse prontuário.');
     if (/internacoes_uma_aberta/.test(e.message)) return new Error('Este paciente já tem uma internação aberta.');
