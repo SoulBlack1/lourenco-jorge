@@ -15,7 +15,7 @@ import { useBackendAtivo, useCarregar, useSessao } from '../lib/sessao';
 import type { Paciente, Pacote } from '../lib/tipos-dados';
 import { CampoNumerico, CampoOpcoes, legendaDaRegua } from './CampoItem';
 import { SeletorPaciente } from './SeletorPaciente';
-import { PainelResultado, resultadoEmTexto, textoNaoTestados, valorResultado } from './PainelResultado';
+import { PainelResultado, resultadoEmTexto, rotuloDoResultado, textoNaoTestados, valorResultado } from './PainelResultado';
 import { Aviso, Botao } from './ui';
 import './formulario-escala.css';
 
@@ -397,7 +397,8 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
                     origem={automaticos[item.id]}
                     onEscolher={(pontos) => responder(item.id, pontos)}
                     comSinal={comSinal}
-                    onNaoTestado={aceitaNaoTestado(item) ? () => alternarNaoTestado(item.id) : undefined}
+                    textosSemResposta={escala.rotuloSemResposta}
+                      onNaoTestado={aceitaNaoTestado(item) ? () => alternarNaoTestado(item.id) : undefined}
                     naoTestado={naoTestados.includes(item.id)}
                     destacarPendente={destacar}
                     legendaRepetida={acima !== undefined && !ehNumerico(acima) && legendaDaRegua(acima) === legendaDaRegua(item)}
@@ -438,7 +439,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
                 {escala.sigla ?? escala.nome}: {resumo.principal} {resumo.complemento}
               </strong>
               {resultado.faixa && !resumo.texto && <span>{resultado.faixa.texto}</span>}
-              {naoTestados.length > 0 && <span>{textoNaoTestados(naoTestados.length)}</span>}
+              {naoTestados.length > 0 && <span>{textoNaoTestados(naoTestados.length, escala)}</span>}
             </p>
           )}
           <Botao tom="primario"
@@ -530,7 +531,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
       {/* Em telas estreitas, o resultado fica fixo no rodapé enquanto o avaliador rola os itens. */}
       {!recemSalva && <div className="resumo-fixo" aria-hidden="true">
         <div className="resumo-fixo-valor">
-          <span className="resumo-fixo-rotulo">{escala.pontuacao?.modo === 'soma' || !escala.pontuacao ? 'Escore' : 'Resultado'}</span>
+          <span className="resumo-fixo-rotulo">{rotuloDoResultado(escala)}</span>
           <strong>{resumo.principal}</strong>
           {resumo.complemento && <span> {resumo.complemento}</span>}
         </div>

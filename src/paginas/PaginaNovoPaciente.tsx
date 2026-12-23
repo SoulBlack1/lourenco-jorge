@@ -16,6 +16,7 @@ export function PaginaNovoPaciente() {
   const [iniciais, setIniciais] = useState('');
   const [leito, setLeito] = useState('');
   const [dataInternacao, setDataInternacao] = useState(hojeISO);
+  const [vm, setVm] = useState('');
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
 
@@ -27,7 +28,7 @@ export function PaginaNovoPaciente() {
     setErro(null);
     try {
       const paciente = await backend.criarPaciente({ prontuario, iniciais, leito, dataInternacao });
-      navegar(naFicha ? `/plantao/${paciente.id}` : `/pacientes/${paciente.id}`, { replace: true });
+      navegar(naFicha || vm ? `/plantao/${paciente.id}` : `/pacientes/${paciente.id}`, { replace: true, state: vm ? { suporte: vm } : null });
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível cadastrar.');
     } finally {
@@ -61,13 +62,24 @@ export function PaginaNovoPaciente() {
           Data de internação <small>(opcional)</small>
           <input type="date" value={dataInternacao} onChange={(e) => setDataInternacao(e.target.value)} max={hojeISO()} />
         </label>
+        <label>
+          Em ventilação mecânica agora?
+          <select value={vm} onChange={(e) => setVm(e.target.value)}>
+            <option value="">Não</option>
+            <option value="VM + TOT">Sim, com tubo orotraqueal</option>
+            <option value="VM + TQT">Sim, com traqueostomia</option>
+          </select>
+        </label>
+        {vm && <Aviso tipo="info">A ficha de plantão abre em seguida, já com a ventilação marcada. Salve a ficha: é ela que fixa o checklist de prevenção de PAV no paciente.</Aviso>}
         <div className="acoes-linha">
           <Botao tom="primario" type="submit" value="ficha" disabled={salvando || !backend}>
             {salvando ? 'Salvando…' : 'Cadastrar e abrir a ficha de plantão'}
           </Botao>
-          <Botao type="submit" value="paciente" disabled={salvando || !backend}>
-            Só cadastrar
-          </Botao>
+          {!vm && (
+            <Botao type="submit" value="paciente" disabled={salvando || !backend}>
+              Só cadastrar
+            </Botao>
+          )}
         </div>
         {erro && (
           <p className="erro" role="alert">

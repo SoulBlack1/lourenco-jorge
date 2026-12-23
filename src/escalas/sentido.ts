@@ -44,6 +44,8 @@ export const sentidos: Record<string, SentidoEscala> = {
   // A meta de sedação é da prescrição: subir pode ser bom ou ruim.
   rass: { sentido: 'neutro' },
   ramsay: { sentido: 'neutro' },
+  // Checklist de cuidados da equipe: não mede o paciente.
+  'bundle-pav': { sentido: 'neutro' },
   // Código de três eixos, não uma nota.
   wifi: { sentido: 'neutro' },
 };

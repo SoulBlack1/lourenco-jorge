@@ -1,3 +1,4 @@
+import { checklistDeHoje, pavDaUltima } from '../formularios/pav';
 import { camposPlantao, lerVarias } from '../formularios/plantao';
 import type { AvaliacaoSalva, Internacao, PacienteNoPlantao, PainelUnidade } from './tipos-dados';
 import { diaLocal } from './validacao';
@@ -79,6 +80,8 @@ export interface CargaDaUnidade {
   comFicha: number;
   suporte: { nome: string; n: number }[];
   mobilidade: { nome: string; n: number }[];
+  /** Pacientes com o checklist de PAV fixado e quantos já têm o de hoje. */
+  pav: { fixados: number; feitos: number };
 }
 
 /**
@@ -96,5 +99,7 @@ export function cargaDaUnidade(lista: PacienteNoPlantao[], hoje: string): CargaD
       .map((o) => ({ nome: o ?? 'Não informado na ficha', n: escolhidas.filter((e) => e === o).length }))
       .filter((x) => x.n > 0);
   };
-  return { comFicha: fichas.length, suporte: contar('suporte', (t) => [t]), mobilidade: contar('mobilidade', lerVarias) };
+  const fixados = lista.filter((p) => pavDaUltima(p.ficha));
+  const pav = { fixados: fixados.length, feitos: fixados.filter((p) => checklistDeHoje(p.escalas, hoje)).length };
+  return { pav, comFicha: fichas.length, suporte: contar('suporte', (t) => [t]), mobilidade: contar('mobilidade', lerVarias) };
 }

@@ -33,3 +33,4 @@
 A situação de licença das escalas vindas das fichas do site Calculadoras de Enfermagem (a partir de Glasgow) foi descrita pelo conhecimento geral e não foi conferida nos sites dos detentores.
 
 Para uso comercial do app, o pedido de autorização por escrito a cada detentor fecha a pendência.
+| Bundle PAV (checklist) | Silva, Nascimento e Salles (Texto & Contexto Enfermagem, 2012) | Quadro 1 enviado pela equipe; termos para software não confirmados | Implementado (pedido do André em 23/12/2026), com citação; 17 cuidados sem mudar o texto, à espera de conferência |

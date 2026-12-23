@@ -58,7 +58,8 @@ function FormularioAnular({ descricao, onConfirmar, onCancelar }: { descricao: s
 
 /** O que foi respondido numa avaliação gravada. Só leitura. */
 function RespostasGravadas({ a }: { a: AvaliacaoSalva }) {
-  const { mesmaVersao, linhas } = respostasPorItem(buscarEscala(a.escalaId), a.escalaVersao, a.respostas);
+  const escala = buscarEscala(a.escalaId);
+  const { mesmaVersao, linhas } = respostasPorItem(escala, a.escalaVersao, a.respostas);
   return (
     <div className="largura-visivel">
       {!mesmaVersao && <p className="dica">A escala mudou desde esta avaliação (versão {a.escalaVersao}). Aparecem só o código do item e os pontos gravados.</p>}
@@ -68,9 +69,9 @@ function RespostasGravadas({ a }: { a: AvaliacaoSalva }) {
             {l.numero && `${l.numero}. `}
             {l.enunciado}:{' '}
             {l.resposta === null && l.pontos === null ? (
-              <span className="sem-resposta">sem resposta</span>
+              <span className="sem-resposta">{escala?.rotuloSemResposta?.botao.toLowerCase() ?? 'sem resposta'}</span>
             ) : (
-              <strong>{[l.resposta, l.pontos !== null && `${formatarNumero(l.pontos)} ${Math.abs(l.pontos) === 1 ? 'ponto' : 'pontos'}`].filter(Boolean).join(' · ')}</strong>
+              <strong>{[l.resposta, l.pontos !== null && !(escala?.rotuloResultado && l.resposta) && `${formatarNumero(l.pontos)} ${Math.abs(l.pontos) === 1 ? 'ponto' : 'pontos'}`].filter(Boolean).join(' · ')}</strong>
             )}
           </li>
         ))}

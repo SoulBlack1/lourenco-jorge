@@ -4,6 +4,9 @@
  * Não é escala: é uma estrutura de comunicação entre profissionais (Haig, Sutton e
  * Whittington, 2006). Os campos abaixo são do app; não reproduzem a ficha do site.
  */
+import { BUNDLE_PAV } from '../escalas/bundle-pav';
+import { diaLocal } from '../lib/validacao';
+import { pavDaUltima } from './pav';
 import { formatarNumero } from '../escalas/apresentacao';
 import { amplitudeDaEscala, diaDeInternacao, formatarData, formatarVariacao, type ResumoEscala } from '../escalas/evolucao';
 import { lerVariacao } from '../escalas/sentido';
@@ -90,6 +93,8 @@ export function textoSbar(valores: Record<string, string>): string {
 
 /** Uma linha por escala: último valor, data, faixa e variação desde a anterior. */
 function linhaDaEscala(r: ResumoEscala): string {
+  // Checklist não é escala: sem variação nem faixa.
+  if (r.escala.rotuloResultado) return `${r.escala.sigla ?? r.escala.nome}: ${formatarNumero(r.ultimo.y)} de ${formatarNumero(amplitudeDaEscala(r.escala).maximo)} ${r.escala.rotuloResultado.toLowerCase()}, em ${formatarData(r.ultimo.x)}`;
   const regra = r.escala.pontuacao?.modo === 'regra';
   const amp = amplitudeDaEscala(r.escala);
   const valor = regra ? r.ultimo.rotulo.replace(/\.$/, '') : `${r.ultimo.rotulo}${amp.tetoDoCampo ? '' : ` (escala de ${formatarNumero(amp.minimo)} a ${formatarNumero(amp.maximo)})`}`;
@@ -141,6 +146,12 @@ export function preencherSbar(paciente: Paciente, resumos: ResumoEscala[], prazo
   for (const [id, texto] of Object.entries(ficha ? sbarDaFicha(ficha) : {})) valores[id] = valores[id] ? `${valores[id]}\n${texto}` : texto;
   if (ficha) {
     valores.avaliacao = [...alertasNoSbar(ficha, faixas), valores.avaliacao, ...plantaoNoSbar(ficha)].filter(Boolean).join('\n');
+    const pav = pavDaUltima(ficha);
+    if (pav) {
+      const feito = resumos.some((x) => x.escala.id === BUNDLE_PAV && diaLocal(new Date(x.ultimo.x)) === diaLocal(hoje));
+      const falta = pav.faltaEot ? 'Preencher a Data da EOT na ficha.' : feito ? '' : 'Fazer o checklist de prevenção de PAV de hoje.';
+      if (falta) valores.recomendacao = [falta, valores.recomendacao].filter(Boolean).join('\n');
+    }
     if (ficha.dados.valores.tre) valores.dispositivos = [valores.dispositivos, `TRE: ${ficha.dados.valores.tre}`].filter(Boolean).join('\n');
   }
   return valores;

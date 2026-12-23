@@ -1,5 +1,5 @@
 import { formatarNumero, formatarPontosOpcao, layoutOpcoes, passoNumerico } from '../escalas/apresentacao';
-import type { ItemNumerico, ItemOpcoes } from '../escalas/tipos';
+import type { DefinicaoEscala, ItemNumerico, ItemOpcoes } from '../escalas/tipos';
 import type { Conferencia } from '../lib/tipos-dados';
 import { Filtro, Selo } from './ui';
 
@@ -71,13 +71,14 @@ interface CampoOpcoesProps {
   /** Presente só em item que pode não ser testável: marca ou desmarca, e tira a resposta dada. */
   onNaoTestado?: () => void;
   naoTestado?: boolean;
+  textosSemResposta?: DefinicaoEscala['rotuloSemResposta'];
   /** A legenda é igual à do item de cima: no celular, só o grau escolhido fica à vista. */
   legendaRepetida?: boolean;
 }
 
 export const legendaDaRegua = (item: ItemOpcoes) => (layoutOpcoes(item) === 'regua' ? item.opcoes.map((o) => `${o.rotulo} ${o.descricao ?? ''}`).join('|') : '');
 
-export function CampoOpcoes({ item, conferencia, valor, origem, onEscolher, comSinal, destacarPendente, legendaRepetida, onNaoTestado, naoTestado = false }: CampoOpcoesProps) {
+export function CampoOpcoes({ item, conferencia, valor, origem, onEscolher, comSinal, destacarPendente, legendaRepetida, onNaoTestado, naoTestado = false, textosSemResposta }: CampoOpcoesProps) {
   const rotuloId = `rotulo-${item.id}`;
   const avisoId = `pendente-${item.id}`;
   const layout = layoutOpcoes(item);
@@ -148,13 +149,13 @@ export function CampoOpcoes({ item, conferencia, valor, origem, onEscolher, comS
       {onNaoTestado && (
         <div className="nao-testado">
           <Filtro ligado={naoTestado} onLigar={onNaoTestado}>
-            Não foi possível testar
+            {textosSemResposta?.botao ?? 'Não foi possível testar'}
           </Filtro>
         </div>
       )}
       {destacarPendente && (
         <p id={avisoId} className="aviso-pendente">
-          {onNaoTestado ? 'Escolha uma opção ou marque que não foi possível testar.' : 'Escolha uma opção.'}
+          {!onNaoTestado ? 'Escolha uma opção.' : (textosSemResposta?.pendente ?? 'Escolha uma opção ou marque que não foi possível testar.')}
         </p>
       )}
     </div>
