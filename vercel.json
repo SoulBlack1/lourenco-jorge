@@ -8,7 +8,8 @@
       "melhorias-repositorios": false,
       "equipe": false,
       "celular": false,
-      "astryx": false
+      "astryx": false,
+      "utifast": false
     }
   },
   "framework": "vite",

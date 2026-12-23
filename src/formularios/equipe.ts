@@ -50,5 +50,5 @@ export function lerConvite(hash: string): LinkDeAcesso | null {
 }
 
 export function mensagemDoConvite(email: string, url: string): string {
-  return `Olá! Este é o seu acesso ao app da fisioterapia do Lourenço Jorge. Abra o link, toque em Começar e crie a sua senha:\n${url}\n\nO link é pessoal, só funciona uma vez e vale por pouco tempo. Depois, entre com o e-mail ${email}.`;
+  return `Olá! Este é o seu acesso ao UTIfast, o app da fisioterapia. Abra o link, toque em Começar e crie a sua senha:\n${url}\n\nO link é pessoal, só funciona uma vez e vale por pouco tempo. Depois, entre com o e-mail ${email}.`;
 }

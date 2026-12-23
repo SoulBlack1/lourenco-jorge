@@ -1,4 +1,6 @@
-# Lourenço Jorge · Escalas de fisioterapia
+# UTIfast · Escalas e plantão da fisioterapia
+
+Antes chamado Lourenço Jorge. O repositório, o projeto Supabase e as chaves guardadas no aparelho (`lourenco-jorge:…`) mantêm o nome antigo de propósito: trocar as chaves apagaria rascunhos e fichas ainda não enviadas.
 
 App para aplicar e registrar escalas fisioterapêuticas na UTI.
 

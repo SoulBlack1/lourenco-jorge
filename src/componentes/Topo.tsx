@@ -33,9 +33,9 @@ export function Topo() {
       <header className="topo">
         <div className="topo-linha">
           <Link to={ativo ? '/pacientes' : '/entrar'} className="topo-marca">
-            <span className="topo-logo" aria-hidden="true">LJ</span>
+            <span className="topo-logo" aria-hidden="true">UF</span>
             <span>
-              Lourenço Jorge <span className="topo-sub">Fisioterapia</span>
+              UTIfast <span className="topo-sub">Fisioterapia</span>
             </span>
           </Link>
           {ativo && (
