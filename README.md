@@ -257,8 +257,6 @@ Fica preso a todo paciente em ventilação mecânica invasiva, sem botão para l
 
 ## Migration à espera de autorização
 
-- `20261223150000_edicoes_escala.sql`: textos das escalas editados pela coordenação, só inserção. Cada edição muda a versão gravada nas avaliações (`1.0.0+t12`), e o histórico mostra o texto da época. Sem ela, o site mostra os textos do app e o editor avisa que falta aplicar.
-- `20261223170000_desfechos.sql`: tipo de desfecho (alta para a enfermaria, alta hospitalar, transferência, óbito). Aplicar antes de publicar o site com a lista por mês: sem ela, registrar desfecho com tipo dá erro.
 - `20261222230000_faixas_e_exportacao.sql`: faixas da unidade e exportação FHIR. O site funciona sem ela; só essas duas funções avisam que falta aplicar.
 
-Aplicadas em 23/12/2026: `20261223131854_ficha_atual.sql` (ficha atual é a do dia mais recente) e `20261223131857_painel_rapido.sql` (tela Unidade mais rápida, mesmo resultado).
+Aplicadas em 23/12/2026: `20261223131854_ficha_atual.sql` (ficha atual é a do dia mais recente) e `20261223131857_painel_rapido.sql` (tela Unidade mais rápida, mesmo resultado), `20261223162749_edicoes_escala.sql` (textos das escalas editados pela coordenação, só inserção; cada edição muda a versão gravada nas avaliações, como `1.0.0+t12`, e o histórico mostra o texto da época) e `20261223162752_desfechos.sql` (tipo de desfecho de cada internação).

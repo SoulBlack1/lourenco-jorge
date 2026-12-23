@@ -2,7 +2,7 @@ import { diaDeInternacao } from '../escalas/evolucao';
 
 /*
  * Como terminou cada internação na UTI. No banco, a coluna `desfecho` de `internacoes`
- * (migration `20261223170000_desfechos.sql`); `null` é saída registrada sem o tipo, como as anteriores a esta função.
+ * (migration `20261223162752_desfechos.sql`); `null` é saída registrada sem o tipo, como as anteriores a esta função.
  */
 export const DESFECHOS = {
   alta_enfermaria: { nome: 'Alta da UTI para a enfermaria', curto: 'Alta para a enfermaria', plural: 'Altas para a enfermaria' },
