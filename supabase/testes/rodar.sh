@@ -27,6 +27,7 @@ sql -f testes/25_sugestoes.sql
 sql -f testes/26_fichas_plantao.sql
 sql -f testes/27_faixas_e_exportacao.sql
 sql -f testes/28_equipe.sql
+sql -f testes/29_ficha_atual.sql
 sql -f testes/90_varredura.sql
 
 # 2. Banco com dados anteriores à fase 1: nada pode se perder. Depois, a etapa 2 (colunas antigas).

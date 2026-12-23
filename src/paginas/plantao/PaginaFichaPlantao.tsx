@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PainelAlertas } from '../../componentes/PainelAlertas';
 import { avaliarValor, emVmInvasiva, menorDeIdade, PALAVRA, resumirAlertas, textoFaixa, type Avaliacao, type FaixaUnidade, type Referencia } from '../../formularios/alertas';
@@ -9,17 +9,24 @@ import {
   calcularMecanica,
   calcularPF,
   camposPlantao,
+  colunasDeExames,
   diasDesde,
   EXAMES,
+  examesForaDoPlantao,
+  fichaAtual,
+  fichaDePartida,
   GASOMETRIA,
   iniciarFicha,
   juntarVarias,
   LARGURAS,
   lerVarias,
   secoesPlantao,
+  textoDaFicha,
   TURNOS,
   validarPlantao,
+  versaoDoPlantao,
   type CampoPlantao,
+  type ExamesDigitados,
   type FichaPlantao,
   type Turno,
 } from '../../formularios/plantao';
@@ -166,6 +173,7 @@ function Campo({ campo: c, valor, anterior, origem, erro, dia, avaliacao, refere
           max={c.tipo === 'data' ? dia : undefined}
           // Teclado de texto só onde cabe sinal negativo: o decimal do iPhone não tem o "−".
           inputMode={c.tipo === 'numero' && c.minimo >= 0 ? 'decimal' : undefined}
+          enterKeyHint="next"
           maxLength={c.tipo === 'texto' ? 200 : 10}
           autoComplete="off"
           onChange={(e) => onMudar(e.target.value)}
@@ -187,8 +195,21 @@ function dataCurta(iso: string): string {
   return formatarData(new Date(`${iso}T12:00`).getTime());
 }
 
+/** Enter ("Ir" no teclado do celular) passa ao próximo campo; nos exames, ao de baixo. Salvar é só pelo botão. */
+function irAoProximo(e: KeyboardEvent<HTMLFormElement>) {
+  const campo = e.target;
+  if (e.key !== 'Enter' || e.nativeEvent.isComposing || !(campo instanceof HTMLInputElement)) return;
+  e.preventDefault();
+  const celula = campo.closest('td');
+  const abaixo = celula?.closest('tr')?.nextElementSibling?.children[celula.cellIndex]?.querySelector('input');
+  const campos = [...e.currentTarget.querySelectorAll<HTMLElement>('input, select, textarea, .escolha-rapida button:first-child, .fichas-marcar button:first-child')];
+  (abaixo ?? campos[campos.indexOf(campo) + 1])?.focus();
+}
+
 interface PropsFormulario {
   paciente: PacienteNoPlantao;
+  /** Versões desta internação, da última salva para a primeira. */
+  fichas: FichaPlantao[];
   /** Última ficha da internação passada, só quando esta ainda não tem nenhuma. */
   internacaoAnterior: FichaPlantao | null;
   faixas: FaixaUnidade[];
@@ -200,38 +221,52 @@ interface PropsFormulario {
 
 const nomeDoLeito = (leito: string | null, prontuario: string) => (leito ? `leito ${leito.replace(/^leito\s+/i, '')}` : prontuario);
 
-function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, onRecarregar }: PropsFormulario) {
+function Formulario({ paciente, fichas: fichasLidas, internacaoAnterior, faixas, proximoDe, onSalvo, onRecarregar }: PropsFormulario) {
   const backend = useBackendAtivo();
   const hoje = useHoje();
   /** "Hoje" que a tela já considerou; difere de `hoje` logo depois da meia-noite. */
   const [hojeVisto, setHojeVisto] = useState(hoje);
-  const [anterior] = useState(paciente.ficha);
+  /** Com as que foram salvas sem recarregar a tela, porque a pessoa continuou escrevendo. */
+  const [fichas, setFichas] = useState(fichasLidas);
   const [escalas, setEscalas] = useState(paciente.escalas);
   const [avisoEscala, setAvisoEscala] = useState<string | null>(null);
   const [dia, setDia] = useState(hoje);
-  const [turno, setTurno] = useState<Turno>(anterior?.turno ?? '24h');
-  const [inicial] = useState(() => (anterior ? { valores: {}, origens: {} } : primeiraFicha(paciente.entrada, internacaoAnterior)));
-  /** Ficha do plantão escolhido. Na primeira da internação, com o que o cadastro já diz. */
+  const [turno, setTurno] = useState<Turno>(() => fichaAtual(fichasLidas)?.turno ?? '24h');
+  const anterior = useMemo(() => fichaDePartida(fichas, dia, turno), [fichas, dia, turno]);
+  /** Ficha do plantão escolhido. Sem outra antes dela, com o que o cadastro já diz. */
   const comecar = (d: string, t: Turno) => {
-    const f = iniciarFicha(anterior, d, t);
-    return { ...f, valores: { ...inicial.valores, ...f.valores } };
+    const de = fichaDePartida(fichas, d, t);
+    return de ? { valores: iniciarFicha(de, d, t).valores, origens: {} } : primeiraFicha(paciente.entrada, internacaoAnterior);
   };
-  const [dados, setDados] = useState(() => comecar(hoje, anterior?.turno ?? '24h'));
+  const [inicial] = useState(() => comecar(dia, turno));
+  const [valores, setValores] = useState(inicial.valores);
   const [origens, setOrigens] = useState<Record<string, string>>(inicial.origens);
+  /** Guardados por data, e não por coluna: trocar o dia do plantão e voltar não perde nada. */
+  const [examesDigitados, setExamesDigitados] = useState<ExamesDigitados>({});
+  const dados = useMemo(() => ({ valores, exames: colunasDeExames(fichas, examesDigitados, dia) }), [valores, fichas, examesDigitados, dia]);
+  const examesFora = examesForaDoPlantao(examesDigitados, dia);
   const [mudou, setMudou] = useState(false);
   const [erros, setErros] = useState<Record<string, string>>({});
-  const [mensagem, setMensagem] = useState<{ tipo: 'erro' | 'conflito' | 'sem-rede' | 'guardada'; texto: string } | null>(null);
+  const [mensagem, setMensagem] = useState<{ tipo: 'erro' | 'conflito' | 'sem-rede' | 'guardada' | 'parcial'; texto: string } | null>(null);
   const [salvando, setSalvando] = useState(false);
   /** Id da próxima versão: o mesmo ao tentar de novo, outro a cada mudança. */
   const id = useRef<string>(crypto.randomUUID());
   /** Versão sobre a qual a próxima é salva. */
-  const base = useRef(anterior?.id ?? null);
-  const continua = anterior?.dia === dia && anterior.turno === turno;
+  const base = useRef(fichasLidas[0]?.id ?? null);
+  /** Versões que esta tela tentou gravar. A resposta pode ter se perdido com a versão já no banco. */
+  const tentadas = useRef(new Set<string>());
+  const existente = versaoDoPlantao(fichas, dia, turno);
+  /** Versão de onde veio o que está na tela. Com texto não salvo, trocar o dia não abre a do outro dia. */
+  const [aberta, setAberta] = useState(existente?.id ?? null);
+  const continua = existente !== null && existente.id === aberta;
   const calculos = useMemo(() => calcularMecanica(dados.valores), [dados.valores]);
 
   const fila = useFila();
   /** Ficha desta internação parada no aparelho, desta ou de outra visita. */
   const guardada = fila.itens.find((i) => i.internacaoId === paciente.internacaoId);
+  /** A guardada que a pessoa trouxe para a tela, ou que saiu dela: só essa pode ser substituída sem perguntar. */
+  const [conferida, setConferida] = useState<string | null>(null);
+  const naoVista = guardada && guardada.id !== conferida ? guardada : undefined;
   /** O que a última tentativa mandou, para guardar exatamente aquilo. */
   const tentada = useRef<NovaFicha | null>(null);
   const nome = nomeDoLeito(paciente.leito, paciente.prontuario);
@@ -245,10 +280,27 @@ function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, 
     if (!mudou) onSalvo();
   }, [enviada]);
 
+  const montar = (idDaVersao: string, e: typeof escalas): NovaFicha => ({
+    id: idDaVersao,
+    pacienteId: paciente.pacienteId,
+    internacaoId: paciente.internacaoId,
+    anteriorId: base.current,
+    dia,
+    turno,
+    dados: { valores: Object.fromEntries(Object.entries(valores).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)), exames: dados.exames, escalas: e },
+  });
+
   async function guardarNoAparelho() {
-    if (!tentada.current) return;
+    if (naoVista && !window.confirm('Já há uma ficha guardada neste aparelho, que você ainda não abriu. Trocar por esta? A outra será apagada.')) return;
+    // Se a pessoa escreveu depois da tentativa, vale o que está na tela.
+    const ficha = tentada.current?.id === id.current ? tentada.current : montar(id.current, escalas);
     try {
-      await fila.guardar(tentada.current, nome.replace(/^l/, 'L'));
+      await fila.guardar(ficha, nome.replace(/^l/, 'L'));
+      setConferida(ficha.id);
+      if (id.current !== ficha.id) {
+        setMensagem({ tipo: 'parcial', texto: 'Guardada neste aparelho. O que você escreveu depois ainda não foi guardado.' });
+        return;
+      }
       setMudou(false);
       setMensagem({ tipo: 'guardada', texto: 'Guardada neste aparelho. Será enviada quando a rede voltar, com o app aberto, em até 48 horas.' });
     } catch {
@@ -258,10 +310,14 @@ function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, 
 
   /** Traz a guardada para a tela, para conferir com a atual. Só vira versão nova quando a pessoa salvar. */
   function abrirGuardada(f: FichaNaFila) {
+    if (mudou && !window.confirm('Abrir a guardada no lugar do que está na tela? O que você escreveu agora será perdido.')) return;
     tocar();
+    setConferida(f.id);
+    setAberta(null);
     setDia(f.ficha.dia);
     setTurno(f.ficha.turno);
-    setDados({ valores: f.ficha.dados.valores, exames: f.ficha.dados.exames });
+    setValores(f.ficha.dados.valores);
+    setExamesDigitados(Object.fromEntries(f.ficha.dados.exames.map((e) => [e.data, e.valores])));
     setOrigens({});
     setErros({});
   }
@@ -310,7 +366,7 @@ function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, 
     tocar();
     setErros(({ [campo]: _tirado, ...resto }) => resto);
     setOrigens(({ [campo]: _digitado, ...resto }) => resto);
-    setDados((d) => ({ ...d, valores: { ...d.valores, [campo]: v } }));
+    setValores((d) => ({ ...d, [campo]: v }));
   }
 
   /** Traz do plantão anterior os campos pedidos, marcados com o dia de onde vieram. */
@@ -319,29 +375,31 @@ function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, 
     tocar();
     const de = anterior.dados.valores;
     const origem = `Repetido de ${dataCurta(anterior.dia)}. Confira.`;
-    setDados((d) => ({ ...d, valores: { ...d.valores, ...Object.fromEntries(campos.map((c) => [c, de[c] ?? ''])) } }));
+    setValores((d) => ({ ...d, ...Object.fromEntries(campos.map((c) => [c, de[c] ?? ''])) }));
     setOrigens((o) => ({ ...o, ...Object.fromEntries(campos.map((c) => [c, origem])) }));
   }
 
   function mudarExame(data: string, exame: string, v: string) {
     tocar();
-    setDados((d) => ({ ...d, exames: d.exames.map((e) => (e.data === data ? { ...e, valores: { ...e.valores, [exame]: v } } : e)) }));
+    setExamesDigitados((d) => ({ ...d, [data]: { ...d[data], [exame]: v } }));
   }
 
-  /** Troca o plantão. Sem nada digitado, recomeça a partir da ficha anterior; senão, mantém o que está na tela. */
+  function abrirPlantao(d: string, t: Turno) {
+    const f = comecar(d, t);
+    setValores(f.valores);
+    setOrigens(f.origens);
+    setExamesDigitados({});
+    setErros({});
+    setAberta(versaoDoPlantao(fichas, d, t)?.id ?? null);
+  }
+
+  /** Troca o plantão. Sem nada digitado, abre a versão salva dele ou uma nova; senão, mantém o que está na tela. */
   function trocarPlantao(novoDia: string, novoTurno: Turno) {
     if (!novoDia) return;
     setDia(novoDia);
     setTurno(novoTurno);
     id.current = crypto.randomUUID();
-    if (!mudou) {
-      setDados(comecar(novoDia, novoTurno));
-      setOrigens(inicial.origens);
-    }
-    else {
-      const exames = new Map(dados.exames.map((e) => [e.data, e]));
-      setDados((d) => ({ ...d, exames: iniciarFicha(anterior, novoDia, novoTurno).exames.map((e) => exames.get(e.data) ?? e) }));
-    }
+    if (!mudou) abrirPlantao(novoDia, novoTurno);
   }
 
   // Virou o dia com a ficha aberta: sem nada digitado, passa sozinha para hoje; senão, quem escreve decide.
@@ -397,27 +455,41 @@ function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, 
       return false;
     }
     if (!backend) return false;
-    const limpos = Object.fromEntries(Object.entries(dados.valores).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
-    const montar = (e: typeof escalas): NovaFicha => ({
-      id: id.current,
-      pacienteId: paciente.pacienteId,
-      internacaoId: paciente.internacaoId,
-      anteriorId: base.current,
-      dia,
-      turno,
-      dados: { valores: limpos, exames: dados.exames, escalas: e },
-    });
+    // Fixo daqui em diante: o que for digitado durante o envio ganha outro id e fica para a próxima versão.
+    const idDaVersao = id.current;
     // A rede pode cair antes mesmo de reler as escalas: aí vão as que estão na tela.
-    tentada.current = montar(escalas);
+    tentada.current = montar(idDaVersao, escalas);
     setSalvando(true);
     setMensagem(null);
     try {
       // As escalas são relidas na hora: alguém pode ter lançado uma depois que a ficha foi aberta.
       const agora = (await backend.listarPlantao()).find((p) => p.internacaoId === paciente.internacaoId);
-      if (porCima) base.current = agora?.ficha?.id ?? null;
-      tentada.current = montar(agora?.escalas ?? escalas);
-      await backend.salvarFicha(tentada.current);
-      if (guardada) await fila.tirarDaInternacao(paciente.internacaoId).catch(() => undefined);
+      const ultimaSalva = async () => (await backend.listarFichas(paciente.internacaoId))[0]?.id ?? null;
+      if (porCima) base.current = await ultimaSalva();
+      let ficha = montar(idDaVersao, agora?.escalas ?? escalas);
+      if (id.current === idDaVersao) tentada.current = ficha;
+      const jaTentadas = new Set(tentadas.current);
+      tentadas.current.add(idDaVersao);
+      try {
+        await backend.salvarFicha(ficha);
+      } catch (e) {
+        if (!(e instanceof ErroFichaMudou)) throw e;
+        // A mais nova é uma tentativa desta mesma tela, cuja resposta se perdeu: continua dela, sem acusar outra pessoa.
+        const ultima = await ultimaSalva();
+        if (!ultima || !jaTentadas.has(ultima)) throw e;
+        base.current = ultima;
+        ficha = { ...ficha, anteriorId: ultima };
+        await backend.salvarFicha(ficha);
+      }
+      // A guardada que a pessoa ainda não abriu continua no aparelho, com o aviso.
+      if (guardada && !naoVista) await fila.tirarDaInternacao(paciente.internacaoId).catch(() => undefined);
+      if (id.current !== idDaVersao) {
+        base.current = idDaVersao;
+        setFichas((f) => [{ id: idDaVersao, dia, turno, dados: ficha.dados, autor: 'você', criadoEm: new Date().toISOString() }, ...f]);
+        setAberta(idDaVersao);
+        setMensagem({ tipo: 'parcial', texto: 'Ficha salva. O que você escreveu durante o envio ainda não foi salvo: toque em salvar de novo.' });
+        return false;
+      }
       setMudou(false);
       if (!saindo && !indoAoProximo) onSalvo();
       return true;
@@ -457,7 +529,7 @@ function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, 
     const doDia = dados.exames.find((e) => e.data === dia)?.valores ?? {};
     return `${linhas.filter((l) => doDia[l.id]?.trim()).length}/${linhas.length}`;
   };
-  const aRepetir = (s: (typeof secoesPlantao)[number]) => (anterior && !continua ? camposParaRepetir(s, dados.valores, anterior.dados.valores) : []);
+  const aRepetir = (s: (typeof secoesPlantao)[number]) => (anterior && !continua ? camposParaRepetir(s, valores, anterior.dados.valores) : []);
   // FiO₂ já digitada na ventilação serve para o P/F do dia, se a coleta foi feita com ela.
   const exameDoDia = dados.exames.find((e) => e.data === dia)?.valores ?? {};
   const fio2DaVentilacao = exameDoDia.po2?.trim() && !exameDoDia.fio2Gaso?.trim() ? dados.valores.fio2?.trim() : undefined;
@@ -498,6 +570,7 @@ function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, 
                     onChange={(ev) => mudarExame(e.data, l.id, ev.target.value)}
                     aria-label={`${l.rotulo} em ${dataCurta(e.data)}${fora ? `, ${fora.critico ? 'crítico, ' : ''}${PALAVRA[fora.situacao as 'baixo']}` : ''}`}
                     inputMode={l.id === 'be' ? undefined : 'decimal'}
+                    enterKeyHint="next"
                     maxLength={12}
                     autoComplete="off"
                   />
@@ -541,6 +614,7 @@ function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, 
     <form
       className="ficha-plantao"
       noValidate
+      onKeyDown={irAoProximo}
       onSubmit={(e) => {
         e.preventDefault();
         void salvar();
@@ -561,19 +635,45 @@ function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, 
             ))}
           </select>
         </div>
-        <p className="campo-largo dica">
-          {!anterior
-            ? 'Primeira ficha desta internação.'
-            : continua
-              ? `Continuando a ficha salva por ${anterior.autor ?? 'profissional'} em ${formatarDataHora(Date.parse(anterior.criadoEm))}.`
-              : 'Ficha nova. História, datas e pendências vieram da anterior: confira se ainda valem. Ventilação, exame do dia e condutas começam vazios: toque em “Repetir” no que não mudou.'}
-        </p>
+        {(continua || !existente) && (
+          <p className="campo-largo dica">
+            {!anterior
+              ? fichas.length === 0
+                ? 'Primeira ficha desta internação.'
+                : 'Ficha nova, sem outra antes dela.'
+              : continua
+                ? `Continuando a ficha salva por ${anterior.autor ?? 'profissional'} em ${formatarDataHora(Date.parse(anterior.criadoEm))}.`
+                : 'Ficha nova. História, datas e pendências vieram da anterior: confira se ainda valem. Ventilação, exame do dia e condutas começam vazios: toque em “Repetir” no que não mudou.'}
+          </p>
+        )}
         {anterior && !continua && !mudou && diasDesde(anterior.dia, dia) !== null && diasDesde(anterior.dia, dia)! <= 1 && (
           <p className="campo-largo">
             <Botao onClick={() => trocarPlantao(anterior.dia, anterior.turno)}>
               Continuar a ficha de {dataCurta(anterior.dia)}, {TURNOS[anterior.turno].toLowerCase()}
             </Botao>
           </p>
+        )}
+        {existente && !continua && (
+          <Aviso className="campo-largo aviso-acao" role="status">
+            <span>
+              Já existe ficha de {dataCurta(dia)}, {TURNOS[turno].toLowerCase()}. Se você salvar, o que está na tela vira a versão mais nova dela.
+            </span>
+            <Botao
+              onClick={() => {
+                if (!window.confirm('Abrir a ficha salva no lugar do que está na tela? O que você escreveu será perdido.')) return;
+                abrirPlantao(dia, turno);
+                setMudou(false);
+                setMensagem(null);
+              }}
+            >
+              Abrir a ficha salva
+            </Botao>
+          </Aviso>
+        )}
+        {examesFora.length > 0 && (
+          <Aviso className="campo-largo" role="status">
+            O exame que você digitou em {examesFora.map(dataCurta).join(', ')} não aparece no plantão de {dataCurta(dia)} e não será salvo nele. Para salvar, volte ao dia do exame.
+          </Aviso>
         )}
         {hoje !== hojeVisto && (
           <Aviso className="campo-largo aviso-acao" role="alert">
@@ -597,17 +697,17 @@ function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, 
             </span>
           </Aviso>
         )}
-        {guardada && !mudou && mensagem?.tipo !== 'guardada' && (
+        {naoVista && (
           <Aviso className="campo-largo aviso-acao" role="status">
             <span>
-              {guardada.situacao === 'conflito'
+              {naoVista.situacao === 'conflito'
                 ? 'Uma ficha sua ficou guardada neste aparelho, e outra pessoa salvou antes. Abra a sua, confira com a atual e salve: a sua vira a mais nova, e a outra continua no histórico.'
-                : guardada.situacao === 'recusada'
-                  ? `Uma ficha sua ficou guardada neste aparelho, e o banco recusou. ${guardada.motivo ?? ''}`
+                : naoVista.situacao === 'recusada'
+                  ? `Uma ficha sua ficou guardada neste aparelho, e o banco recusou. ${naoVista.motivo ?? ''}`
                   : 'Uma ficha sua está guardada neste aparelho, esperando a rede. O que aparece abaixo é a última versão salva no banco.'}
             </span>
             <span className="acoes-linha">
-              <Botao onClick={() => abrirGuardada(guardada)}>
+              <Botao onClick={() => abrirGuardada(naoVista)}>
                 Abrir a guardada
               </Botao>
               <Botao onClick={() => window.confirm('Apagar a ficha guardada neste aparelho? Ela não foi salva no banco.') && void fila.tirarDaInternacao(paciente.internacaoId)}>
@@ -737,7 +837,7 @@ function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, 
           </Botao>
         )}
         {mensagem ? (
-          <span className={mensagem.tipo === 'guardada' ? 'sucesso' : 'erro'} role="alert">
+          <span className={mensagem.tipo === 'guardada' || mensagem.tipo === 'parcial' ? 'sucesso' : 'erro'} role="alert">
             {mensagem.texto}{' '}
             {mensagem.tipo === 'sem-rede' && fila.disponivel && (
               <span className="acoes-linha guardar-aparelho">
@@ -787,32 +887,71 @@ function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, 
   );
 }
 
+/** Ficha guardada de quem não está mais entre os internados: só para ler, copiar ou descartar. */
+function GuardadaSemInternacao({ guardada, onDescartar }: { guardada: FichaNaFila; onDescartar: () => void }) {
+  const [copia, setCopia] = useState<'feita' | 'falhou' | null>(null);
+  const { dia, turno } = guardada.ficha;
+  const texto = textoDaFicha(guardada.ficha);
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopia('feita');
+    } catch {
+      setCopia('falhou');
+    }
+  }
+  return (
+    <section className="secao" aria-labelledby="titulo-guardada">
+      <h2 id="titulo-guardada">Ficha guardada neste aparelho</h2>
+      <p>
+        {guardada.rotulo}, {dataCurta(dia)}, {TURNOS[turno].toLowerCase()}. Não foi salva no banco{guardada.motivo && `: ${guardada.motivo.replace(/\.$/, '')}`}.
+      </p>
+      <pre className="texto-sbar">{texto || 'Sem nada preenchido.'}</pre>
+      <div className="acoes-linha">
+        <Botao onClick={() => void copiar()}>{copia === 'feita' ? 'Copiado' : 'Copiar texto'}</Botao>
+        <Botao onClick={() => window.confirm('Apagar a ficha guardada neste aparelho? Ela não foi salva no banco.') && onDescartar()}>Descartar</Botao>
+      </div>
+      <p className="dica" role="status">
+        {copia === 'feita' && 'Copiado. Cole só em sistema autorizado pelo hospital.'}
+        {copia === 'falhou' && 'O navegador não deixou copiar. Selecione o texto acima e copie.'}
+      </p>
+    </section>
+  );
+}
+
 /** Cada paciente começa uma tela nova: nada de um leito passa para o outro. */
 export function PaginaFichaPlantao() {
   const { pacienteId = '' } = useParams();
-  return <FichaDoPaciente key={pacienteId} pacienteId={pacienteId} />;
+  /** Fica fora da ficha, que é remontada ao salvar: o leitor de tela só anuncia mudança numa região que já existia. */
+  const [aviso, setAviso] = useState('');
+  return (
+    <main id="conteudo" className="pagina-plantao">
+      <div role="status">{aviso && <p className="sucesso">{aviso}</p>}</div>
+      <FichaDoPaciente key={pacienteId} pacienteId={pacienteId} onAviso={setAviso} />
+    </main>
+  );
 }
 
-function FichaDoPaciente({ pacienteId }: { pacienteId: string }) {
+function FichaDoPaciente({ pacienteId, onAviso }: { pacienteId: string; onAviso: (texto: string) => void }) {
   const salvaAntes = (useLocation().state as { salva?: string } | null)?.salva;
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
   const [abertura, setAbertura] = useState(0);
-  const [salva, setSalva] = useState(false);
   /** Os gráficos só são carregados quando alguém abre a seção. */
   const [verEvolucao, setVerEvolucao] = useState(false);
   const plantao = useCarregar(
     async (b) => {
       const [lista, unidade] = await Promise.all([b.listarPlantao(), carregarFaixas(b)]);
       const p = lista.find((x) => x.pacienteId === pacienteId) ?? null;
+      const fichas = p ? await b.listarFichas(p.internacaoId) : [];
       // Reinternação sem ficha ainda: a história pregressa vem da internação passada.
       let internacaoAnterior: FichaPlantao | null = null;
-      if (p && !p.ficha) {
+      if (p && fichas.length === 0) {
         const passada = (await b.listarInternacoes(pacienteId)).filter((i) => i.id !== p.internacaoId).at(-1);
-        if (passada) internacaoAnterior = (await b.listarFichas(passada.id))[0] ?? null;
+        if (passada) internacaoAnterior = fichaAtual(await b.listarFichas(passada.id));
       }
-      return { lista, p, internacaoAnterior, unidade };
+      return { lista, p, fichas, internacaoAnterior, unidade };
     },
     [pacienteId, abertura],
   );
@@ -820,21 +959,29 @@ function FichaDoPaciente({ pacienteId }: { pacienteId: string }) {
   const lista = plantao.dados?.lista ?? [];
   const posicao = lista.findIndex((x) => x.pacienteId === pacienteId);
   const vizinhos = [lista[posicao - 1], posicao >= 0 ? lista[posicao + 1] : undefined];
-  const fichas = useCarregar(p ? (b) => b.listarFichas(p.internacaoId) : null, [p?.internacaoId, abertura]);
+  const fichas = plantao.dados?.fichas ?? [];
+  const fila = useFila();
+  const parada = fila.itens.find((i) => i.ficha.pacienteId === pacienteId);
+  // Vindo de "Salvar e abrir o próximo": diz o que foi salvo e onde a pessoa está agora.
+  const chegou = p ? nomeDoLeito(p.leito, p.prontuario) : null;
+  useEffect(() => {
+    if (abertura === 0) onAviso(salvaAntes && chegou ? `Ficha salva: ${salvaAntes}. Agora: ${chegou}.` : '');
+  }, [chegou]);
   const hoje = useHoje();
   const dia = p ? diaDeInternacao(p.entrada, new Date(`${hoje}T12:00`)) : null;
   // Os links das escalas saem da ficha; sem isto, voltar pelo histórico mostraria a versão velha.
   const reabrir = (foiSalva: boolean) => {
-    setSalva(foiSalva);
+    onAviso(foiSalva ? 'Ficha salva.' : '');
     setAbertura((n) => n + 1);
     window.scrollTo(0, 0);
   };
   return (
-    <main id="conteudo" className="pagina-plantao">
+    <>
       <Trilha itens={[{ para: '/plantao', nome: 'Plantão' }, p && { para: `/pacientes/${pacienteId}`, nome: p.prontuario }]} />
       <ErroCarregar erro={plantao.erro} onTentar={plantao.atualizar} />
       {plantao.carregando && <p className="dica" role="status">Carregando…</p>}
       {plantao.dados && !p && <p>Paciente não encontrado entre os internados.</p>}
+      {plantao.dados && !p && parada && <GuardadaSemInternacao guardada={parada} onDescartar={() => void fila.tirarDaInternacao(parada.internacaoId)} />}
       {p && (
         <>
           <header className="cabecalho-paciente">
@@ -850,10 +997,15 @@ function FichaDoPaciente({ pacienteId }: { pacienteId: string }) {
               </h1>
               {dia !== null && <p className="dica">D{dia} de internação</p>}
             </div>
-            {p.ficha && (
-              <Botao para={`/plantao/imprimir?paciente=${pacienteId}`}>
-                Imprimir a última salva
-              </Botao>
+            {fichas.length > 0 && (
+              <div className="acoes-linha">
+                <Botao para={`/pacientes/${pacienteId}/sbar`}>
+                  Texto SBAR
+                </Botao>
+                <Botao para={`/plantao/imprimir?paciente=${pacienteId}`}>
+                  Imprimir a ficha atual
+                </Botao>
+              </div>
             )}
           </header>
           {vizinhos.some(Boolean) && (
@@ -862,27 +1014,17 @@ function FichaDoPaciente({ pacienteId }: { pacienteId: string }) {
               {vizinhos[1] && <Link to={`/plantao/${vizinhos[1].pacienteId}`}>{nomeDoLeito(vizinhos[1].leito, vizinhos[1].prontuario)} →</Link>}
             </nav>
           )}
-          {salvaAntes && !salva && (
-            <p className="sucesso" role="status">
-              Ficha salva: {salvaAntes}. Agora: {nomeDoLeito(p.leito, p.prontuario)}.
-            </p>
-          )}
-          {salva && (
-            <p className="sucesso" role="status">
-              Ficha salva.
-            </p>
-          )}
           <details className="secao evolucao-na-ficha" onToggle={(e) => e.currentTarget.open && setVerEvolucao(true)}>
             <summary>Gráficos de evolução desta internação</summary>
             {verEvolucao && <EvolucaoPlantao key={abertura} pacienteId={pacienteId} internacaoId={p.internacaoId} />}
           </details>
           {plantao.dados!.unidade.falhou && <Aviso>{AVISO_FAIXAS}</Aviso>}
-          <Formulario key={`${p.internacaoId}-${abertura}`} faixas={plantao.dados!.unidade.faixas} paciente={p} internacaoAnterior={plantao.dados!.internacaoAnterior} proximoDe={(d) => proximoSemFicha(lista, p.internacaoId, d)} onSalvo={() => reabrir(true)} onRecarregar={() => reabrir(false)} />
-          {fichas.dados && fichas.dados.length > 0 && (
+          <Formulario key={`${p.internacaoId}-${abertura}`} faixas={plantao.dados!.unidade.faixas} paciente={p} fichas={fichas} internacaoAnterior={plantao.dados!.internacaoAnterior} proximoDe={(d) => proximoSemFicha(lista, p.internacaoId, d)} onSalvo={() => reabrir(true)} onRecarregar={() => reabrir(false)} />
+          {fichas.length > 0 && (
             <section className="secao" aria-labelledby="titulo-fichas">
               <h2 id="titulo-fichas">Versões salvas</h2>
               <ul className="lista-versoes">
-                {fichas.dados.map((f) => (
+                {fichas.map((f) => (
                   <li key={f.id}>
                     <Link to={`/plantao/imprimir?paciente=${pacienteId}&versao=${f.id}`}>
                       {formatarData(new Date(`${f.dia}T12:00`).getTime(), true)}, {TURNOS[f.turno]}
@@ -895,9 +1037,8 @@ function FichaDoPaciente({ pacienteId }: { pacienteId: string }) {
               </ul>
             </section>
           )}
-          <ErroCarregar erro={fichas.erro} onTentar={fichas.atualizar} />
         </>
       )}
-    </main>
+    </>
   );
 }
