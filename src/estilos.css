@@ -936,7 +936,8 @@ a.botao-topo { display: inline-flex; align-items: center; }
   summary { min-height: 44px !important; align-content: center; }
   .botao-topo, .faixa-demo .botao-topo { min-height: 44px; }
   .citacao li a, .tabela-referencias td a { display: inline-block; padding: 12px 6px; margin: -6px 0; }
-  .deslizante { min-height: 44px; }
+  /* Rolar a tela com o dedo sobre o deslizante trocava o valor medido. No toque ficam o campo e os botões − / +. */
+  .deslizante { display: none; }
 }
 
 @media (max-width: 720px) {
