@@ -195,7 +195,7 @@ Depois da fase 1:
 
 `20261222233134_equipe.sql`, aplicada em 22/12/2026: aba Equipe e registro `mudancas_equipe`. Ela anda junto com a Edge Function `supabase/functions/equipe`, publicada com `verify_jwt = false`, porque quem confere o acesso é o banco. A chave secreta só existe dentro da função e só gera links. O link é pessoal, de uso único, e só sai para quem ainda não criou a senha.
 
-`20261223121000_painel_rapido.sql`, ainda não aplicada: a tela Unidade responde rápido com muitas avaliações, com o mesmo resultado. O site funciona sem ela.
+`20261223131857_painel_rapido.sql`, ainda não aplicada: a tela Unidade responde rápido com muitas avaliações, com o mesmo resultado. O site funciona sem ela.
 
 Antes da fase 1, os dados foram copiados para o schema `copia_antes_fase1`, que a API não expõe; apague-o quando a fase 1 estiver estável.
 
@@ -247,10 +247,8 @@ O app usa o [Astryx](https://astryx.atmeta.com), o design system aberto da Meta 
 - `vite.podar-css.ts`: no build, tira do CSS do Astryx as regras de componentes que o app não usa.
 - Continuam próprios: a régua das escalas, o resultado, a tabela de exames, os gráficos, a ficha impressa e os campos de formulário, todos com as mesmas cores e medidas.
 
-## Migrations à espera de autorização
+## Migration à espera de autorização
 
-O site funciona sem elas; cada uma melhora um ponto:
+- `20261222230000_faixas_e_exportacao.sql`: faixas da unidade e exportação FHIR. O site funciona sem ela; só essas duas funções avisam que falta aplicar.
 
-- `20261222230000_faixas_e_exportacao.sql`: faixas da unidade e exportação FHIR.
-- `20261223120000_ficha_atual.sql`: na lista e na impressão, a ficha atual passa a ser a do dia mais recente, e não a última salva.
-- `20261223121000_painel_rapido.sql`: a tela Unidade abre rápido com muitas avaliações (mesmo resultado).
+Aplicadas em 23/12/2026: `20261223131854_ficha_atual.sql` (ficha atual é a do dia mais recente) e `20261223131857_painel_rapido.sql` (tela Unidade mais rápida, mesmo resultado).
