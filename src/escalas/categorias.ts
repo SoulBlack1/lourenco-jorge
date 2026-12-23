@@ -15,6 +15,12 @@ export interface CategoriaEscala {
 
 export const categorias: CategoriaEscala[] = [
   {
+    id: 'ventilacao-mecanica',
+    nome: 'Ventilação mecânica',
+    descricao: 'Cuidados diários do paciente em ventilação mecânica',
+    escalas: ['bundle-pav'],
+  },
+  {
     id: 'sedacao-delirium',
     nome: 'Sedação e delirium',
     descricao: 'Nível de sedação e agitação, rastreio de delirium na UTI',

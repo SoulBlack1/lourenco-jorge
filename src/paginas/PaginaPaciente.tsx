@@ -1,9 +1,13 @@
 import { useParams, useSearchParams } from 'react-router-dom';
+import { AvisoPav } from '../componentes/AvisoPav';
 import { ErroCarregar } from '../componentes/ErroCarregar';
 import { EvolucaoPlantao } from '../componentes/EvolucaoPlantao';
 import { ExportarFhir } from '../componentes/ExportarFhir';
 import type { AcoesCabecalho } from '../componentes/InternacaoPaciente';
 import { PainelPaciente } from '../componentes/PainelPaciente';
+import { BUNDLE_PAV } from '../escalas/bundle-pav';
+import { situacaoPav } from '../formularios/pav';
+import { useHoje } from '../lib/hoje';
 import { useBackendAtivo, useCarregar, useSessao } from '../lib/sessao';
 import type { MudancasPaciente } from '../lib/tipos-dados';
 import { Trilha } from '../componentes/ui';
@@ -17,6 +21,12 @@ export function PaginaPaciente() {
   const internacoes = useCarregar((b) => b.listarInternacoes(pacienteId), [pacienteId]);
   const avaliacoes = useCarregar((b) => b.listarAvaliacoes({ pacienteId }), [pacienteId]);
   const prazos = useCarregar((b) => b.listarReavaliacoes(pacienteId), [pacienteId]);
+  const hoje = useHoje();
+  // À parte: se as fichas não carregarem, a página do paciente continua.
+  const pav = useCarregar(async (b) => {
+    const p = (await b.listarPlantao()).find((x) => x.pacienteId === pacienteId);
+    return p ? { situacao: situacaoPav(await b.listarFichas(p.internacaoId)), escalas: p.escalas } : null;
+  }, [pacienteId]);
   const erro = paciente.erro ?? internacoes.erro ?? avaliacoes.erro;
 
   function recarregarTudo() {
@@ -24,6 +34,7 @@ export function PaginaPaciente() {
     internacoes.atualizar();
     avaliacoes.atualizar();
     prazos.atualizar();
+    pav.atualizar();
   }
 
   /** Executa a mudança e atualiza a tela; o erro volta para quem pediu mostrar. */
@@ -58,6 +69,7 @@ export function PaginaPaciente() {
         internacoes.dados &&
         avaliacoes.dados && (
           <>
+          {pav.dados?.situacao && <AvisoPav situacao={pav.dados.situacao} escalas={pav.dados.escalas} hoje={hoje} para={`/pacientes/${pacienteId}/avaliar/${BUNDLE_PAV}`} />}
           <PainelPaciente
             key={pacienteId}
             paciente={paciente.dados}

@@ -247,6 +247,10 @@ O app usa o [Astryx](https://astryx.atmeta.com), o design system aberto da Meta 
 - `vite.podar-css.ts`: no build, tira do CSS do Astryx as regras de componentes que o app não usa.
 - Continuam próprios: a régua das escalas, o resultado, a tabela de exames, os gráficos, a ficha impressa e os campos de formulário, todos com as mesmas cores e medidas.
 
+## Checklist de prevenção de PAV
+
+Fica preso a todo paciente em ventilação mecânica invasiva, sem botão para ligar ou desligar (`src/formularios/pav.ts`). Entra pela Ventilação da ficha (ou pelo tubo com data) e pelo cadastro; com tubo, só sai com a Data da EOT e a ventilação fora da VM; com traqueostomia, sai quando a ficha registra a ventilação fora da VM. A situação é calculada das fichas e gravada em `dados.pav`, sem migration. Vale um checklist por dia.
+
 ## Demonstração no site
 
 `/demonstracao` abre o mesmo app com pacientes inventados, em outra aba e sem banco: usa o back-end de demonstração, guarda só na aba (`sessionStorage`) e tem chaves próprias de rascunho e de saída. É decidido uma vez, ao abrir a página (`src/lib/simulacao.ts`), então uma página real nunca vira simulada. A moldura amarela e a tarja na impressão evitam confusão com pacientes reais.

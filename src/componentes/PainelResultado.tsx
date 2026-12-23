@@ -30,11 +30,19 @@ export function resultadoEmTexto(escala: DefinicaoEscala, resultado: ResultadoPo
   const v = valorResultado(escala, resultado);
   const partes = [[v.principal, v.complemento].filter(Boolean).join(' ')];
   if (resultado.faixa && escala.pontuacao?.modo !== 'regra') partes.push(resultado.faixa.texto.replace(/\.$/, ''));
-  if (naoTestados > 0) partes.push(textoNaoTestados(naoTestados));
+  if (naoTestados > 0) partes.push(textoNaoTestados(naoTestados, escala));
   return `${partes.join('. ')}.`;
 }
 
-export const textoNaoTestados = (n: number) => (n === 1 ? '1 item não testado' : `${n} itens não testados`);
+export function textoNaoTestados(n: number, escala?: DefinicaoEscala): string {
+  const r = escala?.rotuloSemResposta;
+  return n === 1 ? (r?.um ?? '1 item não testado') : `${n} ${r?.varios ?? 'itens não testados'}`;
+}
+
+/** "Escore" só onde há um; medida, regra e checklist têm outro nome. */
+export function rotuloDoResultado(escala: DefinicaoEscala): string {
+  return escala.rotuloResultado ?? ((escala.pontuacao?.modo ?? 'soma') === 'soma' ? 'Escore' : 'Resultado');
+}
 
 /** Valor principal do resultado, com a mesma regra de exibição da tela anterior. */
 export function valorResultado(escala: DefinicaoEscala, resultado: ResultadoPontuacao) {
@@ -67,7 +75,7 @@ export function PainelResultado({
   onCancelarLimpar,
 }: Props) {
   const modo = escala.pontuacao?.modo ?? 'soma';
-  const rotulo = modo === 'soma' ? 'Escore' : 'Resultado';
+  const rotulo = rotuloDoResultado(escala);
   const valor = valorResultado(escala, resultado);
   const parcial = !resultado.completa && modo !== 'regra';
   const regua = reguaDeFaixas(escala);
@@ -99,7 +107,7 @@ export function PainelResultado({
             {resultado.faixa.texto}
           </p>
         )}
-        {naoTestados > 0 && <p className="dica">{textoNaoTestados(naoTestados)}: não somam ponto.</p>}
+        {naoTestados > 0 && <p className="dica">{textoNaoTestados(naoTestados, escala)}{escala.rotuloSemResposta ? '.' : ': não somam ponto.'}</p>}
         {/* Sempre na tela: região viva que nasce já com o texto pode não ser lida. */}
         <p className="visualmente-oculto" role="status">
           {temRespostas && `${rotulo}${parcial ? ' parcial' : ''}: ${resultadoEmTexto(escala, resultado, naoTestados)}`}

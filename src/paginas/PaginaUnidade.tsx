@@ -81,6 +81,12 @@ export function ConteudoUnidade({ painel, nunca = null, temPrazo = null, carga =
             Pelas fichas de plantão de hoje: {carga.comFicha} de {painel.internados} internados.{' '}
             {carga.comFicha < painel.internados && <Link to="/plantao">Ver o plantão</Link>}
           </p>
+          {carga.pav.fixados > 0 && (
+            <p>
+              <strong>Prevenção de PAV:</strong> {carga.pav.feitos} de {carga.pav.fixados} {carga.pav.fixados === 1 ? 'paciente' : 'pacientes'} em ventilação mecânica com o checklist de hoje.{' '}
+              {carga.pav.feitos < carga.pav.fixados && <Link to="/plantao?filtro=pav">Ver quem falta</Link>}
+            </p>
+          )}
           {carga.comFicha > 0 && (
             <div className="duas-contagens">
               <Contagem titulo="Ventilação" itens={carga.suporte} />

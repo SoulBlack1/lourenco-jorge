@@ -58,3 +58,10 @@ a.botao-topo { text-decoration: none; }
   .topo-nav { gap: 0; flex-wrap: nowrap; }
   .topo-nav a { padding-inline: clamp(3px, 0.9vw, 8px); font-size: var(--t2); }
 }
+
+/* Checklist de PAV preso ao paciente em VM. */
+.aviso-pav { margin: 0 0 16px; }
+.aviso-pav .aviso-texto { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.aviso-pav-texto { flex: 1 1 280px; min-width: 0; }
+.aviso-pav h2 { margin: 0; font-size: var(--t4); }
+.aviso-pav p { margin: 4px 0 0; }

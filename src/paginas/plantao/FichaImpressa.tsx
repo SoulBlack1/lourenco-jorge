@@ -16,6 +16,8 @@ import {
   type FichaPlantao,
 } from '../../formularios/plantao';
 import { avaliarValor, emVmInvasiva, menorDeIdade, resumirAlertas, type FaixaUnidade } from '../../formularios/alertas';
+import { BUNDLE_PAV } from '../../escalas/bundle-pav';
+import { pavDaUltima } from '../../formularios/pav';
 import { buscarEscala } from '../../escalas/registro';
 import { textoEscala } from './EscalasDoPlantao';
 
@@ -192,6 +194,11 @@ export function FichaImpressa({ ficha, paciente, escalas, faixas = [], impressaE
             .map((id) => (
               <div key={id}>{escala(id, buscarEscala(id)!.sigla ?? buscarEscala(id)!.nome)}</div>
             ))}
+          {pavDaUltima(ficha) && !escalas[BUNDLE_PAV] && (
+            <div className="imp-campo">
+              <b>Prevenção de PAV:</b> sem checklist nesta internação
+            </div>
+          )}
           {linha('escalasNa')}
           <div className="imp-campo">
             {mobilidade.tipo === 'varias' && mobilidade.opcoes.map((o) => (

@@ -23,17 +23,19 @@ export function quandoFoi(em: string, hoje: string): { texto: string; antiga: bo
 }
 
 interface Props {
+  /** Sempre na tela, mesmo sem resultado: as da ficha em papel e, em VM, o checklist de PAV. */
+  fixas?: string[];
   escalas: Record<string, EscalaNoPlantao>;
   hoje: string;
   /** Abre a escala por cima da ficha; `escolher` abre a lista com todas. */
   onAbrir: (id: string) => void;
 }
 
-export function EscalasDoPlantao({ escalas, hoje, onAbrir }: Props) {
-  const outras = Object.keys(escalas).filter((id) => !ESCALAS_DA_FICHA.includes(id) && buscarEscala(id));
+export function EscalasDoPlantao({ fixas = ESCALAS_DA_FICHA, escalas, hoje, onAbrir }: Props) {
+  const outras = Object.keys(escalas).filter((id) => !fixas.includes(id) && buscarEscala(id));
   return (
     <ul className="escalas-plantao">
-      {[...ESCALAS_DA_FICHA, ...outras].map((id) => {
+      {[...fixas, ...outras].map((id) => {
         const escala = buscarEscala(id)!;
         const e = escalas[id];
         const quando = e && quandoFoi(e.em, hoje);

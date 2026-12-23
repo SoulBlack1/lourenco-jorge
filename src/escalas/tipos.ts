@@ -128,6 +128,10 @@ export interface DefinicaoEscala {
    * (ex.: "código W-I-fI"). Sem este campo, a lista mostra o intervalo do escore.
    */
   descricaoResultado?: string;
+  /** Nome do total, quando ele não é um escore (ex.: "Cuidados realizados"). */
+  rotuloResultado?: string;
+  /** Textos do item opcional sem resposta, quando "não foi possível testar" não serve. */
+  rotuloSemResposta?: { botao: string; pendente: string; um: string; varios: string };
 }
 
 /** Respostas de uma avaliação: id do item -> pontos escolhidos ou valor medido. */

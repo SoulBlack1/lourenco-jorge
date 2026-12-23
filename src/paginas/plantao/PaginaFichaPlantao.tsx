@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { AvisoPav } from '../../componentes/AvisoPav';
+import { BUNDLE_PAV } from '../../escalas/bundle-pav';
+import { situacaoPav } from '../../formularios/pav';
 import { PainelAlertas } from '../../componentes/PainelAlertas';
 import { avaliarValor, emVmInvasiva, menorDeIdade, PALAVRA, resumirAlertas, textoFaixa, type Avaliacao, type FaixaUnidade, type Referencia } from '../../formularios/alertas';
 import { EvolucaoPlantao } from '../../componentes/EvolucaoPlantao';
@@ -239,13 +242,16 @@ function Formulario({ paciente, fichas: fichasLidas, internacaoAnterior, faixas,
     return de ? { valores: iniciarFicha(de, d, t).valores, origens: {} } : primeiraFicha(paciente.entrada, internacaoAnterior);
   };
   const [inicial] = useState(() => comecar(dia, turno));
-  const [valores, setValores] = useState(inicial.valores);
-  const [origens, setOrigens] = useState<Record<string, string>>(inicial.origens);
+  const vmDoCadastro = (useLocation().state as { suporte?: string } | null)?.suporte;
+  const doCadastro = fichasLidas.length === 0 && vmDoCadastro ? vmDoCadastro : null;
+  const [valores, setValores] = useState(() => (doCadastro ? { ...inicial.valores, suporte: doCadastro } : inicial.valores));
+  const [origens, setOrigens] = useState<Record<string, string>>(() => (doCadastro ? { ...inicial.origens, suporte: 'informado no cadastro' } : inicial.origens));
   /** Guardados por data, e não por coluna: trocar o dia do plantão e voltar não perde nada. */
   const [examesDigitados, setExamesDigitados] = useState<ExamesDigitados>({});
   const dados = useMemo(() => ({ valores, exames: colunasDeExames(fichas, examesDigitados, dia) }), [valores, fichas, examesDigitados, dia]);
   const examesFora = examesForaDoPlantao(examesDigitados, dia);
-  const [mudou, setMudou] = useState(false);
+  // Vindo do cadastro em VM: enquanto a ficha não for salva, sair pede confirmação.
+  const [mudou, setMudou] = useState(doCadastro !== null);
   const [erros, setErros] = useState<Record<string, string>>({});
   const [mensagem, setMensagem] = useState<{ tipo: 'erro' | 'conflito' | 'sem-rede' | 'guardada' | 'parcial'; texto: string } | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -260,6 +266,10 @@ function Formulario({ paciente, fichas: fichasLidas, internacaoAnterior, faixas,
   const [aberta, setAberta] = useState(existente?.id ?? null);
   const continua = existente !== null && existente.id === aberta;
   const calculos = useMemo(() => calcularMecanica(dados.valores), [dados.valores]);
+
+  /** Checklist de PAV: já conta o que está na tela, antes de salvar. */
+  const pav = useMemo(() => situacaoPav(fichas, { dia, turno, valores }), [fichas, dia, turno, valores]);
+  const escalasDaFicha = pav ? [BUNDLE_PAV, ...ESCALAS_DA_FICHA] : ESCALAS_DA_FICHA;
 
   const fila = useFila();
   /** Ficha desta internação parada no aparelho, desta ou de outra visita. */
@@ -293,7 +303,7 @@ function Formulario({ paciente, fichas: fichasLidas, internacaoAnterior, faixas,
     anteriorId: base.current,
     dia,
     turno,
-    dados: { valores: Object.fromEntries(Object.entries(valores).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)), exames: dados.exames, escalas: e },
+    dados: { valores: Object.fromEntries(Object.entries(valores).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)), exames: dados.exames, escalas: e, pav },
   });
 
   async function guardarNoAparelho() {
@@ -432,10 +442,10 @@ function Formulario({ paciente, fichas: fichasLidas, internacaoAnterior, faixas,
     if ((local.state as { daFicha?: boolean } | null)?.daFicha) navegar(-1);
     else setParametros({}, { replace: true, preventScrollReset: true });
   };
-  const faltamHoje = escalasQueFaltam(ESCALAS_DA_FICHA, escalas, hoje);
+  const faltamHoje = escalasQueFaltam(escalasDaFicha, escalas, hoje);
   /** Abre a próxima da sequência, ou volta à ficha quando acabou. Diz se abriu. */
   function avancar(depoisDe: string): void {
-    const proxima = escalasQueFaltam(ESCALAS_DA_FICHA, escalas, hoje, depoisDe)[0];
+    const proxima = escalasQueFaltam(escalasDaFicha, escalas, hoje, depoisDe)[0];
     if (proxima) abrirEscala(proxima, true, true);
     else fecharEscala();
   }
@@ -746,6 +756,7 @@ function Formulario({ paciente, fichas: fichasLidas, internacaoAnterior, faixas,
           </button>
         ))}
       </nav>
+      {pav && <AvisoPav situacao={pav} escalas={escalas} hoje={hoje} onAbrir={() => abrirEscala(BUNDLE_PAV)} />}
       <PainelAlertas resumo={resumo} dia={dia} />
       {secoesPlantao.map((s) => (
         <section key={s.id} className="secao" aria-labelledby={`secao-${s.id}`}>
@@ -770,7 +781,7 @@ function Formulario({ paciente, fichas: fichasLidas, internacaoAnterior, faixas,
                   </Botao>
                 </p>
               )}
-              <EscalasDoPlantao escalas={escalas} hoje={hoje} onAbrir={abrirEscala} />
+              <EscalasDoPlantao fixas={escalasDaFicha} escalas={escalas} hoje={hoje} onAbrir={abrirEscala} />
               {avisoEscala && (
                 <p className="sucesso" role="status">
                   {avisoEscala}
@@ -887,7 +898,7 @@ function Formulario({ paciente, fichas: fichasLidas, internacaoAnterior, faixas,
         fonte={{ valores: dados.valores, dia, escalas }}
         sequencia={
           emSequencia
-            ? { faltam: escalasQueFaltam(ESCALAS_DA_FICHA, escalas, hoje, janela).length, aviso: avisoEscala, onPular: () => avancar(janela) }
+            ? { faltam: escalasQueFaltam(escalasDaFicha, escalas, hoje, janela).length, aviso: avisoEscala, onPular: () => avancar(janela) }
             : undefined
         }
       />

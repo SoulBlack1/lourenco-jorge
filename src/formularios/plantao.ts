@@ -7,6 +7,8 @@
  * Os outros (diagnóstico, história, datas do tubo) seguem de um plantão para o outro.
  */
 
+import type { SituacaoPav } from './pav';
+
 export type Turno = 'dia' | 'noite' | '24h';
 export const TURNOS: Record<Turno, string> = { '24h': '24 horas', dia: 'Diurno', noite: 'Noturno' };
 
@@ -221,6 +223,8 @@ export interface DadosPlantao {
   exames: ColunaExames[];
   /** Escalas como estavam ao salvar, para a ficha antiga continuar fiel. */
   escalas: Record<string, EscalaNoPlantao>;
+  /** Checklist de PAV fixado, calculado ao salvar com o histórico. `null`: não fixado. Ausente em ficha de versão anterior do app. */
+  pav?: SituacaoPav | null;
 }
 
 export interface FichaPlantao {

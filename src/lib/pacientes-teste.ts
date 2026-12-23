@@ -1,4 +1,5 @@
-import { calcularPontuacao } from '../escalas/pontuacao';
+import { bundlePav } from '../escalas/bundle-pav';
+import { calcularPontuacao, todosOsItens } from '../escalas/pontuacao';
 import { buscarEscala } from '../escalas/registro';
 import type { Respostas } from '../escalas/tipos';
 import { tresDias, type ColunaExames, type EscalaNoPlantao, type FichaPlantao, type Turno } from '../formularios/plantao';
@@ -227,6 +228,9 @@ function exames(lab: Numeros): Record<string, string> {
   return comoTexto({ ...lab, hco3, be: 0.93 * (hco3 - 24.4 + 14.8 * (ph - 7.4)) });
 }
 
+/** Checklist de PAV inventado: 13 cuidados realizados; o tubo não tem aspiração subglótica, e o sistema de aspiração é aberto. */
+const CHECKLIST_PAV: Respostas = Object.fromEntries(todosOsItens(bundlePav).filter((i) => !['aspiracao_subglotica', 'avaliar_sistema_fechado', 'traqueostomia_precoce'].includes(i.id)).map((i) => [i.id, i.id === 'evitar_sedacao' ? 0 : 1]));
+
 /** Um dia de exames é coletado de manhã, então o último dia sempre tem gasometria. */
 export function gerarPacientesTeste(agora = new Date()): { pacientes: Paciente[]; internacoes: Internacao[]; avaliacoes: AvaliacaoSalva[]; fichas: (FichaPlantao & { internacaoId: string; anteriorId: string | null })[] } {
   const inicioDeHoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
@@ -265,6 +269,8 @@ export function gerarPacientesTeste(agora = new Date()): { pacientes: Paciente[]
 
       const e = c.escalas?.[t < 0.5 ? 0 : 1] ?? {};
       const doDia: [string, Respostas | undefined][] = [
+        // O leito 04 fica sem o checklist de hoje, para ver o aviso.
+        ['bundle-pav', invasiva && !(c.id === 't04' && haDias === 0) ? CHECKLIST_PAV : undefined],
         ['rass', e.rass === undefined ? undefined : { nivel: e.rass }],
         ['glasgow', e.gcs && { ocular: e.gcs[0], verbal: e.gcs[1], motora: e.gcs[2], pupilas: e.gcs[3] }],
         ['bps', e.bps && { facial: e.bps[0], membros_superiores: e.bps[1], ventilacao: e.bps[2] }],

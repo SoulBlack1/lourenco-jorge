@@ -36,7 +36,7 @@ describe('catálogo por categoria', () => {
 
   it('mostra as 26 escalas no catálogo', () => {
     expect(catalogo().flatMap((g) => g.escalas)).toHaveLength(escalas.length);
-    expect(escalas).toHaveLength(26);
+    expect(escalas).toHaveLength(27);
   });
 
   it('acha a categoria de uma escala', () => {
