@@ -135,3 +135,8 @@ export function ordenarPorLeito<T extends { leito: string | null; prontuario: st
       a.prontuario.localeCompare(b.prontuario, 'pt-BR', { numeric: true }),
   );
 }
+
+/** Meia-noite de hoje em Brasília (o Brasil não tem mais horário de verão), em UTC. */
+export function inicioDoDia(agora: Date): string {
+  return new Date(`${diaLocal(agora)}T00:00:00-03:00`).toISOString();
+}

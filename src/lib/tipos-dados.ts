@@ -64,7 +64,7 @@ export interface ResumoPaciente {
   atrasadas: number;
 }
 
-export type FiltroPacientes = 'internados' | 'reavaliar' | 'alta' | 'todos';
+export type FiltroPacientes = 'internados' | 'semhoje' | 'nunca' | 'reavaliar' | 'alta' | 'todos';
 
 export interface ConsultaPacientes {
   busca?: string;

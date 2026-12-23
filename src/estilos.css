@@ -576,6 +576,12 @@ fieldset { border: 1px solid var(--borda); border-radius: var(--raio-p); backgro
 .mira { stroke: var(--texto-2); stroke-width: 1; }
 .serie-linha { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .serie-ponto { stroke: var(--superficie); stroke-width: 2; }
+.serie-1 .serie-ponto.em-curso { fill: var(--superficie); stroke: var(--serie-1); }
+.marca-nota { font-weight: 600; }
+.contagens-unidade { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.contagens-unidade li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--borda); padding: 6px 0; }
+.contagens-unidade strong { font-variant-numeric: tabular-nums; }
+.duas-contagens { display: grid; gap: 0 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
 .grafico-alvo { outline: none; }
 .grafico-alvo:focus-visible rect { stroke: var(--foco); stroke-width: 2; }
 .grafico-dica {

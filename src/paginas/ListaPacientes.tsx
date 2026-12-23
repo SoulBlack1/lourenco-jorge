@@ -8,7 +8,14 @@ import type { FiltroPacientes, ResumoPaciente } from '../lib/tipos-dados';
 import { Botao, Filtro, Selo, Vazio } from '../componentes/ui';
 
 const POR_PAGINA = 50;
-const ROTULOS: Record<FiltroPacientes, string> = { internados: 'Internados', reavaliar: 'Reavaliar', alta: 'Com alta', todos: 'Todos' };
+const ROTULOS: Record<FiltroPacientes, string> = {
+  internados: 'Internados',
+  semhoje: 'Sem avaliação hoje',
+  nunca: 'Nunca avaliados',
+  reavaliar: 'Reavaliar',
+  alta: 'Com alta',
+  todos: 'Todos',
+};
 
 interface PropsConteudo {
   itens: ResumoPaciente[];
@@ -25,7 +32,7 @@ interface PropsConteudo {
 }
 
 export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFiltro, busca, onBusca, onMais, carregando = false, hoje = new Date() }: PropsConteudo) {
-  const contagem = (f: FiltroPacientes) => (!contagens ? '' : f === 'todos' ? contagens.internados + contagens.alta : contagens[f]);
+  const contagem = (f: FiltroPacientes) => (!contagens ? '' : f === 'todos' ? contagens.internados + contagens.alta : f === 'semhoje' || f === 'nunca' ? '' : contagens[f]);
   return (
     <>
       <div className="catalogo-filtros">
@@ -52,6 +59,8 @@ export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFilt
             ? 'Carregando pacientes…'
             : filtro === 'reavaliar' && !busca
               ? 'Nenhuma reavaliação atrasada. Os prazos são definidos pela coordenação.'
+              : filtro === 'semhoje' && !busca
+              ? 'Todos os internados já têm avaliação hoje.'
               : contagens && contagens.internados + contagens.alta === 0
               ? 'Nenhum paciente cadastrado ainda.'
               : 'Nenhum paciente encontrado com esse filtro.'}
@@ -144,7 +153,7 @@ function usePaginas(filtro: FiltroPacientes, busca: string) {
 export function ListaPacientes() {
   const [parametros, setParametros] = useSearchParams();
   const [busca, setBusca] = useState('');
-  const filtro = (['internados', 'reavaliar', 'alta', 'todos'] as const).find((f) => f === parametros.get('filtro')) ?? 'internados';
+  const filtro = (Object.keys(ROTULOS) as FiltroPacientes[]).find((f) => f === parametros.get('filtro')) ?? 'internados';
   const lista = usePaginas(filtro, useEspera(busca, 300));
   const contagens = useCarregar((b) => b.contarPacientes(), []);
   return (

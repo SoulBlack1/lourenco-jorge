@@ -1,39 +1,94 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ErroCarregar } from '../componentes/ErroCarregar';
 import { GraficoEvolucao } from '../componentes/GraficoEvolucao';
 import { formatarNumero } from '../escalas/apresentacao';
 import { amplitudeDaEscala, formatarData } from '../escalas/evolucao';
 import { buscarEscala } from '../escalas/registro';
-import { useCarregar } from '../lib/sessao';
+import { useCarregar, useSessao } from '../lib/sessao';
+import { useHoje } from '../lib/hoje';
 import type { PainelUnidade } from '../lib/tipos-dados';
+import { cargaDaUnidade, segundaDe, type CargaDaUnidade } from '../lib/unidade';
+import { diaLocal } from '../lib/validacao';
 import { Vazio } from '../componentes/ui';
 
 export const ESCALAS_DO_PAINEL = ['ims', 'perme'];
+
+const SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
 
 function meioDia(dia: string): number {
   return new Date(`${dia}T12:00`).getTime();
 }
 
-function Numero({ rotulo, valor, detalhe, para }: { rotulo: string; valor: number | string; detalhe?: string; para?: string }) {
+function Numero({ rotulo, valor, detalhe, para, acao = 'Ver pacientes' }: { rotulo: string; valor: number | string; detalhe?: string; para?: string; acao?: string }) {
   return (
     <li className="numero-unidade">
       <span className="rotulo-secao">{rotulo}</span>
       <strong>{valor}</strong>
       {detalhe && <span className="dica">{detalhe}</span>}
-      {para && <Link to={para}>Ver pacientes</Link>}
+      {para && <Link to={para}>{acao}</Link>}
     </li>
   );
 }
 
-export function ConteudoUnidade({ painel }: { painel: PainelUnidade }) {
+function Contagem({ titulo, itens }: { titulo: string; itens: { nome: string; n: number }[] }) {
+  return (
+    <div>
+      <h3>{titulo}</h3>
+      <ul className="contagens-unidade">
+        {itens.map((i) => (
+          <li key={i.nome}>
+            <span>{i.nome}</span>
+            <strong>{i.n}</strong>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+interface PropsUnidade {
+  painel: PainelUnidade;
+  /** Internados sem nenhuma avaliação válida; `null` se não deu para contar. */
+  nunca?: number | null;
+  /** Falso quando nenhuma escala tem prazo; `null` se não deu para saber. */
+  temPrazo?: boolean | null;
+  carga?: CargaDaUnidade | null;
+  coordenacao?: boolean;
+  hoje?: string;
+}
+
+export function ConteudoUnidade({ painel, nunca = null, temPrazo = null, carga = null, coordenacao = false, hoje = diaLocal(new Date()) }: PropsUnidade) {
+  const faltam = painel.internados - painel.avaliadosHoje;
+  const semanaAtual = segundaDe(hoje);
   return (
     <>
       <ul className="numeros-unidade">
         <Numero rotulo="Internados" valor={painel.internados} para="/pacientes" />
-        <Numero rotulo="Avaliados hoje" valor={painel.avaliadosHoje} detalhe={`de ${painel.internados} internados`} />
-        <Numero rotulo="Com reavaliação atrasada" valor={painel.comAtraso} para={painel.comAtraso > 0 ? '/pacientes?filtro=reavaliar' : undefined} />
+        <Numero rotulo="Avaliados hoje" valor={painel.avaliadosHoje} detalhe={`de ${painel.internados} internados`} para={faltam > 0 ? '/pacientes?filtro=semhoje' : undefined} acao={faltam === 1 ? 'Ver quem falta (1)' : `Ver quem falta (${faltam})`} />
+        {nunca !== null && <Numero rotulo="Nunca avaliados" valor={nunca} detalhe="internados sem nenhuma avaliação" para={nunca > 0 ? '/pacientes?filtro=nunca' : undefined} />}
+        {temPrazo === false ? (
+          <Numero rotulo="Com reavaliação atrasada" valor="—" detalhe="Nenhuma escala tem prazo definido." para={coordenacao ? '/coordenacao?aba=reavaliacao' : undefined} acao="Definir prazos" />
+        ) : (
+          <Numero rotulo="Com reavaliação atrasada" valor={painel.comAtraso} para={painel.comAtraso > 0 ? '/pacientes?filtro=reavaliar' : undefined} />
+        )}
         <Numero rotulo="Altas no período" valor={painel.altas} detalhe={`desde ${formatarData(meioDia(painel.inicio), true)}`} />
       </ul>
+      {carga && (
+        <section className="secao" aria-labelledby="unidade-agora">
+          <h2 id="unidade-agora">Hoje na unidade</h2>
+          <p className="dica">
+            Pelas fichas de plantão de hoje: {carga.comFicha} de {painel.internados} internados.{' '}
+            {carga.comFicha < painel.internados && <Link to="/plantao">Ver o plantão</Link>}
+          </p>
+          {carga.comFicha > 0 && (
+            <div className="duas-contagens">
+              <Contagem titulo="Ventilação" itens={carga.suporte} />
+              <Contagem titulo="Maior mobilidade no plantão" itens={carga.mobilidade} />
+            </div>
+          )}
+        </section>
+      )}
       {ESCALAS_DO_PAINEL.map((id) => {
         const escala = buscarEscala(id)!;
         const amp = amplitudeDaEscala(escala);
@@ -51,7 +106,12 @@ export function ConteudoUnidade({ painel }: { painel: PainelUnidade }) {
               <Vazio>Nenhuma avaliação de {nome} no período.</Vazio>
             ) : (
               <>
+                <p className="dica">
+                  Sob cada ponto, quantas internações entraram na média: com poucas, ela oscila mais. A linha para onde não houve avaliação.
+                  {semanas.some((s) => s.semana === semanaAtual) && ' O ponto vazado é a semana em curso.'}
+                </p>
                 <GraficoEvolucao
+                  datasDosPontos
                   titulo={`${nome}: média semanal da unidade, ${semanas.length} semanas`}
                   dominioY={[amp.minimo, amp.maximo]}
                   idTabela={`tabela-${id}`}
@@ -61,11 +121,14 @@ export function ConteudoUnidade({ painel }: { painel: PainelUnidade }) {
                       id,
                       nome,
                       cor: 1,
+                      vaoMaximo: SEMANA_MS * 1.5,
                       pontos: semanas.map((s) => ({
                         x: meioDia(s.semana),
                         y: s.media,
                         rotulo: formatarNumero(s.media),
-                        detalhe: `semana de ${formatarData(meioDia(s.semana))}, ${s.n === 1 ? '1 internação' : `${s.n} internações`}`,
+                        nota: `n=${s.n}`,
+                        emCurso: s.semana === semanaAtual,
+                        detalhe: `${s.semana === semanaAtual ? 'em curso, ' : ''}semana de ${formatarData(meioDia(s.semana))}, ${s.n === 1 ? '1 internação' : `${s.n} internações`}`,
                       })),
                     },
                   ]}
@@ -112,7 +175,28 @@ export function ConteudoUnidade({ painel }: { painel: PainelUnidade }) {
 }
 
 export function PaginaUnidade() {
-  const painel = useCarregar((b) => b.painelUnidade(ESCALAS_DO_PAINEL), []);
+  const hoje = useHoje();
+  const { estado } = useSessao();
+  const painel = useCarregar((b) => b.painelUnidade(ESCALAS_DO_PAINEL), [hoje]);
+  // À parte: se um destes falhar, os números principais continuam na tela.
+  const extras = useCarregar(async (b) => {
+    const [nunca, prazos, plantao] = await Promise.allSettled([b.listarPacientes({ filtro: 'nunca', limite: 1 }), b.listarIntervalos(), b.listarPlantao()]);
+    return {
+      nunca: nunca.status === 'fulfilled' ? nunca.value.total : null,
+      temPrazo: prazos.status === 'fulfilled' ? Object.keys(prazos.value).length > 0 : null,
+      carga: plantao.status === 'fulfilled' ? cargaDaUnidade(plantao.value, hoje) : null,
+    };
+  }, [hoje]);
+  // A tela costuma ficar aberta: ao voltar para ela, busca de novo.
+  useEffect(() => {
+    const aoVoltar = () => {
+      if (document.visibilityState !== 'visible') return;
+      painel.atualizar();
+      extras.atualizar();
+    };
+    document.addEventListener('visibilitychange', aoVoltar);
+    return () => document.removeEventListener('visibilitychange', aoVoltar);
+  }, [painel.atualizar, extras.atualizar]);
   return (
     <main id="conteudo" className="catalogo">
       <header className="catalogo-cabecalho">
@@ -120,7 +204,7 @@ export function PaginaUnidade() {
         <p>Últimas 12 semanas, sem identificar pacientes. Avaliações anuladas não contam.</p>
       </header>
       <ErroCarregar erro={painel.erro} onTentar={painel.atualizar} />
-      {painel.dados ? <ConteudoUnidade painel={painel.dados} /> : !painel.erro && <p className="dica" role="status">Carregando…</p>}
+      {painel.dados ? <ConteudoUnidade painel={painel.dados} {...extras.dados} coordenacao={estado.tipo === 'ativo' && estado.profissional.papel === 'coordenador'} hoje={hoje} /> : !painel.erro && <p className="dica" role="status">Carregando…</p>}
     </main>
   );
 }

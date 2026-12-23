@@ -23,18 +23,7 @@ import type {
   RegistroAvaliacao,
   ResumoPaciente,
 } from './tipos-dados';
-import {
-  validarConferencia,
-  validarData,
-  validarExportacao,
-  validarFinalidade,
-  validarIntervalo,
-  validarMotivo,
-  validarMudancas,
-  validarNovoPaciente,
-  validarPacote,
-  ordenarPorLeito,
-} from './validacao';
+import { inicioDoDia, ordenarPorLeito, validarConferencia, validarData, validarExportacao, validarFinalidade, validarIntervalo, validarMotivo, validarMudancas, validarNovoPaciente, validarPacote } from './validacao';
 
 /*
  * Back-end real: Supabase Auth (e-mail e senha) + tabelas `profissionais`, `pacientes`, `internacoes`,
@@ -325,6 +314,8 @@ export function criarBackendSupabase(cliente: SupabaseClient, conferirSenha: Con
         .from('resumo_pacientes')
         .select(`${COLUNAS_PACIENTE}, ultima_avaliacao, escalas, avaliacoes, atrasadas`, { count: 'exact' });
       if (filtro === 'internados') consulta = consulta.is('data_alta', null);
+      if (filtro === 'semhoje') consulta = consulta.is('data_alta', null).or(`ultima_avaliacao.is.null,ultima_avaliacao.lt.${inicioDoDia(new Date())}`);
+      if (filtro === 'nunca') consulta = consulta.is('data_alta', null).is('ultima_avaliacao', null);
       if (filtro === 'reavaliar') consulta = consulta.gt('atrasadas', 0);
       if (filtro === 'alta') consulta = consulta.not('data_alta', 'is', null);
       if (normalizarBusca(busca)) consulta = consulta.ilike('busca', padraoBusca(busca));
