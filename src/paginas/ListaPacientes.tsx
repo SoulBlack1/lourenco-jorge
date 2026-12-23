@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { DesfechosDoMes } from '../componentes/DesfechosDoMes';
+import { SeloDesfecho } from '../componentes/SeloDesfecho';
 import { ErroCarregar } from '../componentes/ErroCarregar';
 import { diaDeInternacao, formatarData, textoDias } from '../escalas/evolucao';
 import { mensagemDe } from '../lib/erros';
@@ -13,7 +15,7 @@ const ROTULOS: Record<FiltroPacientes, string> = {
   semhoje: 'Sem avaliação hoje',
   nunca: 'Nunca avaliados',
   reavaliar: 'Reavaliar',
-  alta: 'Com alta',
+  alta: 'Desfechos',
   todos: 'Todos',
 };
 
@@ -29,9 +31,11 @@ interface PropsConteudo {
   onMais?: () => void;
   carregando?: boolean;
   hoje?: Date;
+  /** Desfechos agrupados por mês. Com busca, a lista procura em todos os meses. */
+  porMes?: ReactNode;
 }
 
-export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFiltro, busca, onBusca, onMais, carregando = false, hoje = new Date() }: PropsConteudo) {
+export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFiltro, busca, onBusca, onMais, carregando = false, hoje = new Date(), porMes }: PropsConteudo) {
   const contagem = (f: FiltroPacientes) => (!contagens ? '' : f === 'todos' ? contagens.internados + contagens.alta : f === 'semhoje' || f === 'nunca' ? '' : contagens[f]);
   return (
     <>
@@ -53,7 +57,9 @@ export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFilt
         </div>
       </div>
 
-      {itens.length === 0 ? (
+      {filtro === 'alta' && porMes && !busca.trim() ? (
+        porMes
+      ) : itens.length === 0 ? (
         <Vazio role="status">
           {carregando
             ? 'Carregando pacientes…'
@@ -75,7 +81,7 @@ export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFilt
                   <span className="cartao-topo">
                     <span className="prontuario">{p.prontuario}</span>
                     {p.dataAlta ? (
-                      <Selo tom="bom">Alta em {formatarData(new Date(`${p.dataAlta}T12:00`).getTime())}</Selo>
+                      <SeloDesfecho alta={p.dataAlta} desfecho={p.desfecho} />
                     ) : (
                       p.leito && <Selo tom="leito">{p.leito}</Selo>
                     )}
@@ -96,7 +102,7 @@ export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFilt
           })}
         </ul>
       )}
-      {itens.length > 0 && (
+      {itens.length > 0 && !(filtro === 'alta' && porMes && !busca.trim()) && (
         <div className="paginacao">
           <p className="dica" role="status">
             {itens.length < total ? `Mostrando ${itens.length} de ${total} pacientes.` : total === 1 ? '1 paciente.' : `${total} pacientes.`}
@@ -185,6 +191,7 @@ export function ListaPacientes() {
           onBusca={setBusca}
           onMais={lista.mais}
           carregando={lista.carregando}
+          porMes={<DesfechosDoMes />}
         />
       )}
     </main>

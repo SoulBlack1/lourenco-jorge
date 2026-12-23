@@ -1,3 +1,4 @@
+import { somarMeses, validarDesfecho, validarMes, type Desfecho } from './desfechos';
 import { validarEdicao, type Edicao } from '../escalas/edicao';
 import { escalaOriginal } from '../escalas/registro';
 import { isAuthSessionMissingError, type SupabaseClient } from '@supabase/supabase-js';
@@ -41,6 +42,7 @@ interface LinhaPaciente {
   leito: string | null;
   data_internacao: string | null;
   data_alta: string | null;
+  desfecho?: Desfecho | null;
   criado_em: string;
 }
 
@@ -59,8 +61,9 @@ interface LinhaInternacao {
   leito: string | null;
   entrada: string | null;
   alta: string | null;
+  desfecho?: Desfecho | null;
   criado_em: string;
-  altas_desfeitas: { alta_anterior: string; desfeita_em: string; profissionais: Um<{ nome: string }> }[] | null;
+  altas_desfeitas: { alta_anterior: string; desfecho_anterior?: Desfecho | null; desfeita_em: string; profissionais: Um<{ nome: string }> }[] | null;
 }
 
 interface LinhaAvaliacao {
@@ -80,7 +83,6 @@ interface LinhaAvaliacao {
   anulacoes: Um<{ motivo: string; criado_em: string; profissionais: Um<{ nome: string }> }>;
 }
 
-const COLUNAS_PACIENTE = 'id, prontuario, iniciais, internacao_id, leito, data_internacao, data_alta, criado_em';
 const COLUNAS_AVALIACAO =
   'id, escala_id, escala_versao, paciente_id, internacao_id, respostas, pontuacao_total, pontuacao_maxima, faixa_texto, observacoes, avaliado_em, avaliador_id, ' +
   'profissionais!avaliacoes_avaliador_profissional(nome), anulacoes(motivo, criado_em, profissionais(nome))';
@@ -100,6 +102,7 @@ export function pacienteDaLinha(l: LinhaPaciente): Paciente {
     leito: l.leito,
     dataInternacao: l.data_internacao,
     dataAlta: l.data_alta,
+    desfecho: l.desfecho ?? null,
     criadoEm: l.criado_em,
   };
 }
@@ -115,9 +118,11 @@ function internacaoDaLinha(l: LinhaInternacao): Internacao {
     leito: l.leito,
     entrada: l.entrada,
     alta: l.alta,
+    desfecho: l.desfecho ?? null,
     criadoEm: l.criado_em,
     altasDesfeitas: (l.altas_desfeitas ?? []).map((d) => ({
       altaAnterior: d.alta_anterior,
+      desfecho: d.desfecho_anterior ?? null,
       desfeitaEm: d.desfeita_em,
       desfeitaPor: um(d.profissionais)?.nome ?? null,
     })),
@@ -159,12 +164,13 @@ export function traduzirErro(e: { message: string; code?: string; name?: string 
   }
   if (e.code === '23P01') return new Error('As datas se sobrepõem a outra internação deste paciente.');
   if (e.code === '42501') return new Error('Seu usuário não tem permissão para isso. Confira se o seu cadastro foi liberado.');
-  if (/internacoes_alta_depois_entrada/.test(e.message)) return new Error('A data de alta não pode ser anterior à internação.');
+  if (/internacoes_alta_depois_entrada/.test(e.message)) return new Error('A data do desfecho não pode ser anterior à internação.');
   if (/avaliacoes_data_nao_futura/.test(e.message)) return new Error('A data da avaliação não pode estar no futuro.');
   if (/invalid totp|mfa.*(code|verif)/i.test(e.message)) return new Error('Código incorreto ou vencido. Use o código que está aparecendo agora no aplicativo.');
   if (/Invalid login credentials/i.test(e.message)) return new Error('E-mail ou senha incorretos.');
   if (/Email not confirmed/i.test(e.message)) return new Error('Confirme o e-mail pelo link que você recebeu antes de entrar.');
-  return new Error(e.message);
+  // Mensagens das migrations antigas, de quando só existia alta.
+  return new Error(e.message.replace('A data de alta', 'A data do desfecho').replace('Só a alta da última internação pode ser desfeita', 'Só o desfecho da última internação pode ser desfeito').replace('Para mudar a data da alta, desfaça a alta', 'Para mudar a data, desfaça o desfecho'));
 }
 
 /** Texto para `ilike`: `%`, `_` e `\\` digitados valem como letras. */
@@ -314,7 +320,8 @@ export function criarBackendSupabase(cliente: SupabaseClient, conferirSenha: Con
     async listarPacientes({ busca = '', filtro = 'todos', limite = 50, deslocamento = 0 } = {}) {
       let consulta = cliente
         .from('resumo_pacientes')
-        .select(`${COLUNAS_PACIENTE}, ultima_avaliacao, escalas, avaliacoes, atrasadas`, { count: 'exact' });
+        // `*`: a coluna `desfecho` pode ainda não existir no banco.
+        .select('*', { count: 'exact' });
       if (filtro === 'internados') consulta = consulta.is('data_alta', null);
       if (filtro === 'semhoje') consulta = consulta.is('data_alta', null).or(`ultima_avaliacao.is.null,ultima_avaliacao.lt.${inicioDoDia(new Date())}`);
       if (filtro === 'nunca') consulta = consulta.is('data_alta', null).is('ultima_avaliacao', null);
@@ -343,7 +350,7 @@ export function criarBackendSupabase(cliente: SupabaseClient, conferirSenha: Con
     },
 
     async buscarPaciente(id) {
-      const { data, error } = await cliente.from('resumo_pacientes').select(COLUNAS_PACIENTE).eq('id', id).maybeSingle();
+      const { data, error } = await cliente.from('resumo_pacientes').select('*').eq('id', id).maybeSingle();
       if (error) throw traduzirErro(error);
       return data ? pacienteDaLinha(data as unknown as LinhaPaciente) : null;
     },
@@ -377,7 +384,7 @@ export function criarBackendSupabase(cliente: SupabaseClient, conferirSenha: Con
     async listarInternacoes(pacienteId) {
       const { data, error } = await cliente
         .from('internacoes')
-        .select('id, paciente_id, leito, entrada, alta, criado_em, altas_desfeitas(alta_anterior, desfeita_em, profissionais(nome))')
+        .select('*, altas_desfeitas(*, profissionais(nome))')
         .eq('paciente_id', pacienteId)
         .order('entrada', { ascending: true, nullsFirst: true })
         .order('criado_em');
@@ -385,8 +392,33 @@ export function criarBackendSupabase(cliente: SupabaseClient, conferirSenha: Con
       return (data as unknown as LinhaInternacao[]).map(internacaoDaLinha);
     },
 
-    async registrarAlta(internacaoId, data) {
-      await mudarInternacao(internacaoId, { alta: validarData(data, 'Data de alta') });
+    async registrarAlta(internacaoId, data, desfecho) {
+      await mudarInternacao(internacaoId, { alta: validarData(data, 'Data do desfecho'), ...(desfecho && { desfecho: validarDesfecho(desfecho) }) });
+    },
+
+    async informarDesfecho(internacaoId, desfecho) {
+      await mudarInternacao(internacaoId, { desfecho: validarDesfecho(desfecho) });
+    },
+
+    async listarInternacoesDoMes(mes) {
+      const de = `${validarMes(mes)}-01`;
+      const ate = `${somarMeses(mes, 1)}-01`;
+      const linhas: (LinhaInternacao & { pacientes: Um<{ prontuario: string; iniciais: string | null }> })[] = [];
+      for (;;) {
+        const { data, error, count } = await cliente
+          .from('internacoes')
+          .select('*, pacientes(prontuario, iniciais)', { count: 'exact' })
+          .or(`and(alta.gte.${de},alta.lt.${ate}),and(entrada.gte.${de},entrada.lt.${ate})`)
+          .order('id')
+          .range(linhas.length, linhas.length + LOTE - 1);
+        if (error) throw traduzirErro(error);
+        linhas.push(...(data as unknown as typeof linhas));
+        if (data.length === 0 || linhas.length >= (count ?? 0)) break;
+      }
+      return linhas.map((l) => {
+        const p = um(l.pacientes);
+        return { id: l.id, pacienteId: l.paciente_id, prontuario: p?.prontuario ?? '', iniciais: p?.iniciais ?? null, entrada: l.entrada, alta: l.alta, desfecho: l.desfecho ?? null };
+      });
     },
 
     async desfazerAlta(internacaoId) {
@@ -749,6 +781,7 @@ export function criarBackendSupabase(cliente: SupabaseClient, conferirSenha: Con
 
   async function mudarPacote(id: string, linha: Record<string, unknown>) {
     const { data, error } = await cliente.from('pacotes').update(linha).eq('id', id).select('id');
+    if (error?.code === 'PGRST204') throw new Error('O banco ainda não guarda o tipo de desfecho. A migration nova precisa ser aplicada antes.');
     if (error) throw daCoordenacao(error);
     if (data.length === 0) throw new Error('Só a coordenação, com a verificação em duas etapas, muda pacotes.');
   }

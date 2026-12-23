@@ -18,7 +18,7 @@ function armazenamentoDaAba(): ArmazenamentoSimples {
 
 /** Pacientes inventados, já com a pessoa de demonstração dentro. */
 export async function criarSimulacao(armazenamento: ArmazenamentoSimples): Promise<Backend> {
-  const [{ criarBackendDemo }, { gerarPacientesTeste }, { gerarDadosExemplo }] = await Promise.all([import('./backend-demo'), import('./pacientes-teste'), import('./dados-exemplo')]);
+  const [{ criarBackendDemo }, { gerarPacientesTeste }, { gerarDadosExemplo, gerarSaidasExemplo }] = await Promise.all([import('./backend-demo'), import('./pacientes-teste'), import('./dados-exemplo')]);
   const backend = criarBackendDemo({ armazenamento });
   if ((await backend.estadoAtual()).tipo !== 'ativo') {
     await backend.entrar('', '');
@@ -27,6 +27,7 @@ export async function criarSimulacao(armazenamento: ArmazenamentoSimples): Promi
     const exemplo = gerarDadosExemplo();
     exemplo.internacoes.forEach((i, n) => (i.leito = `UTI ${16 + n}`));
     backend.importarExemplo(exemplo);
+    backend.importarExemplo(gerarSaidasExemplo());
   }
   return backend;
 }

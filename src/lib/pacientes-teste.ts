@@ -148,7 +148,7 @@ export const CASOS_TESTE: CasoTeste[] = [
     inicio: { vent: { fr: 19 }, lab: { ph: 7.36, pco2: 42, po2: 88, fio2Gaso: 21, sao2: 96, lac: 1.9, na: 139, k: 4.4, cl: 104, hb: 12.1, htc: 37, leuc: 10900, cr: 1, ur: 38 } },
     fim: { vent: { fr: 16 }, lab: { ph: 7.41, pco2: 39, po2: 92, fio2Gaso: 21, sao2: 97, lac: 1, na: 140, k: 4.2, cl: 104, hb: 12.6, htc: 38, leuc: 8200, cr: 0.9, ur: 34 } },
     escalas: [{ rass: -1, gcs: [3, 5, 6, 0], dor: 6, ims: 1, mrc: 0.8 }, { rass: 0, gcs: [4, 5, 6, 0], dor: 2, ims: 8, mrc: 0.95, perme: 0.95 }],
-    testar: 'Controle: nenhum alerta deve aparecer. Troque o sexo para Masculino e veja Hb e HTC virarem alerta. Registre a alta e veja se ela sai da lista do plantão.',
+    testar: 'Controle: nenhum alerta deve aparecer. Troque o sexo para Masculino e veja Hb e HTC virarem alerta. Registre o desfecho e veja se ela sai da lista do plantão.',
     esperado: { hipoteses: [], criticos: [] },
   },
   {
@@ -248,7 +248,7 @@ export function gerarPacientesTeste(agora = new Date()): { pacientes: Paciente[]
     saida.pacientes.push({ id, prontuario: `TESTE-${String(n + 1).padStart(2, '0')}`, iniciais: c.iniciais, internacaoId, leito: c.leito, dataInternacao: entrada, dataAlta: null, criadoEm });
     if (c.anterior) {
       const { entradaHa, altaHa, valores } = c.anterior;
-      saida.internacoes.push({ id: `${id}-i1`, pacienteId: id, leito: 'UTI 02', entrada: iso(diaHa(entradaHa)), alta: iso(diaHa(altaHa)), criadoEm: diaHa(entradaHa, 7).toISOString(), altasDesfeitas: [] });
+      saida.internacoes.push({ id: `${id}-i1`, pacienteId: id, leito: 'UTI 02', entrada: iso(diaHa(entradaHa)), alta: iso(diaHa(altaHa)), desfecho: 'alta_hospitalar', criadoEm: diaHa(entradaHa, 7).toISOString(), altasDesfeitas: [] });
       const dia = iso(diaHa(altaHa));
       saida.fichas.push({
         id: `${id}-f0`, internacaoId: `${id}-i1`, anteriorId: null, dia, turno: '24h', autor: PROFISSIONAL_DEMO.nome, criadoEm: diaHa(altaHa, 11).toISOString(),

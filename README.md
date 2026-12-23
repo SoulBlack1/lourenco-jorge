@@ -135,7 +135,7 @@ Itens cujo texto ainda não foi conferido na fonte levam `textoConferido: false`
 ## Login, pacientes e evolução
 
 - **Entrar** (`/entrar`): e-mail e senha do Supabase Auth, com “Esqueci minha senha” (link por e-mail que abre `/redefinir-senha`; quem tem duas etapas digita o código antes). Não há cadastro aberto: a coordenação cria o usuário e libera o acesso. Quem entrou mas ainda não foi liberado vê “Acesso aguardando liberação”. Todas as outras telas exigem login.
-- **Pacientes** (`/pacientes`): lista de 50 em 50, da avaliação mais recente para a mais antiga, com busca por prontuário, leito ou iniciais e filtro internados / com alta / todos, feitos no banco (view `resumo_pacientes`). O paciente é identificado pelo prontuário; o app não guarda nome (iniciais opcionais, até 4 letras).
+- **Pacientes** (`/pacientes`): lista de 50 em 50, da avaliação mais recente para a mais antiga, com busca por prontuário, leito ou iniciais e filtro internados / desfechos / todos, feitos no banco (view `resumo_pacientes`). O filtro Desfechos mostra um mês por vez, com resumo (internações, altas, transferências, óbitos, permanência média) e lista por tipo. O paciente é identificado pelo prontuário; o app não guarda nome (iniciais opcionais, até 4 letras).
 - **Paciente** (`/pacientes/:id`): mostra uma internação por vez, abrindo na última; com mais de uma, há um seletor. Traz **resumo por escala**, **evolução por escala**, **visão combinada** (em % da faixa de cada escala) e **histórico**. Variações são calculadas dentro da internação.
 - **Alta e reinternação**: “Registrar alta”, “Nova internação” (se o paciente voltou) e “Desfazer alta” (só na última, para alta registrada por engano; a data anterior e o autor ficam registrados).
 - **Nova avaliação** (`/pacientes/:id/nova` → `/pacientes/:id/avaliar/:escala`): a data do atendimento pode ser anterior ao registro, mas tem de cair dentro de uma internação. No dia em que houve alta e reinternação, a avaliação vai para a internação mais nova.
@@ -258,6 +258,7 @@ Fica preso a todo paciente em ventilação mecânica invasiva, sem botão para l
 ## Migration à espera de autorização
 
 - `20261223150000_edicoes_escala.sql`: textos das escalas editados pela coordenação, só inserção. Cada edição muda a versão gravada nas avaliações (`1.0.0+t12`), e o histórico mostra o texto da época. Sem ela, o site mostra os textos do app e o editor avisa que falta aplicar.
+- `20261223170000_desfechos.sql`: tipo de desfecho (alta para a enfermaria, alta hospitalar, transferência, óbito). Aplicar antes de publicar o site com a lista por mês: sem ela, registrar desfecho com tipo dá erro.
 - `20261222230000_faixas_e_exportacao.sql`: faixas da unidade e exportação FHIR. O site funciona sem ela; só essas duas funções avisam que falta aplicar.
 
 Aplicadas em 23/12/2026: `20261223131854_ficha_atual.sql` (ficha atual é a do dia mais recente) e `20261223131857_painel_rapido.sql` (tela Unidade mais rápida, mesmo resultado).

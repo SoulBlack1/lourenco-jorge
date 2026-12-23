@@ -72,7 +72,7 @@ export function ConteudoUnidade({ painel, nunca = null, temPrazo = null, carga =
         ) : (
           <Numero rotulo="Com reavaliação atrasada" valor={painel.comAtraso} para={painel.comAtraso > 0 ? '/pacientes?filtro=reavaliar' : undefined} />
         )}
-        <Numero rotulo="Altas no período" valor={painel.altas} detalhe={`desde ${formatarData(meioDia(painel.inicio), true)}`} />
+        <Numero rotulo="Desfechos no período" valor={painel.altas} detalhe={`desde ${formatarData(meioDia(painel.inicio), true)}`} para="/pacientes?filtro=alta" acao="Ver por tipo e por mês" />
       </ul>
       {carga && (
         <section className="secao" aria-labelledby="unidade-agora">
@@ -164,13 +164,13 @@ export function ConteudoUnidade({ painel, nunca = null, temPrazo = null, carga =
                 </details>
               </>
             )}
-            <h3>Mobilidade na alta</h3>
+            <h3>Mobilidade no desfecho</h3>
             {!alta || alta.n === 0 || alta.medianaPrimeira === null || alta.medianaUltima === null ? (
-              <p className="dica">Nenhuma alta do período tem {nome} registrado.</p>
+              <p className="dica">Nenhum desfecho do período tem {nome} registrado.</p>
             ) : (
               <p>
                 Mediana de <strong>{formatarNumero(alta.medianaPrimeira)}</strong> na primeira avaliação para{' '}
-                <strong>{formatarNumero(alta.medianaUltima)}</strong> na última, em {alta.n} de {painel.altas} altas com {nome} registrado.
+                <strong>{formatarNumero(alta.medianaUltima)}</strong> na última, em {alta.n} de {painel.altas} desfechos com {nome} registrado. Inclui altas, transferências e óbitos.
               </p>
             )}
           </section>

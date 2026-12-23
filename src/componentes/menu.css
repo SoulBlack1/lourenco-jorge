@@ -78,3 +78,12 @@ a.botao-topo { text-decoration: none; }
 .mudancas-texto del { color: var(--texto-2); }
 .mudancas-texto ins { text-decoration: none; font-weight: 600; }
 .editor-escala { margin-top: 12px; }
+/* Desfechos por mês. */
+.desfechos-mes { margin-top: 20px; }
+.desfechos-mes .chips { margin-top: 16px; }
+.escolher-mes { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.escolher-mes h2 { margin: 0; }
+.escolher-mes select, .confirmar-alta select { min-height: 44px; max-width: 100%; padding: 8px 10px; border: 1px solid var(--borda-campo); border-radius: var(--raio-p); background: var(--superficie); color: inherit; font: inherit; font-weight: 400; }
+.nota-mes { margin-top: 10px; }
+.cartao-paciente .selo { white-space: normal; height: auto; max-width: 100%; text-align: left; }
+.cartao-paciente .selo * { white-space: normal; }

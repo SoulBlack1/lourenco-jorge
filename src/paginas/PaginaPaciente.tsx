@@ -9,6 +9,7 @@ import { BUNDLE_PAV } from '../escalas/bundle-pav';
 import { situacaoPav } from '../formularios/pav';
 import { useHoje } from '../lib/hoje';
 import { useBackendAtivo, useCarregar, useSessao } from '../lib/sessao';
+import type { Desfecho } from '../lib/desfechos';
 import type { MudancasPaciente } from '../lib/tipos-dados';
 import { Trilha } from '../componentes/ui';
 
@@ -47,7 +48,8 @@ export function PaginaPaciente() {
 
   const acoes: AcoesCabecalho | undefined = backend
     ? {
-        registrarAlta: acao((id: string, data: string) => backend.registrarAlta(id, data)),
+        registrarAlta: acao((id: string, data: string, tipo: Desfecho) => backend.registrarAlta(id, data, tipo)),
+        informarDesfecho: acao((id: string, tipo: Desfecho) => backend.informarDesfecho(id, tipo)),
         desfazerAlta: acao((id: string) => backend.desfazerAlta(id)),
         novaInternacao: acao((dados: { leito: string; entrada: string }) => backend.novaInternacao(pacienteId, dados)),
         anular: acao((id: string, motivo: string) => backend.anularAvaliacao(id, motivo)),
