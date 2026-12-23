@@ -3,7 +3,7 @@
  * Contraste mínimo AA nos textos; alvos de toque de 44 px ou mais para uso em tablet à beira do leito.
  */
 /*
- * Botões, selos, avisos, filtros, abas, trilha, listas vazias e progresso vêm do Astryx (src/componentes/ui.tsx),
+ * Botões, selos, avisos, filtros, abas, listas vazias e progresso vêm do Astryx (src/componentes/ui.tsx),
  * com o tema em src/tema. Aqui ficam as cores, a posição deles nas telas e as peças clínicas do app.
  * Regra de elemento (a, button, h1) vai na camada `reset`: fora dela venceria os componentes do Astryx.
  */
@@ -194,6 +194,11 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 20px 120px; }
 /* Trilha */
 .trilha { margin-bottom: 8px; }
 .trilha a { display: inline-flex; align-items: center; min-height: 44px; }
+.trilha ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.trilha li { display: flex; align-items: center; gap: 4px; }
+.trilha li + li::before { content: '/' / ''; color: var(--texto-2); }
+.trilha ol a { color: var(--texto-2); text-decoration: none; }
+@media (hover: hover) { .trilha ol a:hover { text-decoration: underline; } }
 
 /* Catálogo */
 .catalogo-cabecalho h1 { margin: 8px 0 6px; font-size: var(--t7); }

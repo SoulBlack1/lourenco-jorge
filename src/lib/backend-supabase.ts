@@ -251,18 +251,18 @@ export function criarBackendSupabase(cliente: SupabaseClient, conferirSenha: Con
       if (erroSessao && ehFalhaDeRede(erroSessao)) throw new ErroSemConexao();
       const usuario = data.session?.user;
       if (!usuario) return { tipo: 'anonimo' };
-      const { data: perfil, error } = await cliente
-        .from('profissionais')
-        .select('id, nome, email, papel, ativo')
-        .eq('id', usuario.id)
-        .maybeSingle();
+      // As duas perguntas vão juntas: em rede ruim, uma depois da outra atrasa a abertura do app.
+      const [{ data: perfil, error }, { data: nivel, error: erroNivel }] = await Promise.all([
+        cliente.from('profissionais').select('id, nome, email, papel, ativo').eq('id', usuario.id).maybeSingle(),
+        // Com o token, a pergunta vai ao servidor. A sessão guardada no aparelho não sabe que o autenticador foi ativado
+        // em outro lugar: o banco já não devolveria nada, e a tela mostraria listas vazias em vez de pedir o código.
+        cliente.auth.mfa.getAuthenticatorAssuranceLevel(data.session!.access_token),
+      ]);
+      // Sessão encerrada no servidor (ativar o autenticador encerra as outras): é preciso entrar de novo.
+      // Vem antes do perfil, que nesse caso pode voltar vazio ou com erro de permissão.
+      if (erroNivel && isAuthSessionMissingError(erroNivel)) return { tipo: 'anonimo' };
       if (error) throw traduzirErro(error);
       if (!perfil || !perfil.ativo) return { tipo: 'pendente', email: usuario.email ?? '' };
-      // Com o token, a pergunta vai ao servidor. A sessão guardada no aparelho não sabe que o autenticador foi ativado
-      // em outro lugar: o banco já não devolveria nada, e a tela mostraria listas vazias em vez de pedir o código.
-      const { data: nivel, error: erroNivel } = await cliente.auth.mfa.getAuthenticatorAssuranceLevel(data.session!.access_token);
-      // Sessão encerrada no servidor (ativar o autenticador encerra as outras): é preciso entrar de novo.
-      if (erroNivel && isAuthSessionMissingError(erroNivel)) return { tipo: 'anonimo' };
       if (erroNivel) throw traduzirErro(erroNivel);
       if (nivel.nextLevel === 'aal2' && nivel.currentLevel !== 'aal2') return { tipo: 'segundo-fator', email: usuario.email ?? '' };
       return {
@@ -273,7 +273,9 @@ export function criarBackendSupabase(cliente: SupabaseClient, conferirSenha: Con
     },
 
     observar(aoMudar) {
-      const { data } = cliente.auth.onAuthStateChange(() => {
+      const { data } = cliente.auth.onAuthStateChange((evento) => {
+        // Só diz que a sessão guardada foi lida; ao abrir, o app já confere o acesso por conta própria.
+        if (evento === 'INITIAL_SESSION') return;
         // Sai do callback antes de consultar o banco (recomendação do supabase-js).
         setTimeout(aoMudar, 0);
       });

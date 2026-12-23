@@ -50,7 +50,8 @@ const ContextoSessao = createContext<ValorSessao>(SESSAO_VAZIA);
 
 /** Back-end padrão do app no navegador. */
 export function backendPadrao(): Backend {
-  if (supabase) return criarBackendSupabase(supabase);
+  // No site publicado o Supabase sempre existe (ver `escolherConexao`); dito assim, a demonstração fica fora do pacote.
+  if (import.meta.env.PROD || supabase) return criarBackendSupabase(supabase!);
   return criarBackendDemo({ armazenamento: window.localStorage });
 }
 
