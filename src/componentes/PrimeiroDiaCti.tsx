@@ -1,12 +1,13 @@
 import { primeiroDiaDeCti } from '../formularios/ventilacao';
 import type { Sugestao } from '../formularios/reaproveitar';
 import { todosOsItens } from '../escalas/pontuacao';
+import { apache2 } from '../escalas/apache2';
 import { buscarEscala } from '../escalas/registro';
 import { useCarregar } from '../lib/sessao';
 import { Aviso, Botao } from './ui';
 
 /** Com o texto em uso, que a coordenação pode ter editado. */
-const enunciadoDe = (id: string) => todosOsItens(buscarEscala('apache2')!).find((i) => i.id === id)?.enunciado;
+const enunciadoDe = (id: string) => todosOsItens(buscarEscala(apache2.id)!).find((i) => i.id === id)?.enunciado;
 
 /** O que as fichas salvas já dizem do primeiro dia no CTI, para o APACHE II. Só entra se a pessoa mandar. */
 export function PrimeiroDiaCti({ pacienteId, respondidos, onUsar }: { pacienteId: string; respondidos: string[]; onUsar: (s: Sugestao[]) => void }) {
