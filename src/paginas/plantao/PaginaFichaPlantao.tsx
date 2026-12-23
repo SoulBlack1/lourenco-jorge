@@ -269,6 +269,12 @@ function Formulario({ paciente, fichas: fichasLidas, internacaoAnterior, faixas,
   const naoVista = guardada && guardada.id !== conferida ? guardada : undefined;
   /** O que a última tentativa mandou, para guardar exatamente aquilo. */
   const tentada = useRef<NovaFicha | null>(null);
+  // O banco não aceitou a que foi guardada aqui: some o "será enviada" e volta o aviso com o motivo.
+  useEffect(() => {
+    if (!guardada || guardada.situacao === 'aguardando' || mensagem?.tipo !== 'guardada') return;
+    setConferida(null);
+    setMensagem(null);
+  }, [guardada?.situacao]);
   const nome = nomeDoLeito(paciente.leito, paciente.prontuario);
   const enviada = fila.enviadas[paciente.internacaoId];
   // A guardada chegou ao banco com a tela aberta: a próxima versão parte dela.
@@ -291,7 +297,7 @@ function Formulario({ paciente, fichas: fichasLidas, internacaoAnterior, faixas,
   });
 
   async function guardarNoAparelho() {
-    if (naoVista && !window.confirm('Já há uma ficha guardada neste aparelho, que você ainda não abriu. Trocar por esta? A outra será apagada.')) return;
+    if (naoVista && !window.confirm(`Já há uma ficha guardada neste aparelho (${formatarData(new Date(`${naoVista.ficha.dia}T12:00`).getTime())}, ${TURNOS[naoVista.ficha.turno]}) que ainda não chegou ao banco. Trocar por esta? A outra será apagada.`)) return;
     // Se a pessoa escreveu depois da tentativa, vale o que está na tela.
     const ficha = tentada.current?.id === id.current ? tentada.current : montar(id.current, escalas);
     try {
@@ -399,6 +405,9 @@ function Formulario({ paciente, fichas: fichasLidas, internacaoAnterior, faixas,
     setDia(novoDia);
     setTurno(novoTurno);
     id.current = crypto.randomUUID();
+    // A guardada é de outro plantão: volta a precisar de confirmação para ser trocada ou apagada.
+    setConferida(null);
+    setMensagem(null);
     if (!mudou) abrirPlantao(novoDia, novoTurno);
   }
 

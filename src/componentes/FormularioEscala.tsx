@@ -145,8 +145,12 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
   }, [respondeuAlgo]);
 
   useEffect(() => {
-    // Enquanto há um rascunho antigo sem decisão, nada é gravado por cima dele.
-    if (!chave || antigo) return;
+    if (!chave) return;
+    // Enquanto há um rascunho antigo sem decisão, fica guardado o que tiver mais respostas: nem um toque apaga o antigo, nem o antigo impede de guardar o novo.
+    if (antigo && Object.keys(respostas).length < Object.keys(antigo.respostas).length) {
+      gravarRascunho(chave, antigo);
+      return;
+    }
     if (!respondeuAlgo) {
       apagarRascunho(chave);
       return;
@@ -239,7 +243,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
   function irParaItem(id: string) {
     const alvo = formulario.current?.querySelector<HTMLElement>(`#item-${CSS.escape(id)}`);
     if (!alvo) return;
-    alvo.scrollIntoView({ behavior: rolarSuave(), block: 'center' });
+    alvo.scrollIntoView({ behavior: rolarSuave(), block: alvo.offsetHeight > window.innerHeight * 0.6 ? 'start' : 'center' });
     const campo = alvo.querySelector<HTMLInputElement>('input:not([type="range"])');
     campo?.focus({ preventScroll: true });
   }
@@ -307,7 +311,10 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
       setAbertoEm(paraDataHoraLocal(new Date()));
       setIdAvaliacao(crypto.randomUUID());
       // Um rascunho antigo ainda sem decisão continua oferecido.
-      if (chave && !antigo) apagarRascunho(chave);
+      if (chave) {
+        if (antigo) gravarRascunho(chave, antigo);
+        else apagarRascunho(chave);
+      }
       onSalvo?.(escala.id);
     } catch (e) {
       setJaGravada(e instanceof ErroJaGravada);

@@ -66,7 +66,7 @@ export function ConteudoUnidade({ painel, nunca = null, temPrazo = null, carga =
       <ul className="numeros-unidade">
         <Numero rotulo="Internados" valor={painel.internados} para="/pacientes" />
         <Numero rotulo="Avaliados hoje" valor={painel.avaliadosHoje} detalhe={`de ${painel.internados} internados`} para={faltam > 0 ? '/pacientes?filtro=semhoje' : undefined} acao={faltam === 1 ? 'Ver quem falta (1)' : `Ver quem falta (${faltam})`} />
-        {nunca !== null && <Numero rotulo="Nunca avaliados" valor={nunca} detalhe="internados sem nenhuma avaliação" para={nunca > 0 ? '/pacientes?filtro=nunca' : undefined} />}
+        {nunca !== null && <Numero rotulo="Nunca avaliados" valor={nunca} detalhe="sem avaliação em nenhuma internação" para={nunca > 0 ? '/pacientes?filtro=nunca' : undefined} />}
         {temPrazo === false ? (
           <Numero rotulo="Com reavaliação atrasada" valor="—" detalhe="Nenhuma escala tem prazo definido." para={coordenacao ? '/coordenacao?aba=reavaliacao' : undefined} acao="Definir prazos" />
         ) : (
