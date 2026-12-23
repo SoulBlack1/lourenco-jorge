@@ -1,5 +1,6 @@
 import { FONTES, GRUPOS, PALAVRA, SEM_FAIXA, textoFaixa, type Alerta, type Referencia, type ResumoAlertas } from '../formularios/alertas';
 import { formatarData } from '../escalas/evolucao';
+import { Aviso } from './ui';
 
 const curta = (iso: string) => formatarData(new Date(`${iso}T12:00`).getTime());
 
@@ -10,7 +11,7 @@ function Linha({ alerta: a, dia, referencia: ref }: { alerta: Alerta; dia: strin
       <strong>
         {a.rotulo} {a.texto} {ref.unidade}
       </strong>
-      <span className="alerta-situacao">{situacao === 'conferir' ? PALAVRA.conferir : `${critico ? 'Crítico, ' : ''}${PALAVRA[situacao as 'baixo' | 'alto']} da faixa`}</span>
+      <span className="alerta-situacao">{situacao === 'conferir' ? PALAVRA.conferir : <>{critico && 'Crítico, '}{PALAVRA[situacao as 'baixo' | 'alto']}<span className="so-largo"> da faixa</span></>}</span>
       <small>
         Ref. {textoFaixa(ref)}
         {ref.daUnidade && ', da unidade'}
@@ -33,10 +34,10 @@ export function PainelAlertas({ resumo, dia }: { resumo: ResumoAlertas; dia: str
       ) : (
         <>
           {resumo.gestante && (
-            <p className="aviso">
+            <Aviso>
               Gestante: pH, PCO₂ e HCO₃ usam a faixa da gestação, em que PCO₂ e HCO₃ são mais baixos. O app não sugere distúrbio ácido-base, porque as regras usadas partem de valores
               de não gestante.
-            </p>
+            </Aviso>
           )}
           {hipoteses.length > 0 && (
             <>

@@ -1,5 +1,4 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { formatarNumero } from '../escalas/apresentacao';
 import {
   amplitudeDaEscala,
@@ -18,6 +17,7 @@ import { PrazosReavaliacao } from './PrazoReavaliacao';
 import { Variacao } from './Variacao';
 import { HistoricoAvaliacoes } from './HistoricoAvaliacoes';
 import { GraficoEvolucao, Minigrafico, type SerieGrafico } from './GraficoEvolucao';
+import { Botao } from './ui';
 
 export interface AcoesPaciente {
   registrarAlta(internacaoId: string, data: string): Promise<void>;
@@ -366,9 +366,9 @@ export function PainelPaciente({ paciente, internacoes, avaliacoes, prazos = [],
                 : 'Lance a primeira avaliação para começar a acompanhar a evolução deste paciente.'}
           </p>
           {internacao && !internacao.alta && (
-            <Link to={`/pacientes/${paciente.id}/nova`} className="botao botao-primario">
+            <Botao tom="primario" para={`/pacientes/${paciente.id}/nova`}>
               {daInternacao.length > 0 ? 'Lançar avaliação' : 'Lançar primeira avaliação'}
-            </Link>
+            </Botao>
           )}
         </section>
       ) : (

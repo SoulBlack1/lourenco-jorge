@@ -1,6 +1,7 @@
 import { ErroCarregar } from '../../componentes/ErroCarregar';
 import { buscarEscala } from '../../escalas/registro';
 import { useCarregar } from '../../lib/sessao';
+import { Vazio } from '../../componentes/ui';
 
 export function formatarDuracao(segundos: number): string {
   const m = Math.floor(segundos / 60);
@@ -18,7 +19,7 @@ export function AbaTempos() {
         Não mostra quem preencheu: serve para melhorar o app, não para avaliar a equipe.
       </p>
       <ErroCarregar erro={tempos.erro} onTentar={tempos.atualizar} />
-      {tempos.dados?.length === 0 && <p className="vazio">Ainda não há avaliações com tempo medido.</p>}
+      {tempos.dados?.length === 0 && <Vazio>Ainda não há avaliações com tempo medido.</Vazio>}
       {tempos.dados && tempos.dados.length > 0 && (
         <div className="tabela-rolagem secao">
           <table className="tabela">

@@ -7,6 +7,7 @@ import {
 import type { ResultadoPontuacao } from '../escalas/pontuacao';
 import { pontuacaoMinima } from '../escalas/pontuacao';
 import type { DefinicaoEscala } from '../escalas/tipos';
+import { Botao, Selo } from './ui';
 
 interface Props {
   escala: DefinicaoEscala;
@@ -64,7 +65,7 @@ export function PainelResultado({
       <div className="painel-topo">
         <h2 id="titulo-resultado" className="painel-rotulo">
           {rotulo}
-          {parcial && <span className="selo selo-parcial">parcial</span>}
+          {parcial && <Selo className="selo-parcial">parcial</Selo>}
         </h2>
         <p className={`painel-valor${valor.texto ? ' texto' : ''}${resultado.completa ? ' completo' : ''}`} aria-live="polite" aria-atomic="true">
           <strong>{valor.principal}</strong>
@@ -100,9 +101,9 @@ export function PainelResultado({
           <span style={{ width: `${progresso.fracao * 100}%` }} />
         </div>
         {pendentes > 0 ? (
-          <button type="button" className="botao botao-primario largo" onClick={onProximoPendente}>
+          <Botao tom="primario" largo onClick={onProximoPendente}>
             Ir para o próximo item pendente ({pendentes})
-          </button>
+          </Botao>
         ) : (
           <p className="tudo-respondido">Todos os itens obrigatórios respondidos.</p>
         )}
@@ -167,17 +168,17 @@ export function PainelResultado({
         {confirmandoLimpar ? (
           <div className="confirmar-limpar" role="group" aria-label="Confirmar limpeza">
             <span>Apagar todas as respostas?</span>
-            <button type="button" className="botao botao-perigo" onClick={onLimpar}>
+            <Botao tom="perigo" onClick={onLimpar}>
               Apagar
-            </button>
-            <button type="button" className="botao" onClick={onCancelarLimpar}>
+            </Botao>
+            <Botao onClick={onCancelarLimpar}>
               Manter
-            </button>
+            </Botao>
           </div>
         ) : (
-          <button type="button" className="botao botao-discreto" onClick={onLimpar} disabled={!temRespostas}>
+          <Botao tom="discreto" onClick={onLimpar} disabled={!temRespostas}>
             Limpar respostas
-          </button>
+          </Botao>
         )}
       </div>
     </section>

@@ -6,6 +6,7 @@ import { catalogo } from '../escalas/categorias';
 import { buscarEscala } from '../escalas/registro';
 import { formatarData } from '../escalas/evolucao';
 import { useCarregar } from '../lib/sessao';
+import { Selo, Trilha } from '../componentes/ui';
 
 /** Escolha da escala para lançar uma avaliação do paciente. */
 export function PaginaNovaAvaliacao() {
@@ -28,15 +29,7 @@ export function PaginaNovaAvaliacao() {
   const p = paciente.dados;
   return (
     <main id="conteudo" className="catalogo">
-      <nav className="trilha" aria-label="Trilha">
-        <Link to="/pacientes">Pacientes</Link>
-        {p && (
-          <>
-            <span aria-hidden="true">/</span>
-            <Link to={`/pacientes/${p.id}`}>{p.prontuario}</Link>
-          </>
-        )}
-      </nav>
+      <Trilha itens={[{ para: '/pacientes', nome: 'Pacientes' }, p && { para: `/pacientes/${p.id}`, nome: p.prontuario }]} />
       <header className="catalogo-cabecalho">
         <h1>Nova avaliação{p ? ` · ${p.prontuario}` : ''}</h1>
         <p>Escolha a escala. As que já foram aplicadas mostram a data da última avaliação.</p>
@@ -85,7 +78,7 @@ export function PaginaNovaAvaliacao() {
                   <Link to={`/pacientes/${pacienteId}/avaliar/${e.id}`} className="cartao-escala">
                     <span className="cartao-topo">
                       <span className="sigla">{e.sigla ?? e.nome.split(' ')[0]}</span>
-                      {ultima && <span className="selo selo-opcional">última {formatarData(new Date(ultima).getTime())}</span>}
+                      {ultima && <Selo>última {formatarData(new Date(ultima).getTime())}</Selo>}
                     </span>
                     <span className="cartao-nome">{e.nome}</span>
                   </Link>

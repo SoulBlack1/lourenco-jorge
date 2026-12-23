@@ -5,6 +5,7 @@ import { diaDeInternacao, formatarData, textoDias } from '../escalas/evolucao';
 import { mensagemDe } from '../lib/erros';
 import { useBackendAtivo, useCarregar, useEspera } from '../lib/sessao';
 import type { FiltroPacientes, ResumoPaciente } from '../lib/tipos-dados';
+import { Botao, Filtro, Selo, Vazio } from '../componentes/ui';
 
 const POR_PAGINA = 50;
 const ROTULOS: Record<FiltroPacientes, string> = { internados: 'Internados', reavaliar: 'Reavaliar', alta: 'Com alta', todos: 'Todos' };
@@ -38,21 +39,15 @@ export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFilt
         </label>
         <div className="chips" role="group" aria-label="Filtrar pacientes">
           {(Object.keys(ROTULOS) as FiltroPacientes[]).map((f) => (
-            <button
-              key={f}
-              type="button"
-              className="chip"
-              aria-pressed={filtro === f}
-              onClick={() => onFiltro(f)}
-            >
-              {ROTULOS[f]} <span className="chip-contagem">{contagem(f)}</span>
-            </button>
+            <Filtro key={f} ligado={filtro === f} onLigar={() => onFiltro(f)} contagem={contagem(f)}>
+              {ROTULOS[f]}
+            </Filtro>
           ))}
         </div>
       </div>
 
       {itens.length === 0 ? (
-        <p className="vazio" role="status">
+        <Vazio role="status">
           {carregando
             ? 'Carregando pacientes…'
             : filtro === 'reavaliar' && !busca
@@ -60,7 +55,7 @@ export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFilt
               : contagens && contagens.internados + contagens.alta === 0
               ? 'Nenhum paciente cadastrado ainda.'
               : 'Nenhum paciente encontrado com esse filtro.'}
-        </p>
+        </Vazio>
       ) : (
         <ul className="grade-pacientes">
           {itens.map(({ paciente: p, ultima, escalas, avaliacoes: n, atrasadas }) => {
@@ -71,16 +66,16 @@ export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFilt
                   <span className="cartao-topo">
                     <span className="prontuario">{p.prontuario}</span>
                     {p.dataAlta ? (
-                      <span className="selo selo-alta">Alta em {formatarData(new Date(`${p.dataAlta}T12:00`).getTime())}</span>
+                      <Selo tom="bom">Alta em {formatarData(new Date(`${p.dataAlta}T12:00`).getTime())}</Selo>
                     ) : (
-                      p.leito && <span className="selo selo-leito">{p.leito}</span>
+                      p.leito && <Selo tom="leito">{p.leito}</Selo>
                     )}
                   </span>
                   <span className="cartao-meta-linha">
                     {p.iniciais && <span>{p.iniciais}</span>}
                     {dia !== null && <span>{p.dataAlta ? textoDias(dia) : `D${dia} de internação`}</span>}
                   </span>
-                  {atrasadas > 0 && <span className="selo selo-anulada selo-solto">{atrasadas === 1 ? '1 reavaliação atrasada' : `${atrasadas} reavaliações atrasadas`}</span>}
+                  {atrasadas > 0 && <Selo tom="atraso" className="selo-solto">{atrasadas === 1 ? '1 reavaliação atrasada' : `${atrasadas} reavaliações atrasadas`}</Selo>}
                   <span className="cartao-meta">
                     {ultima
                       ? `Última avaliação ${formatarData(new Date(ultima).getTime())} · ${escalas === 1 ? '1 escala' : `${escalas} escalas`} · ${n === 1 ? '1 avaliação' : `${n} avaliações`}`
@@ -98,9 +93,9 @@ export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFilt
             {itens.length < total ? `Mostrando ${itens.length} de ${total} pacientes.` : total === 1 ? '1 paciente.' : `${total} pacientes.`}
           </p>
           {itens.length < total && onMais && (
-            <button type="button" className="botao" onClick={onMais} disabled={carregando}>
+            <Botao onClick={onMais} disabled={carregando}>
               {carregando ? 'Carregando…' : 'Mostrar mais'}
-            </button>
+            </Botao>
           )}
         </div>
       )}
@@ -159,9 +154,9 @@ export function ListaPacientes() {
           <h1>Pacientes</h1>
           <p>Escolha o paciente para ver a evolução nas escalas ou lançar uma nova avaliação.</p>
         </div>
-        <Link to="/pacientes/novo" className="botao botao-primario">
+        <Botao tom="primario" para="/pacientes/novo">
           Cadastrar paciente
-        </Link>
+        </Botao>
       </header>
       <ErroCarregar
         erro={lista.erro ?? contagens.erro}

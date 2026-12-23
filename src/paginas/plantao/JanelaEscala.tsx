@@ -8,6 +8,7 @@ import type { EscalaNoPlantao } from '../../formularios/plantao';
 import type { FonteEscala } from '../../formularios/reaproveitar';
 import { useConferencias } from '../../lib/conferencias';
 import { quandoFoi, textoEscala } from './EscalasDoPlantao';
+import { Aviso, Botao } from '../../componentes/ui';
 
 interface Props {
   /** Id da escala ou `escolher`, para a lista com todas. */
@@ -62,13 +63,13 @@ export function JanelaEscala({ aberta, paciente, escalas, hoje, onEscolher, onFe
         </div>
         <div className="acoes-linha">
           {sequencia && (
-            <button type="button" className="botao" onClick={sequencia.onPular}>
+            <Botao onClick={sequencia.onPular}>
               {sequencia.faltam > 0 ? 'Pular esta' : 'Pular e terminar'}
-            </button>
+            </Botao>
           )}
-          <button type="button" className="botao" onClick={onFechar}>
+          <Botao onClick={onFechar}>
             Voltar à ficha
-          </button>
+          </Botao>
         </div>
       </header>
       <div className="janela-corpo">
@@ -82,14 +83,14 @@ export function JanelaEscala({ aberta, paciente, escalas, hoje, onEscolher, onFe
             {sequencia && <p className="dica">{sequencia.faltam === 0 ? 'Última da sequência.' : `Depois desta, ${sequencia.faltam === 1 ? 'falta 1' : `faltam ${sequencia.faltam}`}.`}</p>}
             <p className="dica">{escala.descricao}</p>
             {aConferir > 0 && (
-              <p className="aviso aviso-conferir">
+              <Aviso className="aviso-conferir">
                 {aConferir === 1 ? '1 item tem' : `${aConferir} itens têm`} redação em português ainda não conferida na ficha oficial.
-              </p>
+              </Aviso>
             )}
             {escala.avisos?.map((a) => (
-              <p key={a} className="aviso">
+              <Aviso key={a}>
                 {a}
-              </p>
+              </Aviso>
             ))}
             <FormularioEscala key={escala.id} escala={escala} pacienteFixo={paciente} fonte={fonte} onSalvo={onSalvo} />
             <Citacao escala={escala} />

@@ -7,6 +7,7 @@ import type { DefinicaoEscala, ItemEscala } from '../../escalas/tipos';
 import { useConferencias } from '../../lib/conferencias';
 import { mensagemDe } from '../../lib/erros';
 import { useBackendAtivo } from '../../lib/sessao';
+import { Botao, Progresso } from '../../componentes/ui';
 
 const PENDENTES = escalas.filter((e) => itensAConferir(e).length > 0);
 
@@ -63,17 +64,17 @@ function CartaoItem({ escala, item, fonte, onFonte }: { escala: DefinicaoEscala;
         </p>
       )}
       {!aberto ? (
-        <button type="button" className="botao" onClick={() => setAberto(true)}>
+        <Botao onClick={() => setAberto(true)}>
           Conferir de novo
-        </button>
+        </Botao>
       ) : divergencia === null ? (
         <div className="acoes-linha">
-          <button type="button" className="botao botao-primario" disabled={salvando} onClick={() => void registrar('confere')}>
+          <Botao tom="primario" disabled={salvando} onClick={() => void registrar('confere')}>
             Igual à ficha
-          </button>
-          <button type="button" className="botao" disabled={salvando} onClick={() => setDivergencia('')}>
+          </Botao>
+          <Botao disabled={salvando} onClick={() => setDivergencia('')}>
             Está diferente
-          </button>
+          </Botao>
         </div>
       ) : (
         <form className="form-anular" onSubmit={(e) => void registrar('diverge', e)} noValidate>
@@ -82,12 +83,12 @@ function CartaoItem({ escala, item, fonte, onFonte }: { escala: DefinicaoEscala;
             <textarea value={divergencia} onChange={(e) => setDivergencia(e.target.value)} rows={2} maxLength={1000} autoFocus />
           </label>
           <div className="acoes-linha">
-            <button type="submit" className="botao botao-primario" disabled={salvando}>
+            <Botao tom="primario" type="submit" disabled={salvando}>
               Registrar divergência
-            </button>
-            <button type="button" className="botao" onClick={() => setDivergencia(null)}>
+            </Botao>
+            <Botao onClick={() => setDivergencia(null)}>
               Cancelar
-            </button>
+            </Botao>
           </div>
         </form>
       )}
@@ -98,9 +99,9 @@ function CartaoItem({ escala, item, fonte, onFonte }: { escala: DefinicaoEscala;
       )}
       {/* A fonte vale para a escala toda, mas fica lembrada aqui quando falta. */}
       {aberto && fonte.trim().length < 5 && (
-        <button type="button" className="botao botao-discreto" onClick={() => onFonte(escala.referencias.find((r) => r.papel === 'original')?.autores.split(',')[0] ?? '')}>
+        <Botao tom="discreto" onClick={() => onFonte(escala.referencias.find((r) => r.papel === 'original')?.autores.split(',')[0] ?? '')}>
           Falta a fonte, no topo da página
-        </button>
+        </Botao>
       )}
     </li>
   );
@@ -126,7 +127,7 @@ export function AbaConferencia() {
         </strong>{' '}
         itens conferidos.
       </p>
-      <progress className="progresso-conferencia" value={total - faltam} max={total} aria-label="Itens conferidos" />
+      <Progresso nome="Itens conferidos" valor={total - faltam} total={total} />
       <ErroCarregar erro={erro} onTentar={atualizar} />
       <div className="salvar">
         <label>

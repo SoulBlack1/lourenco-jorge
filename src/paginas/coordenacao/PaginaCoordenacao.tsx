@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useSessao } from '../../lib/sessao';
 import { AbaConferencia } from './AbaConferencia';
 import { AbaEquipe } from './AbaEquipe';
@@ -7,6 +7,8 @@ import { AbaPacotes } from './AbaPacotes';
 import { AbaPesquisa } from './AbaPesquisa';
 import { AbaReavaliacao } from './AbaReavaliacao';
 import { AbaTempos } from './AbaTempos';
+import { Abas } from '../../componentes/Abas';
+import { Aviso, Botao } from '../../componentes/ui';
 
 const ABAS = [
   { id: 'equipe', nome: 'Equipe', Conteudo: AbaEquipe },
@@ -32,21 +34,15 @@ export function PaginaCoordenacao() {
       {!coordena ? (
         <p>Esta área é da coordenação da fisioterapia.</p>
       ) : estado.duasEtapas === false ? (
-        <div className="aviso">
+        <Aviso>
           <p>Para usar a área da coordenação, ative a verificação em duas etapas e entre de novo com o código.</p>
-          <Link to="/conta" className="botao botao-primario">
+          <Botao tom="primario" para="/conta">
             Ativar em Minha conta
-          </Link>
-        </div>
+          </Botao>
+        </Aviso>
       ) : (
         <>
-          <nav className="chips abas" aria-label="Áreas da coordenação">
-            {ABAS.map((a) => (
-              <Link key={a.id} to={`?aba=${a.id}`} replace className={a.id === aba.id ? 'chip chip-ativo' : 'chip'} aria-current={a.id === aba.id ? 'page' : undefined}>
-                {a.nome}
-              </Link>
-            ))}
-          </nav>
+          <Abas nome="Áreas da coordenação" atual={aba.id} itens={ABAS.map((a) => ({ id: a.id, nome: a.nome, para: `?aba=${a.id}` }))} />
           <Conteudo />
         </>
       )}

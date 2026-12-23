@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useBackendAtivo } from '../lib/sessao';
+import { Aviso, Botao } from '../componentes/ui';
 
 function hojeISO(): string {
   const d = new Date();
@@ -41,7 +42,7 @@ export function PaginaNovoPaciente() {
       </nav>
       <h1>Cadastrar paciente</h1>
       <form className="salvar" onSubmit={salvar} noValidate>
-        <p className="aviso">O app identifica o paciente pelo prontuário. Não escreva o nome do paciente em nenhum campo.</p>
+        <Aviso>O app identifica o paciente pelo prontuário. Não escreva o nome do paciente em nenhum campo.</Aviso>
         <label>
           Prontuário
           <input value={prontuario} onChange={(e) => setProntuario(e.target.value)} autoComplete="off" required maxLength={40} />
@@ -61,12 +62,12 @@ export function PaginaNovoPaciente() {
           <input type="date" value={dataInternacao} onChange={(e) => setDataInternacao(e.target.value)} max={hojeISO()} />
         </label>
         <div className="acoes-linha">
-          <button type="submit" value="ficha" className="botao botao-primario" disabled={salvando || !backend}>
+          <Botao tom="primario" type="submit" value="ficha" disabled={salvando || !backend}>
             {salvando ? 'Salvando…' : 'Cadastrar e abrir a ficha de plantão'}
-          </button>
-          <button type="submit" value="paciente" className="botao" disabled={salvando || !backend}>
+          </Botao>
+          <Botao type="submit" value="paciente" disabled={salvando || !backend}>
             Só cadastrar
-          </button>
+          </Botao>
         </div>
         {erro && (
           <p className="erro" role="alert">

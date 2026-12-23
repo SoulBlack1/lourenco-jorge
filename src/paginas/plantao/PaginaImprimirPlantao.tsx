@@ -1,8 +1,9 @@
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { ErroCarregar } from '../../componentes/ErroCarregar';
 import { AVISO_FAIXAS, carregarFaixas } from '../../lib/faixas';
 import { useCarregar } from '../../lib/sessao';
 import { FichaImpressa } from './FichaImpressa';
+import { Aviso, Botao, Trilha } from '../../componentes/ui';
 
 /** Fichas prontas para o papel. `?paciente=` imprime só uma; `?versao=`, uma versão antiga dela. */
 export function PaginaImprimirPlantao() {
@@ -25,12 +26,10 @@ export function PaginaImprimirPlantao() {
   return (
     <main id="conteudo" className="pagina-impressao">
       <div className="nao-imprimir">
-        <nav className="trilha" aria-label="Trilha">
-          <Link to="/plantao">Plantão</Link>
-        </nav>
+        <Trilha itens={[{ para: '/plantao', nome: 'Plantão' }]} />
         <h1>Imprimir plantão</h1>
         <ErroCarregar erro={plantao.erro} onTentar={plantao.atualizar} />
-        {unidade.dados?.falhou && <p className="aviso">{AVISO_FAIXAS}</p>}
+        {unidade.dados?.falhou && <Aviso>{AVISO_FAIXAS}</Aviso>}
         {plantao.carregando && <p className="dica" role="status">Carregando…</p>}
         {plantao.dados && (
           <>
@@ -39,11 +38,11 @@ export function PaginaImprimirPlantao() {
               mão, porque o app não guarda nome.
             </p>
             {semFicha.length > 0 && (
-              <p className="aviso">Sem ficha, fora da impressão: {semFicha.map((p) => p.leito ?? p.prontuario).join(', ')}.</p>
+              <Aviso>Sem ficha, fora da impressão: {semFicha.map((p) => p.leito ?? p.prontuario).join(', ')}.</Aviso>
             )}
-            <button type="button" className="botao botao-primario" disabled={comFicha.length === 0 || !unidade.dados} onClick={() => window.print()}>
+            <Botao tom="primario" disabled={comFicha.length === 0 || !unidade.dados} onClick={() => window.print()}>
               Imprimir ou salvar em PDF
-            </button>
+            </Botao>
           </>
         )}
       </div>

@@ -4,6 +4,7 @@ import { formatarDataHora, rotuloDoValor } from '../escalas/evolucao';
 import { buscarEscala } from '../escalas/registro';
 import { mensagemDe } from '../lib/erros';
 import type { AvaliacaoSalva, Profissional } from '../lib/tipos-dados';
+import { Botao, Selo } from './ui';
 
 const POR_PAGINA = 50;
 
@@ -37,12 +38,12 @@ function FormularioAnular({ descricao, onConfirmar, onCancelar }: { descricao: s
         <small>Ex.: lançada no paciente errado. Não escreva o nome do paciente. A anulação não pode ser desfeita.</small>
       </label>
       <div className="acoes-linha">
-        <button type="submit" className="botao botao-perigo" disabled={salvando}>
+        <Botao tom="perigo" type="submit" disabled={salvando}>
           {salvando ? 'Anulando…' : 'Anular avaliação'}
-        </button>
-        <button type="button" className="botao" onClick={onCancelar} disabled={salvando}>
+        </Botao>
+        <Botao onClick={onCancelar} disabled={salvando}>
           Cancelar
-        </button>
+        </Botao>
       </div>
       {erro && (
         <p className="erro" role="alert">
@@ -100,7 +101,7 @@ export function HistoricoAvaliacoes({ avaliacoes, profissional, onAnular }: Prop
                 <tr key={a.id} className={a.anulacao ? 'anulada' : undefined}>
                   <td>{quando}</td>
                   <td>
-                    {nome} {a.anulacao && <span className="selo selo-anulada">Anulada</span>}
+                    {nome} {a.anulacao && <Selo tom="atraso">Anulada</Selo>}
                   </td>
                   <td className="numero">
                     <span className="valor-historico">{escala ? rotuloDoValor(escala, a.pontuacaoTotal, a.faixaTexto) : formatarNumero(a.pontuacaoTotal)}</span>
@@ -110,9 +111,9 @@ export function HistoricoAvaliacoes({ avaliacoes, profissional, onAnular }: Prop
                   {temAcao && (
                     <td>
                       {podeAnular(a, profissional) && anulando !== a.id && (
-                        <button type="button" className="botao" onClick={() => setAnulando(a.id)} aria-label={`Anular ${nome} de ${quando}`}>
+                        <Botao onClick={() => setAnulando(a.id)} aria-label={`Anular ${nome} de ${quando}`}>
                           Anular
-                        </button>
+                        </Botao>
                       )}
                     </td>
                   )}
@@ -159,9 +160,9 @@ export function HistoricoAvaliacoes({ avaliacoes, profissional, onAnular }: Prop
             Mostrando {Math.min(visiveis, linhas.length)} de {linhas.length} avaliações.
           </p>
           {visiveis < linhas.length && (
-            <button type="button" className="botao" onClick={() => setVisiveis((v) => v + POR_PAGINA)}>
+            <Botao onClick={() => setVisiveis((v) => v + POR_PAGINA)}>
               Mostrar mais
-            </button>
+            </Botao>
           )}
         </div>
       )}

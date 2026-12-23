@@ -231,3 +231,13 @@ Para mudanças futuras no banco, crie uma migration nova em `supabase/migrations
 ## Publicação (Vercel)
 
 `vercel.json` define o build (roda os testes antes), as rotas e os cabeçalhos de segurança, e pede aos buscadores que não indexem o app. Para publicar: na Vercel, **Add New → Project**, importar `SoulBlack1/lourenco-jorge` e clicar em **Deploy**. O domínio próprio entra em **Settings → Domains**; os registros de DNS que a Vercel mostrar vão para o registrador. Depois, atualize o item 4 acima com o endereço final.
+
+## Design
+
+O app usa o [Astryx](https://astryx.atmeta.com), o design system aberto da Meta (em beta, por isso com versão fixa no `package.json`).
+
+- `src/componentes/ui.tsx`: `Botao`, `Selo`, `Aviso`, `Filtro`, `Trilha`, `Vazio` e `Progresso`. As telas usam estas peças, e não o pacote direto.
+- `src/tema/tema.ts`: liga cada papel do Astryx a uma cor de `src/estilos.css`. Depois de mudar: `npx @astryxdesign/cli@0.7.33 theme build src/tema/tema.ts`.
+- `vite.podar-css.ts`: no build, tira do CSS do Astryx as regras de componentes que o app não usa.
+- Continuam próprios: a régua das escalas, o resultado, a tabela de exames, os gráficos, a ficha impressa e os campos de formulário, todos com as mesmas cores e medidas.
+

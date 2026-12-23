@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { ErroCarregar } from '../componentes/ErroCarregar';
 import { formatarReferencia } from '../escalas/citacao';
 import { resumoPorEscala } from '../escalas/evolucao';
@@ -7,6 +7,7 @@ import { buscarEscala } from '../escalas/registro';
 import { preencherSbar, referenciaSbar, secoesSbar, textoSbar } from '../formularios/sbar';
 import { useCarregar } from '../lib/sessao';
 import type { Paciente } from '../lib/tipos-dados';
+import { Aviso, Trilha } from '../componentes/ui';
 
 /** SBAR em branco, pelo catálogo. */
 export function PaginaSbar() {
@@ -58,21 +59,11 @@ function FormularioSbar({ inicial, paciente }: { inicial: Record<string, string>
 
   return (
     <main id="conteudo">
-      <nav className="trilha" aria-label="Trilha">
-        {paciente ? (
-          <>
-            <Link to="/pacientes">Pacientes</Link>
-            <span aria-hidden="true">/</span>
-            <Link to={`/pacientes/${paciente.id}`}>{paciente.prontuario}</Link>
-          </>
-        ) : (
-          <Link to="/">Escalas</Link>
-        )}
-      </nav>
+      <Trilha itens={paciente ? [{ para: '/pacientes', nome: 'Pacientes' }, { para: `/pacientes/${paciente.id}`, nome: paciente.prontuario }] : [{ para: '/', nome: 'Escalas' }]} />
       <h1>SBAR: passagem de plantão</h1>
       <p>Situação, breve histórico, avaliação e recomendação. Não é escala e não gera pontuação.</p>
       <p className="citacao">{formatarReferencia(referenciaSbar)}</p>
-      <p className="aviso">Não escreva o nome do paciente. O texto não é salvo no app.</p>
+      <Aviso>Não escreva o nome do paciente. O texto não é salvo no app.</Aviso>
       {paciente && (
         <p>
           Leito, dia de internação, últimos resultados e a última ficha de plantão já foram preenchidos. Revise e complete o resto. O texto leva o prontuário: cole só em

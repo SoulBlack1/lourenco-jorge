@@ -3,6 +3,7 @@ import type { Sugestao } from '../formularios/reaproveitar';
 import { todosOsItens } from '../escalas/pontuacao';
 import { apache2 } from '../escalas/apache2';
 import { useCarregar } from '../lib/sessao';
+import { Aviso, Botao } from './ui';
 
 const itens = new Map(todosOsItens(apache2).map((i) => [i.id, i]));
 
@@ -20,7 +21,7 @@ export function PrimeiroDiaCti({ pacienteId, respondidos, onUsar }: { pacienteId
   if (dados.sugestoes.length === 0) return <p className="dica">As fichas de plantão não têm exames do primeiro dia no CTI.</p>;
   const novas = dados.sugestoes.filter((s) => !respondidos.includes(s.itemId));
   return (
-    <section className="aviso primeiro-dia" aria-labelledby="titulo-primeiro-dia">
+    <Aviso className="primeiro-dia" aria-labelledby="titulo-primeiro-dia">
       <h2 id="titulo-primeiro-dia">Das fichas: primeiro dia no CTI</h2>
       <p>
         Pior valor registrado no dia da entrada ({dados.entrada.slice(8)}/{dados.entrada.slice(5, 7)}) e no seguinte. A ficha não tem hora: confira se cada um é das primeiras 24
@@ -34,12 +35,12 @@ export function PrimeiroDiaCti({ pacienteId, respondidos, onUsar }: { pacienteId
         ))}
       </ul>
       {novas.length > 0 ? (
-        <button type="button" className="botao" onClick={() => onUsar(novas)}>
+        <Botao onClick={() => onUsar(novas)}>
           {novas.length === 1 ? 'Usar este valor' : `Usar estes ${novas.length} valores`}
-        </button>
+        </Botao>
       ) : (
         <p className="dica">Todos estes itens já têm resposta.</p>
       )}
-    </section>
+    </Aviso>
   );
 }

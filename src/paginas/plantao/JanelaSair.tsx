@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import { Botao } from '../../componentes/ui';
 
 interface Props {
   salvando: boolean;
@@ -28,15 +29,15 @@ export function JanelaSair({ salvando, onFicar, onDescartar, onSalvar }: Props) 
       <h2 id="titulo-sair">A ficha tem mudanças não salvas</h2>
       <p>Se você sair agora sem salvar, o que escreveu será perdido.</p>
       <div className="acoes-linha">
-        <button type="button" className="botao botao-primario" disabled={salvando} onClick={onSalvar}>
+        <Botao tom="primario" disabled={salvando} onClick={onSalvar}>
           {salvando ? 'Salvando…' : 'Salvar e sair'}
-        </button>
-        <button type="button" className="botao" disabled={salvando} onClick={onFicar}>
+        </Botao>
+        <Botao disabled={salvando} onClick={onFicar}>
           Continuar na ficha
-        </button>
-        <button type="button" className="botao" disabled={salvando} onClick={onDescartar}>
+        </Botao>
+        <Botao disabled={salvando} onClick={onDescartar}>
           Sair sem salvar
-        </button>
+        </Botao>
       </div>
     </dialog>
   );

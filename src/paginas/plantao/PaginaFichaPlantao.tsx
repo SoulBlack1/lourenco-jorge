@@ -40,13 +40,14 @@ import { buscarEscala } from '../../escalas/registro';
 import { ESCALAS_DA_FICHA, EscalasDoPlantao, textoEscala } from './EscalasDoPlantao';
 import { JanelaEscala } from './JanelaEscala';
 import { JanelaSair } from './JanelaSair';
+import { Aviso, Botao, Trilha } from '../../componentes/ui';
 
 /** Faixa de referência embaixo do campo, com o aviso escrito quando o valor sai dela. */
 function NotaReferencia({ id, referencia: ref, avaliacao }: { id?: string; referencia: Referencia; avaliacao: Avaliacao | null }) {
   const fora = avaliacao && avaliacao.situacao !== 'normal' ? avaliacao : null;
   return (
     <small id={id} className={fora ? (fora.critico ? 'nota-ref fora critico' : 'nota-ref fora') : 'nota-ref'}>
-      {fora && <strong>{fora.critico ? `Crítico, ${PALAVRA[fora.situacao as 'baixo']}` : PALAVRA[fora.situacao as 'baixo']}. </strong>}
+      {fora && <strong>{fora.critico ? `Crítico, ${PALAVRA[fora.situacao as 'baixo']}` : PALAVRA[fora.situacao as 'baixo']}.</strong>}{' '}
       Ref. {textoFaixa(ref)}
     </small>
   );
@@ -569,35 +570,35 @@ function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, 
         </p>
         {anterior && !continua && !mudou && diasDesde(anterior.dia, dia) !== null && diasDesde(anterior.dia, dia)! <= 1 && (
           <p className="campo-largo">
-            <button type="button" className="botao" onClick={() => trocarPlantao(anterior.dia, anterior.turno)}>
+            <Botao onClick={() => trocarPlantao(anterior.dia, anterior.turno)}>
               Continuar a ficha de {dataCurta(anterior.dia)}, {TURNOS[anterior.turno].toLowerCase()}
-            </button>
+            </Botao>
           </p>
         )}
         {hoje !== hojeVisto && (
-          <div className="campo-largo aviso aviso-acao" role="alert">
+          <Aviso className="campo-largo aviso-acao" role="alert">
             <span>
               Já é {dataCurta(hoje)}, e esta ficha é do dia {dataCurta(dia)}.
             </span>
             <span className="acoes-linha">
-              <button type="button" className="botao" onClick={() => setHojeVisto(hoje)}>
+              <Botao onClick={() => setHojeVisto(hoje)}>
                 Manter {dataCurta(dia)}
-              </button>
-              <button
-                type="button"
-                className="botao"
+              </Botao>
+              <Botao
+               
+               
                 onClick={() => {
                   trocarPlantao(hoje, turno);
                   setHojeVisto(hoje);
                 }}
               >
                 Mudar para {dataCurta(hoje)}
-              </button>
+              </Botao>
             </span>
-          </div>
+          </Aviso>
         )}
         {guardada && !mudou && mensagem?.tipo !== 'guardada' && (
-          <div className="campo-largo aviso aviso-acao" role="status">
+          <Aviso className="campo-largo aviso-acao" role="status">
             <span>
               {guardada.situacao === 'conflito'
                 ? 'Uma ficha sua ficou guardada neste aparelho, e outra pessoa salvou antes. Abra a sua, confira com a atual e salve: a sua vira a mais nova, e a outra continua no histórico.'
@@ -606,18 +607,22 @@ function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, 
                   : 'Uma ficha sua está guardada neste aparelho, esperando a rede. O que aparece abaixo é a última versão salva no banco.'}
             </span>
             <span className="acoes-linha">
-              <button type="button" className="botao" onClick={() => abrirGuardada(guardada)}>
+              <Botao onClick={() => abrirGuardada(guardada)}>
                 Abrir a guardada
-              </button>
-              <button type="button" className="botao" onClick={() => window.confirm('Apagar a ficha guardada neste aparelho? Ela não foi salva no banco.') && void fila.tirarDaInternacao(paciente.internacaoId)}>
+              </Botao>
+              <Botao onClick={() => window.confirm('Apagar a ficha guardada neste aparelho? Ela não foi salva no banco.') && void fila.tirarDaInternacao(paciente.internacaoId)}>
                 Descartar
-              </button>
+              </Botao>
             </span>
-          </div>
+          </Aviso>
         )}
-        <p className="campo-largo aviso">Não escreva o nome do paciente em nenhum campo.</p>
+        <Aviso className="campo-largo">Não escreva o nome do paciente em nenhum campo.</Aviso>
       </div>
       <nav className="atalhos-ficha" aria-label="Partes da ficha">
+        <span className="quem">
+          {paciente.leito?.replace(/^leito\s+/i, '') ?? paciente.prontuario}
+          {paciente.iniciais && <small>{paciente.iniciais}</small>}
+        </span>
         {ATALHOS.map((a) => (
           <button
             key={a.id}
@@ -640,9 +645,9 @@ function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, 
           </h2>
           {(s.id === 'suporte' || s.id === 'proposta') && aRepetir(s).length > 0 && (
             <p>
-              <button type="button" className="botao" onClick={() => repetir(aRepetir(s))}>
+              <Botao onClick={() => repetir(aRepetir(s))}>
                 Repetir tudo de {dataCurta(anterior!.dia)} ({aRepetir(s).length === 1 ? '1 campo' : `${aRepetir(s).length} campos`})
-              </button>
+              </Botao>
             </p>
           )}
           {s.id === 'ultimas24h' && (
@@ -651,9 +656,9 @@ function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, 
               <p className="dica">Toque para lançar. A ficha continua aberta por baixo.</p>
               {faltamHoje.length > 1 && (
                 <p>
-                  <button type="button" className="botao" onClick={() => abrirEscala(faltamHoje[0]!, false, true)}>
+                  <Botao onClick={() => abrirEscala(faltamHoje[0]!, false, true)}>
                     Lançar em sequência as {faltamHoje.length} que faltam hoje
-                  </button>
+                  </Botao>
                 </p>
               )}
               <EscalasDoPlantao escalas={escalas} hoje={hoje} onAbrir={abrirEscala} />
@@ -711,45 +716,45 @@ function Formulario({ paciente, internacaoAnterior, faixas, proximoDe, onSalvo, 
                 {tabela('Gasometria', GASOMETRIA, true)}
               </div>
               {fio2DaVentilacao && (
-                <p className="aviso aviso-acao">
+                <Aviso className="aviso-acao">
                   <span>Falta a FiO₂ da coleta para calcular o P/F.</span>
-                  <button type="button" className="botao" onClick={() => mudarExame(dia, 'fio2Gaso', fio2DaVentilacao)}>
+                  <Botao onClick={() => mudarExame(dia, 'fio2Gaso', fio2DaVentilacao)}>
                     Usar {fio2DaVentilacao}%, a da ventilação
-                  </button>
-                </p>
+                  </Botao>
+                </Aviso>
               )}
             </div>
           )}
         </section>
       ))}
       <div className="barra-salvar">
-        <button type="submit" className="botao botao-primario" disabled={salvando || !backend}>
+        <Botao tom="primario" type="submit" disabled={salvando || !backend}>
           {salvando ? 'Salvando…' : 'Salvar ficha'}
-        </button>
+        </Botao>
         {proximo && (
-          <button type="button" className="botao" disabled={salvando || !backend} onClick={() => void salvarEProximo()}>
+          <Botao disabled={salvando || !backend} onClick={() => void salvarEProximo()}>
             Salvar e abrir {proximo.leito?.replace(/^leito\s+/i, '') ?? proximo.prontuario}
-          </button>
+          </Botao>
         )}
         {mensagem ? (
           <span className={mensagem.tipo === 'guardada' ? 'sucesso' : 'erro'} role="alert">
             {mensagem.texto}{' '}
             {mensagem.tipo === 'sem-rede' && fila.disponivel && (
               <span className="acoes-linha guardar-aparelho">
-                <button type="button" className="botao" onClick={() => void guardarNoAparelho()}>
+                <Botao onClick={() => void guardarNoAparelho()}>
                   Guardar neste aparelho e enviar depois
-                </button>
+                </Botao>
                 <small>Fica cifrada neste navegador até ser enviada, por no máximo 48 horas. Evite em aparelho compartilhado.</small>
               </span>
             )}
             {mensagem.tipo === 'conflito' && (
               <span className="acoes-linha">
-                <button type="button" className="botao" onClick={() => void salvar(true)}>
+                <Botao onClick={() => void salvar(true)}>
                   Salvar o meu como versão mais nova
-                </button>
-                <button type="button" className="botao" onClick={onRecarregar}>
+                </Botao>
+                <Botao onClick={onRecarregar}>
                   Descartar o meu e abrir a outra
-                </button>
+                </Botao>
               </span>
             )}
           </span>
@@ -826,15 +831,7 @@ function FichaDoPaciente({ pacienteId }: { pacienteId: string }) {
   };
   return (
     <main id="conteudo" className="pagina-plantao">
-      <nav className="trilha" aria-label="Trilha">
-        <Link to="/plantao">Plantão</Link>
-        {p && (
-          <>
-            <span aria-hidden="true">/</span>
-            <Link to={`/pacientes/${pacienteId}`}>{p.prontuario}</Link>
-          </>
-        )}
-      </nav>
+      <Trilha itens={[{ para: '/plantao', nome: 'Plantão' }, p && { para: `/pacientes/${pacienteId}`, nome: p.prontuario }]} />
       <ErroCarregar erro={plantao.erro} onTentar={plantao.atualizar} />
       {plantao.carregando && <p className="dica" role="status">Carregando…</p>}
       {plantao.dados && !p && <p>Paciente não encontrado entre os internados.</p>}
@@ -854,13 +851,13 @@ function FichaDoPaciente({ pacienteId }: { pacienteId: string }) {
               {dia !== null && <p className="dica">D{dia} de internação</p>}
             </div>
             {p.ficha && (
-              <Link to={`/plantao/imprimir?paciente=${pacienteId}`} className="botao">
+              <Botao para={`/plantao/imprimir?paciente=${pacienteId}`}>
                 Imprimir a última salva
-              </Link>
+              </Botao>
             )}
           </header>
           {vizinhos.some(Boolean) && (
-            <nav className="acoes-linha" aria-label="Outros leitos">
+            <nav className="acoes-linha outros-leitos" aria-label="Outros leitos">
               {vizinhos[0] && <Link to={`/plantao/${vizinhos[0].pacienteId}`}>← {nomeDoLeito(vizinhos[0].leito, vizinhos[0].prontuario)}</Link>}
               {vizinhos[1] && <Link to={`/plantao/${vizinhos[1].pacienteId}`}>{nomeDoLeito(vizinhos[1].leito, vizinhos[1].prontuario)} →</Link>}
             </nav>
@@ -879,7 +876,7 @@ function FichaDoPaciente({ pacienteId }: { pacienteId: string }) {
             <summary>Gráficos de evolução desta internação</summary>
             {verEvolucao && <EvolucaoPlantao key={abertura} pacienteId={pacienteId} internacaoId={p.internacaoId} />}
           </details>
-          {plantao.dados!.unidade.falhou && <p className="aviso">{AVISO_FAIXAS}</p>}
+          {plantao.dados!.unidade.falhou && <Aviso>{AVISO_FAIXAS}</Aviso>}
           <Formulario key={`${p.internacaoId}-${abertura}`} faixas={plantao.dados!.unidade.faixas} paciente={p} internacaoAnterior={plantao.dados!.internacaoAnterior} proximoDe={(d) => proximoSemFicha(lista, p.internacaoId, d)} onSalvo={() => reabrir(true)} onRecarregar={() => reabrir(false)} />
           {fichas.dados && fichas.dados.length > 0 && (
             <section className="secao" aria-labelledby="titulo-fichas">
