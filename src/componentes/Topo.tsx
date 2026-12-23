@@ -12,18 +12,22 @@ export function Topo() {
   const navegar = useNavigate();
   const [confirmandoApagar, setConfirmandoApagar] = useState(false);
   const [erroSair, setErroSair] = useState<string | null>(null);
+  const [saindo, setSaindo] = useState(false);
   const ativo = estado.tipo === 'ativo' ? estado.profissional : null;
 
   async function sair() {
     setErroSair(null);
     const n = fila.itens.length;
     if (n > 0 && !window.confirm(`${n === 1 ? 'Há 1 ficha guardada' : `Há ${n} fichas guardadas`} neste aparelho que ainda não ${n === 1 ? 'foi enviada' : 'foram enviadas'}. Sair apaga. Sair mesmo assim?`)) return;
+    setSaindo(true); // Sem rede e com o token vencido, leva alguns segundos.
     try {
       await encerrar();
       await fila.apagarTudo().catch(() => undefined);
     } catch (e) {
       setErroSair(`Você ainda não saiu. ${mensagemDe(e, 'Tente de novo.')}`);
       return;
+    } finally {
+      setSaindo(false);
     }
     navegar('/entrar', { replace: true });
   }
@@ -54,8 +58,8 @@ export function Topo() {
               <Link to="/conta" className="topo-nome" title={`Minha conta: ${ativo.email}`}>
                 {ativo.nome}
               </Link>
-              <button type="button" className="botao-topo" data-sair onClick={sair}>
-                Sair
+              <button type="button" className="botao-topo" data-sair onClick={sair} disabled={saindo}>
+                {saindo ? 'Saindo…' : 'Sair'}
               </button>
             </div>
           )}

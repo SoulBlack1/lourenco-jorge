@@ -134,7 +134,7 @@ Itens cujo texto ainda não foi conferido na fonte levam `textoConferido: false`
 
 ## Login, pacientes e evolução
 
-- **Entrar** (`/entrar`): e-mail e senha do Supabase Auth, com “Esqueci minha senha” (link por e-mail que abre `/redefinir-senha`). Não há cadastro aberto: a coordenação cria o usuário e libera o acesso. Quem entrou mas ainda não foi liberado vê “Acesso aguardando liberação”. Todas as outras telas exigem login.
+- **Entrar** (`/entrar`): e-mail e senha do Supabase Auth, com “Esqueci minha senha” (link por e-mail que abre `/redefinir-senha`; quem tem duas etapas digita o código antes). Não há cadastro aberto: a coordenação cria o usuário e libera o acesso. Quem entrou mas ainda não foi liberado vê “Acesso aguardando liberação”. Todas as outras telas exigem login.
 - **Pacientes** (`/pacientes`): lista de 50 em 50, da avaliação mais recente para a mais antiga, com busca por prontuário, leito ou iniciais e filtro internados / com alta / todos, feitos no banco (view `resumo_pacientes`). O paciente é identificado pelo prontuário; o app não guarda nome (iniciais opcionais, até 4 letras).
 - **Paciente** (`/pacientes/:id`): mostra uma internação por vez, abrindo na última; com mais de uma, há um seletor. Traz **resumo por escala**, **evolução por escala**, **visão combinada** (em % da faixa de cada escala) e **histórico**. Variações são calculadas dentro da internação.
 - **Alta e reinternação**: “Registrar alta”, “Nova internação” (se o paciente voltou) e “Desfazer alta” (só na última, para alta registrada por engano; a data anterior e o autor ficam registrados).
@@ -156,7 +156,8 @@ Itens cujo texto ainda não foi conferido na fonte levam `textoConferido: false`
 - **Texto SBAR** (`/pacientes/:id/sbar`): SBAR já com leito, dia de internação, últimos resultados e o que está atrasado, para revisar e copiar.
 - **Melhora ou piora**: `src/escalas/sentido.ts` diz se subir é bom ou ruim em cada escala, a partir do resumo de interpretação dela. RASS, Ramsay e WIfI ficam neutras. A diferença mínima aparece só onde a escala já cita a fonte (Perme e FSS-ICU).
 - **Coordenação** (`/coordenacao`, exige verificação em duas etapas): cadastrar profissionais por e-mail e controlar papel e acesso (aba Equipe), conferir textos com a ficha oficial, definir prazos de reavaliação, montar pacotes de escalas, ver o tempo de preenchimento e exportar para pesquisa.
-- **Minha conta** (`/conta`): verificação em duas etapas por aplicativo autenticador. Quem ativa só acessa os dados com o código, e isso é garantido no banco. Celular perdido: um administrador remove o fator em Authentication → Users no painel do Supabase.
+- **Minha conta** (`/conta`): verificação em duas etapas por aplicativo autenticador. Quem ativa só acessa os dados com o código, e isso é garantido no banco. Celular perdido: um administrador remove o fator em Authentication → Users no painel do Supabase. Na mesma tela dá para trocar a senha (pede a atual) e sair dos outros aparelhos.
+- **Sair** vale só para o aparelho em uso e funciona sem rede. Nesse caso o servidor não é avisado, mas a sessão some do aparelho.
 - **Piloto**: roteiro em `docs/piloto.md`.
 
 ### Rede instável

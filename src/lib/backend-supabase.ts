@@ -6,6 +6,7 @@ import type { LinkDeAcesso } from '../formularios/equipe';
 import type { FichaNoTempo } from '../formularios/evolucao-plantao';
 import type { DadosPlantao, EscalaNoPlantao, Turno } from '../formularios/plantao';
 import { ehFalhaDeRede, ErroFichaMudou, ErroJaGravada, ErroSemConexao } from './erros';
+import { conferirSenhaAtual, erroDeSenha, type ConferirSenha } from './senha';
 import type {
   AvaliacaoSalva,
   Backend,
@@ -229,7 +230,7 @@ function criarDuasEtapas(cliente: SupabaseClient): DuasEtapas {
   };
 }
 
-export function criarBackendSupabase(cliente: SupabaseClient): Backend {
+export function criarBackendSupabase(cliente: SupabaseClient, conferirSenha: ConferirSenha = conferirSenhaAtual): Backend {
   /** Criação de contas: roda no servidor, porque a chave que cria conta não pode estar no navegador. */
   async function chamarEquipe<T>(corpo: unknown): Promise<T> {
     const { data, error } = await cliente.functions.invoke('equipe', { body: corpo as Record<string, unknown> });
@@ -283,7 +284,17 @@ export function criarBackendSupabase(cliente: SupabaseClient): Backend {
     },
 
     async sair() {
-      const { error } = await cliente.auth.signOut();
+      // `local`: a sessão sai deste aparelho antes do aviso ao servidor. O padrão da biblioteca depende da rede e
+      // derruba os outros aparelhos da pessoa.
+      const { error } = await cliente.auth.signOut({ scope: 'local' });
+      if (!error) return;
+      // Só o aviso ao servidor falhou? Então a pessoa já saiu.
+      const { data, error: aindaGuardada } = await cliente.auth.getSession();
+      if (data.session || aindaGuardada) throw traduzirErro(error);
+    },
+
+    async sairDosOutros() {
+      const { error } = await cliente.auth.signOut({ scope: 'others' });
       if (error) throw traduzirErro(error);
     },
 
@@ -294,7 +305,15 @@ export function criarBackendSupabase(cliente: SupabaseClient): Backend {
 
     async definirNovaSenha(senha) {
       const { error } = await cliente.auth.updateUser({ password: senha });
+      if (error) throw erroDeSenha(error) ?? traduzirErro(error);
+    },
+
+    async trocarSenha(atual, nova) {
+      const { data, error } = await cliente.auth.getSession();
       if (error) throw traduzirErro(error);
+      if (!data.session?.user.email) throw new Error('Entre de novo para trocar a senha.');
+      await conferirSenha(data.session.user.email, atual);
+      await backend.definirNovaSenha!(nova);
     },
 
     async listarPacientes({ busca = '', filtro = 'todos', limite = 50, deslocamento = 0 } = {}) {
