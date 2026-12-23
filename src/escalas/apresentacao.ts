@@ -1,4 +1,5 @@
 import { ehNumerico, pontuacaoMaxima, pontuacaoMinima, todosOsItens } from './pontuacao';
+import { aceitaNaoTestado } from './preenchimento';
 import type { DefinicaoEscala, FaixaInterpretacao, ItemEscala, Respostas } from './tipos';
 
 /*
@@ -26,11 +27,11 @@ export function itensAConferir(escala: DefinicaoEscala): ItemEscala[] {
 }
 
 export interface Progresso {
-  /** Itens respondidos, obrigatórios ou não. */
+  /** Itens respondidos ou marcados como não testados, obrigatórios ou não. */
   respondidos: number;
   /** Total de itens. */
   total: number;
-  /** Itens obrigatórios e quantos deles já têm resposta. */
+  /** Itens que precisam de resposta (ou da marca de não testado) e quantos já têm. */
   obrigatorios: number;
   obrigatoriosRespondidos: number;
   /** Todos os obrigatórios respondidos (sempre verdadeiro quando todos os itens são opcionais). */
@@ -39,9 +40,9 @@ export interface Progresso {
   fracao: number;
 }
 
-function progressoDe(itens: ItemEscala[], respostas: Respostas): Progresso {
-  const respondido = (i: ItemEscala) => respostas[i.id] !== undefined;
-  const obrigatorios = itens.filter((i) => !i.opcional);
+function progressoDe(itens: ItemEscala[], respostas: Respostas, naoTestados: string[]): Progresso {
+  const respondido = (i: ItemEscala) => respostas[i.id] !== undefined || naoTestados.includes(i.id);
+  const obrigatorios = itens.filter((i) => !i.opcional || aceitaNaoTestado(i));
   const obrigatoriosRespondidos = obrigatorios.filter(respondido).length;
   const respondidos = itens.filter(respondido).length;
   const fracao =
@@ -60,12 +61,12 @@ function progressoDe(itens: ItemEscala[], respostas: Respostas): Progresso {
   };
 }
 
-export function progressoPorDominio(escala: DefinicaoEscala, respostas: Respostas): (Progresso & { id: string })[] {
-  return escala.dominios.map((d) => ({ id: d.id, ...progressoDe(d.itens, respostas) }));
+export function progressoPorDominio(escala: DefinicaoEscala, respostas: Respostas, naoTestados: string[] = []): (Progresso & { id: string })[] {
+  return escala.dominios.map((d) => ({ id: d.id, ...progressoDe(d.itens, respostas, naoTestados) }));
 }
 
-export function progressoGeral(escala: DefinicaoEscala, respostas: Respostas): Progresso {
-  return progressoDe(todosOsItens(escala), respostas);
+export function progressoGeral(escala: DefinicaoEscala, respostas: Respostas, naoTestados: string[] = []): Progresso {
+  return progressoDe(todosOsItens(escala), respostas, naoTestados);
 }
 
 export type LayoutOpcoes = 'regua' | 'segmentado' | 'compacto' | 'cartoes';

@@ -23,6 +23,7 @@ const TOLERANCIA_FUTURO_MS = 5 * 60 * 1000;
 /** Monta a linha da tabela `avaliacoes`. Separado do envio para poder ser testado. */
 export function montarRegistro({ id = crypto.randomUUID(), escala, respostas, pacienteId, avaliadoEm, observacoes, duracaoSegundos = null, agora = new Date() }: NovaAvaliacao): RegistroAvaliacao {
   const resultado = calcularPontuacao(escala, respostas);
+  if (Object.keys(respostas).length === 0) throw new Error('Responda pelo menos um item.');
   if (!resultado.completa) {
     throw new Error(`Avaliação incompleta: faltam ${resultado.itensPendentes.length} itens.`);
   }

@@ -102,7 +102,8 @@ export function calcularPontuacao(escala: DefinicaoEscala, respostas: Respostas)
   const itensPendentes = todosOsItens(escala)
     .filter((i) => !i.opcional && respostas[i.id] === undefined)
     .map((i) => i.id);
-  const completa = itensPendentes.length === 0;
+  // Escala só de itens opcionais (Cornell) sem nenhuma resposta não é uma avaliação com escore 0.
+  const completa = itensPendentes.length === 0 && Object.keys(respostas).length > 0;
   const regra = modoRegra(escala);
   const total = regra
     ? completa

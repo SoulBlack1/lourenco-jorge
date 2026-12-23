@@ -1,5 +1,6 @@
 import { formatarNumero } from './apresentacao';
 import { ehNumerico, pontuacaoMaxima, pontuacaoMinima, todosOsItens } from './pontuacao';
+import { comparaveis } from './preenchimento';
 import type { DefinicaoEscala, FaixaInterpretacao } from './tipos';
 import type { AvaliacaoSalva } from '../lib/tipos-dados';
 
@@ -159,6 +160,9 @@ export interface ResumoEscala {
   variacaoUltima: number | null;
   /** Diferença do último para o primeiro; `null` com uma avaliação só. */
   variacaoTotal: number | null;
+  /** Falso quando os itens respondidos não são os mesmos: a diferença não vale como melhora ou piora. */
+  ultimaComparavel: boolean;
+  totalComparavel: boolean;
 }
 
 /**
@@ -172,6 +176,8 @@ export function resumoPorEscala(todas: AvaliacaoSalva[], buscar: (id: string) =>
     if (!ordem.includes(a.escalaId)) ordem.push(a.escalaId);
   }
   const resumos: ResumoEscala[] = [];
+  const porId = new Map(avaliacoes.map((a) => [a.id, a.respostas]));
+  const respostasDe = (p: PontoEvolucao) => porId.get(p.avaliacaoId) ?? {};
   for (const id of ordem) {
     const escala = buscar(id);
     if (!escala) continue;
@@ -187,6 +193,8 @@ export function resumoPorEscala(todas: AvaliacaoSalva[], buscar: (id: string) =>
       ultimo,
       variacaoUltima: anterior ? arredondar(ultimo.y - anterior.y) : null,
       variacaoTotal: pontos.length > 1 ? arredondar(ultimo.y - primeiro.y) : null,
+      ultimaComparavel: !anterior || comparaveis(escala, respostasDe(anterior), respostasDe(ultimo)),
+      totalComparavel: comparaveis(escala, respostasDe(primeiro), respostasDe(ultimo)),
     });
   }
   return resumos;

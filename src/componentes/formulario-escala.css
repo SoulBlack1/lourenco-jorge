@@ -1,0 +1,13 @@
+/* Lançamento de escala: item não testável, resultado junto do botão de salvar e respostas de uma avaliação gravada. */
+.nao-testado { margin-top: 8px; }
+.previa-resultado { display: grid; gap: 2px; margin: 0; padding: 10px 12px; border-radius: var(--raio-p); background: var(--primaria-suave); }
+.previa-resultado strong { font-size: var(--t3); }
+/* Na tela larga o painel ao lado já mostra o resultado. */
+@media (min-width: 1000px) { .previa-resultado { display: none; } }
+#titulo-salvar { scroll-margin-top: 80px; }
+.respostas-gravadas { margin: 0; padding: 0; list-style: none; }
+.respostas-gravadas li { padding: 6px 0; border-top: 1px solid var(--borda); }
+.respostas-gravadas .sem-resposta { color: var(--texto-2); font-style: italic; }
+/* Lado a lado: a linha do histórico não dobra de altura. */
+.acoes-linha.acoes-historico { flex-wrap: nowrap; }
+.acoes-historico .botao { white-space: nowrap; }
