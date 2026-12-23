@@ -1,6 +1,7 @@
 import { validarRespostas } from '../escalas/pontuacao';
 import type { DefinicaoEscala, Respostas } from '../escalas/tipos';
 import type { ArmazenamentoSimples } from './backend-demo';
+import { simulacao } from './simulacao';
 
 /*
  * Rascunho das respostas ainda não salvas, para sobreviver a queda de rede e recarga da página.
@@ -8,7 +9,7 @@ import type { ArmazenamentoSimples } from './backend-demo';
  * As observações não entram, porque são texto livre.
  */
 
-const PREFIXO = 'lourenco-jorge:rascunho:v1:';
+const PREFIXO = simulacao ? 'lourenco-jorge:demo:rascunho:v1:' : 'lourenco-jorge:rascunho:v1:';
 
 export interface Rascunho {
   versaoEscala: string;

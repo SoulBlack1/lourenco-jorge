@@ -195,7 +195,7 @@ Depois da fase 1:
 
 `20261222233134_equipe.sql`, aplicada em 22/12/2026: aba Equipe e registro `mudancas_equipe`. Ela anda junto com a Edge Function `supabase/functions/equipe`, publicada com `verify_jwt = false`, porque quem confere o acesso é o banco. A chave secreta só existe dentro da função e só gera links. O link é pessoal, de uso único, e só sai para quem ainda não criou a senha.
 
-`20261223131857_painel_rapido.sql`, ainda não aplicada: a tela Unidade responde rápido com muitas avaliações, com o mesmo resultado. O site funciona sem ela.
+`20261223131857_painel_rapido.sql`, aplicada em 23/12/2026: a tela Unidade responde rápido com muitas avaliações, com o mesmo resultado.
 
 Antes da fase 1, os dados foram copiados para o schema `copia_antes_fase1`, que a API não expõe; apague-o quando a fase 1 estiver estável.
 
@@ -246,6 +246,10 @@ O app usa o [Astryx](https://astryx.atmeta.com), o design system aberto da Meta 
 - `src/tema/tema.ts`: liga cada papel do Astryx a uma cor de `src/estilos.css`. Depois de mudar: `npx @astryxdesign/cli@0.7.33 theme build src/tema/tema.ts`.
 - `vite.podar-css.ts`: no build, tira do CSS do Astryx as regras de componentes que o app não usa.
 - Continuam próprios: a régua das escalas, o resultado, a tabela de exames, os gráficos, a ficha impressa e os campos de formulário, todos com as mesmas cores e medidas.
+
+## Demonstração no site
+
+`/demonstracao` abre o mesmo app com pacientes inventados, em outra aba e sem banco: usa o back-end de demonstração, guarda só na aba (`sessionStorage`) e tem chaves próprias de rascunho e de saída. É decidido uma vez, ao abrir a página (`src/lib/simulacao.ts`), então uma página real nunca vira simulada. A moldura amarela e a tarja na impressão evitam confusão com pacientes reais.
 
 ## Migration à espera de autorização
 

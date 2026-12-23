@@ -7,6 +7,8 @@
  * A permissão vale cerca de uma hora e fica só na memória da página: nada é guardado no aparelho nem no banco.
  */
 
+import { simulacao } from './simulacao';
+
 export const CANAL = 'utifast-google-drive';
 const ESCOPO = 'https://www.googleapis.com/auth/drive.file';
 const PASTA = 'application/vnd.google-apps.folder';
@@ -29,6 +31,7 @@ export interface ArquivoDrive {
 export class ErroDrive extends Error {}
 
 export function clienteGoogle(): string | null {
+  if (simulacao) return null;
   return ((import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) ?? '').trim() || null;
 }
 

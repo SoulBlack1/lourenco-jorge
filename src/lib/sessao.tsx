@@ -1,9 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { criarBackendDemo } from './backend-demo';
-import { criarBackendSupabase } from './backend-supabase';
 import { mensagemDe } from './erros';
 import { apagarRascunhosDeOutros, apagarTodosRascunhos } from './rascunho';
-import { supabase } from './supabase';
+import { simulacao } from './simulacao';
 import type { Backend, EstadoAcesso } from './tipos-dados';
 
 /*
@@ -48,13 +46,6 @@ const SESSAO_VAZIA: ValorSessao = {
 
 const ContextoSessao = createContext<ValorSessao>(SESSAO_VAZIA);
 
-/** Back-end padrão do app no navegador. */
-export function backendPadrao(): Backend {
-  // No site publicado o Supabase sempre existe (ver `escolherConexao`); dito assim, a demonstração fica fora do pacote.
-  if (import.meta.env.PROD || supabase) return criarBackendSupabase(supabase!);
-  return criarBackendDemo({ armazenamento: window.localStorage });
-}
-
 /**
  * Estado depois de uma verificação que falhou. Falha não é saída: quem estava dentro continua dentro,
  * com a tela e o formulário como estavam.
@@ -76,7 +67,7 @@ export function proximoAcesso(atual: Acesso, novo: EstadoAcesso, saiuPorVontade:
 }
 
 /** Avisa as outras abas de que a pessoa pediu para sair: nelas, a tela fecha em vez de só ficar coberta. */
-const CANAL_SAIDA = 'lourenco-jorge:saida';
+const CANAL_SAIDA = simulacao ? 'lourenco-jorge:demo:saida' : 'lourenco-jorge:saida';
 
 export function ProvedorSessao({ backend, estadoInicial, children }: { backend: Backend; estadoInicial?: EstadoAcesso; children: ReactNode }) {
   const [{ estado, tranca }, setAcesso] = useState<Acesso>({ estado: estadoInicial ?? { tipo: 'carregando' }, tranca: null });

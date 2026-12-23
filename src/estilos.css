@@ -423,7 +423,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 20px 120px; }
 
 /* Resumo fixo no rodapé (telas estreitas) */
 .resumo-fixo {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  position: fixed; left: var(--lateral, 0px); right: 0; bottom: 0; z-index: 10;
   display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px;
   padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--superficie);
   border-top: 1px solid var(--borda-forte); box-shadow: 0 -4px 16px rgba(16, 34, 52, 0.1);
@@ -695,7 +695,7 @@ fieldset { border: 1px solid var(--borda); border-radius: var(--raio-p); backgro
 .largura-visivel { position: sticky; left: 10px; width: calc(100cqi - 20px); max-width: 560px; white-space: normal; overflow-wrap: anywhere; }
 /* Fica à vista assim que a página abre, acima do resumo fixo do rodapé. */
 .aviso-rascunho {
-  position: fixed; z-index: 11; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto;
+  position: fixed; z-index: 11; left: calc(12px + var(--lateral, 0px)); right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto;
   box-shadow: var(--sombra);
 }
 .form-anular label { display: grid; gap: 4px; font-weight: 600; font-size: var(--t2); }

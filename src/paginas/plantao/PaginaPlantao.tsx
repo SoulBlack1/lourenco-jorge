@@ -64,7 +64,7 @@ export function ConteudoPlantao({ lista, faixas = [], hoje = new Date() }: { lis
                   {internado !== null && <span>D{internado}</span>}
                 </span>
                 {resumo.length > 0 && <span>{resumo.join(' · ')}</span>}
-                {criticos > 0 && <Selo tom="critico">{criticos === 1 ? '1 valor crítico' : `${criticos} valores críticos`} na última ficha</Selo>}
+                {criticos > 0 && <Selo tom="critico">{criticos === 1 ? '1 crítico' : `${criticos} críticos`} na última ficha</Selo>}
                 {f?.dados.valores.pendencias && <span className="pendencia-plantao"><strong>Pendente:</strong> {f.dados.valores.pendencias}</span>}
                 <span className="cartao-meta">{f ? `${TURNOS[f.turno]} · ${f.autor ?? 'profissional'}, ${formatarDataHora(Date.parse(f.criadoEm))}` : 'Nenhuma ficha ainda'}</span>
               </Link>

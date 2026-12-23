@@ -7,23 +7,17 @@ import { AbaPacotes } from './AbaPacotes';
 import { AbaPesquisa } from './AbaPesquisa';
 import { AbaReavaliacao } from './AbaReavaliacao';
 import { AbaTempos } from './AbaTempos';
+import { AREAS } from './areas';
 import { Abas } from '../../componentes/Abas';
 import { Aviso, Botao } from '../../componentes/ui';
 
-const ABAS = [
-  { id: 'equipe', nome: 'Equipe', Conteudo: AbaEquipe },
-  { id: 'conferencia', nome: 'Conferir textos', Conteudo: AbaConferencia },
-  { id: 'reavaliacao', nome: 'Reavaliação', Conteudo: AbaReavaliacao },
-  { id: 'faixas', nome: 'Faixas dos alertas', Conteudo: AbaFaixas },
-  { id: 'pacotes', nome: 'Pacotes', Conteudo: AbaPacotes },
-  { id: 'tempos', nome: 'Tempo por escala', Conteudo: AbaTempos },
-  { id: 'pesquisa', nome: 'Pesquisa', Conteudo: AbaPesquisa },
-] as const;
+const CONTEUDOS = { equipe: AbaEquipe, conferencia: AbaConferencia, reavaliacao: AbaReavaliacao, faixas: AbaFaixas, pacotes: AbaPacotes, tempos: AbaTempos, pesquisa: AbaPesquisa };
+const ABAS = AREAS.map((a) => ({ ...a, Conteudo: CONTEUDOS[a.id] }));
 
 export function PaginaCoordenacao() {
   const { estado } = useSessao();
   const [parametros] = useSearchParams();
-  const aba = ABAS.find((a) => a.id === parametros.get('aba')) ?? ABAS[0];
+  const aba = ABAS.find((a) => a.id === parametros.get('aba')) ?? ABAS[0]!;
   const coordena = estado.tipo === 'ativo' && estado.profissional.papel === 'coordenador';
   const { Conteudo } = aba;
   return (

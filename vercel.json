@@ -11,7 +11,8 @@
       "astryx": false,
       "utifast": false,
       "equipe-10": false,
-      "google-drive": false
+      "google-drive": false,
+      "menu-demonstracao": false
     }
   },
   "framework": "vite",

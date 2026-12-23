@@ -3,10 +3,13 @@ import { createBrowserRouter, createRoutesFromElements, Outlet, Route, RouterPro
 import { AvisoFila } from './componentes/AvisoFila';
 import { ProvedorVisual } from './componentes/ui';
 import { RotaProtegida } from './componentes/RotaProtegida';
+import { MenuGaveta, MenuLateral } from './componentes/MenuLateral';
 import { Topo } from './componentes/Topo';
 import { ProvedorFila } from './lib/fila';
 import { useFocoNaRota } from './lib/foco-rota';
-import { backendPadrao, ProvedorSessao } from './lib/sessao';
+import { ProvedorSessao, useSessao } from './lib/sessao';
+import { BASE_SIMULACAO, simulacao } from './lib/simulacao';
+import type { Backend } from './lib/tipos-dados';
 import { ListaEscalas } from './paginas/ListaEscalas';
 import { ListaPacientes } from './paginas/ListaPacientes';
 import { PaginaConvite } from './paginas/PaginaConvite';
@@ -21,28 +24,69 @@ import { PaginaSbar, PaginaSbarPaciente } from './paginas/PaginaSbar';
 import { PaginaFichaPlantao } from './paginas/plantao/PaginaFichaPlantao';
 import { PaginaImprimirPlantao } from './paginas/plantao/PaginaImprimirPlantao';
 import { PaginaPlantao } from './paginas/plantao/PaginaPlantao';
-import { PaginaRoteiroTeste } from './paginas/PaginaRoteiroTeste';
 import { PaginaUnidade } from './paginas/PaginaUnidade';
 
-function Casca() {
-  const [backend] = useState(backendPadrao);
+const CHAVE_MENU = 'lourenco-jorge:menu';
+const LARGO = '(min-width: 1200px)';
+
+function menuRecolhido(): boolean {
+  try {
+    return window.localStorage.getItem(CHAVE_MENU) === 'recolhido';
+  } catch {
+    return false;
+  }
+}
+
+/** Topo, menu lateral e a tela. O menu só existe para quem entrou. */
+function Estrutura() {
+  const { estado } = useSessao();
+  const [recolhido, setRecolhido] = useState(menuRecolhido);
+  const [gaveta, setGaveta] = useState(false);
+  const ativo = estado.tipo === 'ativo';
+  const coordena = ativo && estado.profissional.papel === 'coordenador';
+
+  /** No computador, mostra ou recolhe a coluna; nas telas menores, abre a gaveta. */
+  function alternar() {
+    if (!window.matchMedia(LARGO).matches) return setGaveta(true);
+    setRecolhido(!recolhido);
+    try {
+      window.localStorage.setItem(CHAVE_MENU, recolhido ? 'aberto' : 'recolhido');
+    } catch {
+      // Sem armazenamento, vale só nesta visita.
+    }
+  }
+
+  return (
+    <>
+      <Topo onMenu={ativo ? alternar : undefined} menuAberto={!recolhido} />
+      {ativo && <MenuGaveta coordena={coordena} aberto={gaveta} onFechar={() => setGaveta(false)} />}
+      <div className={ativo && !recolhido ? 'corpo com-menu' : 'corpo'}>
+        {ativo && !recolhido && <MenuLateral coordena={coordena} />}
+        <div>
+          <AvisoFila />
+          <Outlet />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Casca({ backend }: { backend: Backend }) {
   useFocoNaRota();
   return (
     <ProvedorSessao backend={backend}>
       <ProvedorFila>
-      <a className="pular" href="#conteudo">
-        Pular para o conteúdo
-      </a>
-      <Topo />
-      <AvisoFila />
-      <Outlet />
+        <a className="pular" href="#conteudo">
+          Pular para o conteúdo
+        </a>
+        <Estrutura />
       </ProvedorFila>
     </ProvedorSessao>
   );
 }
 
-const rotas = createRoutesFromElements(
-  <Route element={<Casca />} errorElement={<PaginaErro />}>
+const rotas = (backend: Backend) => createRoutesFromElements(
+  <Route element={<Casca backend={backend} />} errorElement={<PaginaErro />}>
     <Route path="/entrar" element={<PaginaEntrar />} />
     <Route path="/convite" element={<PaginaConvite />} />
     <Route path="/redefinir-senha" element={<PaginaRedefinirSenha />} />
@@ -53,7 +97,7 @@ const rotas = createRoutesFromElements(
       <Route path="/plantao" element={<PaginaPlantao />} />
       <Route path="/plantao/imprimir" element={<PaginaImprimirPlantao />} />
       <Route path="/plantao/:pacienteId" element={<PaginaFichaPlantao />} />
-      <Route path="/roteiro-teste" element={<PaginaRoteiroTeste />} />
+      <Route path="/roteiro-teste" lazy={async () => ({ Component: (await import('./paginas/PaginaRoteiroTeste')).PaginaRoteiroTeste })} HydrateFallback={() => null} />
       <Route path="/unidade" element={<PaginaUnidade />} />
       <Route
         path="/coordenacao"
@@ -71,9 +115,9 @@ const rotas = createRoutesFromElements(
   </Route>,
 );
 
-export function App() {
+export function App({ backend }: { backend: Backend }) {
   // Roteador de dados: é o que permite segurar a saída da ficha de plantão com texto não salvo.
-  const [roteador] = useState(() => createBrowserRouter(rotas));
+  const [roteador] = useState(() => createBrowserRouter(rotas(backend), { basename: simulacao ? BASE_SIMULACAO : undefined }));
   return (
     <ProvedorVisual>
       <RouterProvider router={roteador} />

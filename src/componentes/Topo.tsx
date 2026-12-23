@@ -1,12 +1,19 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { ehBackendDemo } from '../lib/backend-demo';
+import { ehBackendDemo } from '../lib/eh-demo';
 import { useFila } from '../lib/fila';
 import { mensagemDe } from '../lib/erros';
 import { apagarTodosRascunhos } from '../lib/rascunho';
 import { useSessao } from '../lib/sessao';
+import { BASE_SIMULACAO, simulacao } from '../lib/simulacao';
 
-export function Topo() {
+interface Props {
+  /** Abre ou recolhe o menu lateral. Ausente para quem não entrou. */
+  onMenu?: () => void;
+  menuAberto?: boolean;
+}
+
+export function Topo({ onMenu, menuAberto }: Props) {
   const { backend, estado, erro, recarregar, sair: encerrar } = useSessao();
   const fila = useFila();
   const navegar = useNavigate();
@@ -36,6 +43,14 @@ export function Topo() {
     <>
       <header className="topo">
         <div className="topo-linha">
+          {onMenu && (
+            <button type="button" className="botao-menu" aria-label="Menu" title={menuAberto ? 'Recolher o menu lateral' : 'Mostrar o menu lateral'} onClick={onMenu}>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+              <span>Menu</span>
+            </button>
+          )}
           <Link to={ativo ? '/pacientes' : '/entrar'} className="topo-marca">
             <span className="topo-logo" aria-hidden="true">UF</span>
             <span>
@@ -53,16 +68,29 @@ export function Topo() {
               {ativo.papel === 'coordenador' && <NavLink to="/coordenacao">Coordenação</NavLink>}
             </nav>
           )}
-          {ativo && (
-            <div className="topo-usuario">
-              <Link to="/conta" className="topo-nome" title={`Minha conta: ${ativo.email}`}>
-                {ativo.nome}
-              </Link>
-              <button type="button" className="botao-topo" data-sair onClick={sair} disabled={saindo}>
-                {saindo ? 'Saindo…' : 'Sair'}
-              </button>
-            </div>
-          )}
+          <div className="topo-usuario">
+            {!ehBackendDemo(backend) && (
+              // Outra aba: a ficha aberta aqui continua como está.
+              <a className="botao-topo" href={`${BASE_SIMULACAO}/plantao`} target="_blank" rel="noopener" aria-label="Demonstração com pacientes inventados (abre em outra aba)" title="Ver o app com pacientes inventados">
+                Demo<span className="so-largo">nstração</span>
+              </a>
+            )}
+            {ativo && !simulacao && (
+              <>
+                <Link to="/conta" className="topo-nome" title={`Minha conta: ${ativo.email}`}>
+                  {ativo.nome}
+                </Link>
+                <button type="button" className="botao-topo" data-sair onClick={sair} disabled={saindo}>
+                  {saindo ? 'Saindo…' : 'Sair'}
+                </button>
+              </>
+            )}
+            {simulacao && (
+              <a className="botao-topo" href="/">
+                Sair da demo<span className="so-largo">nstração</span>
+              </a>
+            )}
+          </div>
         </div>
       </header>
       {ativo && (erroSair ?? erro) && (
@@ -76,8 +104,15 @@ export function Topo() {
       {ehBackendDemo(backend) && (
         <div className="faixa-demo" role="note">
           <span>
-            <strong>Modo de demonstração.</strong> Banco ainda não configurado: os dados ficam só neste navegador. Não use dados
-            reais de pacientes.
+            {simulacao ? (
+              <>
+                <strong>Simulação.</strong> Pacientes e valores inventados. Pode mexer à vontade: nada vai para o banco e tudo some ao fechar a aba.
+              </>
+            ) : (
+              <>
+                <strong>Modo de demonstração.</strong> Banco ainda não configurado: os dados ficam só neste navegador. Não use dados reais de pacientes.
+              </>
+            )}
           </span>
           {ativo &&
             (confirmandoApagar ? (
@@ -90,10 +125,12 @@ export function Topo() {
                     apagarTodosRascunhos();
                     void fila.apagarTudo();
                     setConfirmandoApagar(false);
-                    navegar('/entrar', { replace: true });
+                    // Na simulação, recarregar traz os pacientes inventados de volta.
+                    if (simulacao) window.location.assign(`${BASE_SIMULACAO}/plantao`);
+                    else navegar('/entrar', { replace: true });
                   }}
                 >
-                  Apagar tudo
+                  {simulacao ? 'Recomeçar mesmo' : 'Apagar tudo'}
                 </button>
                 <button type="button" className="botao-topo" onClick={() => setConfirmandoApagar(false)}>
                   Manter
@@ -105,7 +142,7 @@ export function Topo() {
                   Roteiro de teste
                 </Link>
                 <button type="button" className="botao-topo" onClick={() => setConfirmandoApagar(true)}>
-                  Apagar dados de demonstração
+                  {simulacao ? 'Recomeçar' : 'Apagar dados de demonstração'}
                 </button>
               </span>
             ))}

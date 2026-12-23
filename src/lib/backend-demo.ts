@@ -25,8 +25,8 @@ import { validarConferencia, validarExportacao, validarFinalidade, validarInterv
 import { diaLocal, internacaoDaData, ordenarInternacoes, ordenarPorLeito, validarData, validarMotivo, validarMudancas, validarNovoPaciente } from './validacao';
 
 /*
- * Modo de demonstração: usado só quando o Supabase não está configurado.
- * Guarda tudo no armazenamento local do navegador, sem senha e sem servidor,
+ * Modo de demonstração: em `/demonstracao` no site publicado, ou quando o Supabase não está configurado.
+ * Guarda tudo no navegador, sem senha e sem servidor,
  * para ver o login, os pacientes e os gráficos funcionando antes do banco existir.
  * Não serve para dados reais de pacientes.
  */
@@ -600,6 +600,3 @@ export function criarBackendDemo({ armazenamento, semRede = () => typeof navigat
 
 export type BackendDemo = ReturnType<typeof criarBackendDemo>;
 
-export function ehBackendDemo(b: Backend | null): b is BackendDemo {
-  return !import.meta.env.PROD && b?.modo === 'demonstracao' && 'importarExemplo' in b;
-}

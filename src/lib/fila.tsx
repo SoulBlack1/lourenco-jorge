@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cofreDoNavegador, criarFila, type FichaNaFila, type FichaVencida } from './fila-fichas';
 import { useSessao } from './sessao';
+import { simulacao } from './simulacao';
 import type { NovaFicha } from './tipos-dados';
 
 /** Fila de fichas da pessoa que entrou: guarda, envia sozinha quando dá e avisa as telas. */
@@ -31,7 +32,7 @@ export function ProvedorFila({ children }: { children: ReactNode }) {
   const { backend, estado, tranca } = useSessao();
   const usuarioId = estado.tipo === 'ativo' ? estado.profissional.id : null;
   const [fila] = useState(() => {
-    const cofre = cofreDoNavegador();
+    const cofre = simulacao ? null : cofreDoNavegador();
     return cofre && criarFila(cofre);
   });
   const [itens, setItens] = useState<FichaNaFila[]>([]);
