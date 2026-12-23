@@ -1,10 +1,12 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { formatarNumero } from '../escalas/apresentacao';
 import { formatarDataHora, rotuloDoValor } from '../escalas/evolucao';
+import { itensSemResposta, respostasPorItem, textoSemResposta } from '../escalas/preenchimento';
 import { buscarEscala } from '../escalas/registro';
 import { mensagemDe } from '../lib/erros';
 import type { AvaliacaoSalva, Profissional } from '../lib/tipos-dados';
 import { Botao, Selo } from './ui';
+import './formulario-escala.css';
 
 const POR_PAGINA = 50;
 
@@ -54,6 +56,30 @@ function FormularioAnular({ descricao, onConfirmar, onCancelar }: { descricao: s
   );
 }
 
+/** O que foi respondido numa avaliação gravada. Só leitura. */
+function RespostasGravadas({ a }: { a: AvaliacaoSalva }) {
+  const { mesmaVersao, linhas } = respostasPorItem(buscarEscala(a.escalaId), a.escalaVersao, a.respostas);
+  return (
+    <div className="largura-visivel">
+      {!mesmaVersao && <p className="dica">A escala mudou desde esta avaliação (versão {a.escalaVersao}). Aparecem só o código do item e os pontos gravados.</p>}
+      <ul className="respostas-gravadas">
+        {linhas.map((l) => (
+          <li key={l.id}>
+            {l.numero && `${l.numero}. `}
+            {l.enunciado}:{' '}
+            {l.resposta === null && l.pontos === null ? (
+              <span className="sem-resposta">sem resposta</span>
+            ) : (
+              <strong>{[l.resposta, l.pontos !== null && `${formatarNumero(l.pontos)} ${Math.abs(l.pontos) === 1 ? 'ponto' : 'pontos'}`].filter(Boolean).join(' · ')}</strong>
+            )}
+          </li>
+        ))}
+      </ul>
+      {a.observacoes && <p>Observações: {a.observacoes}</p>}
+    </div>
+  );
+}
+
 interface Props {
   avaliacoes: AvaliacaoSalva[];
   profissional?: Profissional;
@@ -64,9 +90,9 @@ interface Props {
 export function HistoricoAvaliacoes({ avaliacoes, profissional, onAnular }: Props) {
   const [visiveis, setVisiveis] = useState(POR_PAGINA);
   const [anulando, setAnulando] = useState<string | null>(null);
+  const [aberta, setAberta] = useState<string | null>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
   const linhas = [...avaliacoes].sort((a, b) => b.avaliadoEm.localeCompare(a.avaliadoEm));
-  const temAcao = !!onAnular && linhas.some((a) => podeAnular(a, profissional));
 
   function fechar() {
     setAnulando(null);
@@ -88,7 +114,7 @@ export function HistoricoAvaliacoes({ avaliacoes, profissional, onAnular }: Prop
               <th scope="col">Resultado</th>
               <th scope="col">Faixa</th>
               <th scope="col">Profissional</th>
-              {temAcao && <th scope="col">Ação</th>}
+              <th scope="col">Ação</th>
             </tr>
           </thead>
           <tbody>
@@ -96,7 +122,8 @@ export function HistoricoAvaliacoes({ avaliacoes, profissional, onAnular }: Prop
               const escala = buscarEscala(a.escalaId);
               const nome = escala?.sigla ?? escala?.nome ?? a.escalaId;
               const quando = formatarDataHora(new Date(a.avaliadoEm).getTime());
-              const colunas = temAcao ? 6 : 5;
+              const colunas = 6;
+              const faltas = escala && escala.versao === a.escalaVersao ? itensSemResposta(escala, a.respostas).length : 0;
               const linha = (
                 <tr key={a.id} className={a.anulacao ? 'anulada' : undefined}>
                   <td>{quando}</td>
@@ -105,23 +132,35 @@ export function HistoricoAvaliacoes({ avaliacoes, profissional, onAnular }: Prop
                   </td>
                   <td className="numero">
                     <span className="valor-historico">{escala ? rotuloDoValor(escala, a.pontuacaoTotal, a.faixaTexto) : formatarNumero(a.pontuacaoTotal)}</span>
+                    {faltas > 0 && <small> · {textoSemResposta(faltas)}</small>}
                   </td>
                   <td>{escala?.pontuacao?.modo === 'regra' ? '—' : (a.faixaTexto ?? '—')}</td>
                   <td>{a.avaliadorNome ?? '—'}</td>
-                  {temAcao && (
-                    <td>
-                      {podeAnular(a, profissional) && anulando !== a.id && (
+                  <td>
+                    <div className="acoes-linha acoes-historico">
+                      <Botao onClick={() => setAberta(aberta === a.id ? null : a.id)} aria-label={`${aberta === a.id ? 'Fechar' : 'Ver'} respostas de ${nome} de ${quando}`}>
+                        {aberta === a.id ? 'Fechar' : 'Respostas'}
+                      </Botao>
+                      {onAnular && podeAnular(a, profissional) && anulando !== a.id && (
                         <Botao onClick={() => setAnulando(a.id)} aria-label={`Anular ${nome} de ${quando}`}>
                           Anular
                         </Botao>
                       )}
-                    </td>
-                  )}
+                    </div>
+                  </td>
+                </tr>
+              );
+              const respostas = aberta === a.id && (
+                <tr key={`${a.id}-respostas`}>
+                  <td colSpan={colunas}>
+                    <RespostasGravadas a={a} />
+                  </td>
                 </tr>
               );
               if (a.anulacao) {
                 return [
                   linha,
+                  respostas,
                   <tr key={`${a.id}-motivo`} className="linha-motivo">
                     <td colSpan={colunas}>
                       <div className="largura-visivel">
@@ -135,6 +174,7 @@ export function HistoricoAvaliacoes({ avaliacoes, profissional, onAnular }: Prop
               if (anulando === a.id && onAnular) {
                 return [
                   linha,
+                  respostas,
                   <tr key={`${a.id}-anular`}>
                     <td colSpan={colunas}>
                       <FormularioAnular
@@ -149,7 +189,7 @@ export function HistoricoAvaliacoes({ avaliacoes, profissional, onAnular }: Prop
                   </tr>,
                 ];
               }
-              return [linha];
+              return [linha, respostas];
             })}
           </tbody>
         </table>
