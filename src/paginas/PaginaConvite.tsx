@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { lerConvite } from '../formularios/equipe';
 import { mensagemDe } from '../lib/erros';
 import { useSessao } from '../lib/sessao';
+import { Botao } from '../componentes/ui';
 
 /**
  * Primeiro acesso, pelo link que a coordenação mandou. O código só é usado ao tocar em Começar: abrir a página,
@@ -40,23 +41,23 @@ export function PaginaConvite() {
         {!convite ? (
           <>
             <p>Abra esta página pelo link completo que a coordenação mandou. Se ele não funcionar, peça outro.</p>
-            <Link to="/entrar" className="botao">
+            <Botao para="/entrar">
               Já tenho senha
-            </Link>
+            </Botao>
           </>
         ) : outraPessoa ? (
           <>
             <p>Há uma conta aberta neste aparelho. Saia dela antes de usar o seu convite.</p>
-            <button type="button" className="botao botao-primario largo" onClick={() => void fazer(sair)}>
+            <Botao tom="primario" largo onClick={() => void fazer(sair)}>
               Sair da conta aberta
-            </button>
+            </Botao>
           </>
         ) : (
           <>
             <p>Você foi cadastrado pela coordenação da fisioterapia. No próximo passo, crie a sua senha. Ela é só sua: não compartilhe.</p>
-            <button
-              type="button"
-              className="botao botao-primario largo"
+            <Botao tom="primario" largo
+             
+             
               disabled={enviando || !backend}
               onClick={() =>
                 void fazer(async () => {
@@ -68,7 +69,7 @@ export function PaginaConvite() {
               }
             >
               {enviando ? 'Abrindo…' : 'Começar'}
-            </button>
+            </Botao>
           </>
         )}
         {erro && (

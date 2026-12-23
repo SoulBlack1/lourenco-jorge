@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { buscarEscala } from '../escalas/registro';
 import type { Reavaliacao } from '../lib/tipos-dados';
+import { Selo } from './ui';
 
 export function textoPrazo(venceEm: string, agora: Date): string {
   const horas = (new Date(venceEm).getTime() - agora.getTime()) / 36e5;
@@ -22,7 +23,7 @@ export function PrazosReavaliacao({ pacienteId, prazos, agora = new Date() }: { 
           return (
             <li key={p.escalaId}>
               <Link to={`/pacientes/${pacienteId}/avaliar/${p.escalaId}`}>{escala?.sigla ?? escala?.nome ?? p.escalaId}</Link>
-              <span className={atrasada ? 'selo selo-anulada' : 'selo selo-opcional'}>{textoPrazo(p.venceEm, agora)}</span>
+              <Selo tom={atrasada ? 'atraso' : 'neutro'}>{textoPrazo(p.venceEm, agora)}</Selo>
             </li>
           );
         })}

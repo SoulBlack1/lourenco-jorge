@@ -4,6 +4,7 @@ import { gerarDadosExemplo } from '../lib/dados-exemplo';
 import { gerarPacientesTeste } from '../lib/pacientes-teste';
 import { ehBackendDemo } from '../lib/backend-demo';
 import { useSessao } from '../lib/sessao';
+import { Aviso, Botao } from '../componentes/ui';
 
 /** Para onde voltar depois de entrar (a página que pediu login), sem sair do app. */
 function destino(estado: unknown): string {
@@ -75,20 +76,20 @@ export function PaginaEntrar() {
 
         {estado.tipo === 'carregando' && <p className="dica">Verificando a sessão…</p>}
         {erroSessao && (
-          <div className="aviso" role="alert">
+          <Aviso role="alert">
             <p>{erroSessao}</p>
-            <button type="button" className="botao" onClick={recarregar}>
+            <Botao onClick={recarregar}>
               Tentar de novo
-            </button>
-          </div>
+            </Botao>
+          </Aviso>
         )}
 
         {demo ? (
           <form onSubmit={entrar} className="form-entrar">
-            <div className="aviso aviso-demo">
+            <Aviso className="aviso-demo">
               <strong>Modo de demonstração.</strong> O banco do app ainda não foi configurado. Você pode testar o login, os
               pacientes e os gráficos, mas tudo fica guardado só neste navegador. Não use dados reais de pacientes.
-            </div>
+            </Aviso>
             <fieldset className="escolha-exemplo">
               <legend>Pacientes inventados</legend>
               {(
@@ -104,9 +105,9 @@ export function PaginaEntrar() {
                 </label>
               ))}
             </fieldset>
-            <button type="submit" className="botao botao-primario largo" disabled={enviando}>
+            <Botao tom="primario" largo type="submit" disabled={enviando}>
               {enviando ? 'Entrando…' : 'Entrar no modo de demonstração'}
-            </button>
+            </Botao>
           </form>
         ) : esqueci ? (
           <form onSubmit={enviarRedefinicao} className="form-entrar" noValidate>
@@ -115,12 +116,12 @@ export function PaginaEntrar() {
               E-mail
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
             </label>
-            <button type="submit" className="botao botao-primario largo" disabled={enviando}>
+            <Botao tom="primario" largo type="submit" disabled={enviando}>
               {enviando ? 'Enviando…' : 'Enviar link'}
-            </button>
-            <button type="button" className="botao botao-discreto largo" onClick={() => setEsqueci(false)}>
+            </Botao>
+            <Botao tom="discreto" largo onClick={() => setEsqueci(false)}>
               Voltar
-            </button>
+            </Botao>
           </form>
         ) : (
           <form onSubmit={entrar} className="form-entrar" noValidate>
@@ -132,13 +133,13 @@ export function PaginaEntrar() {
               Senha
               <input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" required />
             </label>
-            <button type="submit" className="botao botao-primario largo" disabled={enviando || !backend}>
+            <Botao tom="primario" largo type="submit" disabled={enviando || !backend}>
               {enviando ? 'Entrando…' : 'Entrar'}
-            </button>
+            </Botao>
             {backend?.enviarRedefinicaoSenha && (
-              <button type="button" className="botao botao-discreto largo" onClick={() => setEsqueci(true)}>
+              <Botao tom="discreto" largo onClick={() => setEsqueci(true)}>
                 Esqueci minha senha
-              </button>
+              </Botao>
             )}
             <p className="dica centro">O acesso de cada profissional é criado pela coordenação da fisioterapia.</p>
           </form>
@@ -171,12 +172,12 @@ export function PaginaAcessoPendente({ email }: { email: string }) {
           da fisioterapia para ativar o seu acesso e depois toque em “Verificar de novo”.
         </p>
         <div className="acoes-linha">
-          <button type="button" className="botao botao-primario" onClick={recarregar}>
+          <Botao tom="primario" onClick={recarregar}>
             Verificar de novo
-          </button>
-          <button type="button" className="botao" onClick={() => void sair().catch(() => recarregar())}>
+          </Botao>
+          <Botao onClick={() => void sair().catch(() => recarregar())}>
             Sair
-          </button>
+          </Botao>
         </div>
       </section>
     </main>
@@ -228,9 +229,9 @@ export function PaginaRedefinirSenha() {
               Repita a nova senha
               <input type="password" value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} autoComplete="new-password" />
             </label>
-            <button type="submit" className="botao botao-primario largo" disabled={enviando}>
+            <Botao tom="primario" largo type="submit" disabled={enviando}>
               {enviando ? 'Salvando…' : 'Salvar nova senha'}
-            </button>
+            </Botao>
           </form>
         )}
         {erro && (

@@ -4,6 +4,7 @@ import { escalas } from '../../escalas/registro';
 import type { DefinicaoEscala } from '../../escalas/tipos';
 import { mensagemDe } from '../../lib/erros';
 import { useBackendAtivo, useCarregar } from '../../lib/sessao';
+import { Botao } from '../../componentes/ui';
 
 function LinhaIntervalo({ escala, atual, onSalvo }: { escala: DefinicaoEscala; atual: number | undefined; onSalvo: () => void }) {
   const backend = useBackendAtivo();
@@ -47,9 +48,9 @@ function LinhaIntervalo({ escala, atual, onSalvo }: { escala: DefinicaoEscala; a
             placeholder="sem prazo"
           />
           horas
-          <button type="submit" className="botao" disabled={!mudou}>
+          <Botao type="submit" disabled={!mudou}>
             Salvar
-          </button>
+          </Botao>
         </span>
         {mensagem && (
           <span className={mensagem.ok ? 'sucesso' : 'erro'} role="status">

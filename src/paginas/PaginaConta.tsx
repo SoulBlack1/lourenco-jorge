@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ErroCarregar } from '../componentes/ErroCarregar';
 import { mensagemDe } from '../lib/erros';
 import { useCarregar, useSessao } from '../lib/sessao';
+import { Botao } from '../componentes/ui';
 
 function CampoCodigo({ valor, onMudar }: { valor: string; onMudar: (v: string) => void }) {
   return (
@@ -51,12 +52,12 @@ export function PaginaSegundoFator({ email }: { email: string }) {
         </p>
         <form onSubmit={enviar} className="form-entrar" noValidate>
           <CampoCodigo valor={codigo} onMudar={setCodigo} />
-          <button type="submit" className="botao botao-primario largo" disabled={enviando}>
+          <Botao tom="primario" largo type="submit" disabled={enviando}>
             {enviando ? 'Verificando…' : 'Entrar'}
-          </button>
-          <button type="button" className="botao botao-discreto largo" onClick={() => void sair().catch(() => recarregar())}>
+          </Botao>
+          <Botao tom="discreto" largo onClick={() => void sair().catch(() => recarregar())}>
             Sair
-          </button>
+          </Botao>
         </form>
         {erro && (
           <p className="erro" role="alert">
@@ -138,12 +139,12 @@ export function PaginaConta() {
             </ol>
             <CampoCodigo valor={codigo} onMudar={setCodigo} />
             <div className="acoes-linha">
-              <button type="submit" className="botao botao-primario" disabled={ocupado}>
+              <Botao tom="primario" type="submit" disabled={ocupado}>
                 Ativar
-              </button>
-              <button type="button" className="botao" onClick={() => setCadastro(null)}>
+              </Botao>
+              <Botao onClick={() => setCadastro(null)}>
                 Cancelar
-              </button>
+              </Botao>
             </div>
           </form>
         ) : fator ? (
@@ -152,9 +153,9 @@ export function PaginaConta() {
             {removendo ? (
               <div className="acoes-linha">
                 <span>Desativar deixa a conta só com a senha.</span>
-                <button
-                  type="button"
-                  className="botao botao-perigo"
+                <Botao tom="perigo"
+                 
+                 
                   disabled={ocupado}
                   onClick={() =>
                     void fazer(async () => {
@@ -166,22 +167,22 @@ export function PaginaConta() {
                   }
                 >
                   Desativar
-                </button>
-                <button type="button" className="botao" onClick={() => setRemovendo(false)}>
+                </Botao>
+                <Botao onClick={() => setRemovendo(false)}>
                   Manter
-                </button>
+                </Botao>
               </div>
             ) : (
-              <button type="button" className="botao" onClick={() => setRemovendo(true)}>
+              <Botao onClick={() => setRemovendo(true)}>
                 Desativar…
-              </button>
+              </Botao>
             )}
           </>
         ) : (
           fatores.dados && (
-            <button type="button" className="botao botao-primario" disabled={ocupado} onClick={() => void fazer(async () => setCadastro(await mfa.iniciar()))}>
+            <Botao tom="primario" disabled={ocupado} onClick={() => void fazer(async () => setCadastro(await mfa.iniciar()))}>
               Ativar verificação em duas etapas
-            </button>
+            </Botao>
           )
         )}
         {erro && (

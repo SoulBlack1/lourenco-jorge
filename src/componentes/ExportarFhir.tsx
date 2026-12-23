@@ -5,6 +5,7 @@ import { mensagemDe } from '../lib/erros';
 import { montarFhir } from '../lib/fhir';
 import { useBackendAtivo } from '../lib/sessao';
 import type { AvaliacaoSalva, Internacao } from '../lib/tipos-dados';
+import { Botao } from './ui';
 
 /** Baixa uma internação em FHIR R4. Só a coordenação, e cada exportação fica registrada antes. */
 export function ExportarFhir({ internacoes, avaliacoes }: { internacoes: Internacao[]; avaliacoes: AvaliacaoSalva[] }) {
@@ -59,9 +60,9 @@ export function ExportarFhir({ internacoes, avaliacoes }: { internacoes: Interna
           Para quê
           <input value={finalidade} onChange={(e) => setFinalidade(e.target.value)} maxLength={500} placeholder="Ex.: integração com o prontuário do hospital" autoComplete="off" />
         </label>
-        <button type="submit" className="botao" disabled={ocupado || !backend}>
+        <Botao type="submit" disabled={ocupado || !backend}>
           {ocupado ? 'Gerando…' : 'Registrar e baixar'}
-        </button>
+        </Botao>
         {mensagem && (
           <p className={mensagem.ok ? 'sucesso' : 'erro'} role="status">
             {mensagem.texto}

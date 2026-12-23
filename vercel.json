@@ -7,7 +7,8 @@
       "pacientes-ficticios": false,
       "melhorias-repositorios": false,
       "equipe": false,
-      "celular": false
+      "celular": false,
+      "astryx": false
     }
   },
   "framework": "vite",

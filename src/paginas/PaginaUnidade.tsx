@@ -6,6 +6,7 @@ import { amplitudeDaEscala, formatarData } from '../escalas/evolucao';
 import { buscarEscala } from '../escalas/registro';
 import { useCarregar } from '../lib/sessao';
 import type { PainelUnidade } from '../lib/tipos-dados';
+import { Vazio } from '../componentes/ui';
 
 export const ESCALAS_DO_PAINEL = ['ims', 'perme'];
 
@@ -47,7 +48,7 @@ export function ConteudoUnidade({ painel }: { painel: PainelUnidade }) {
               o efeito do atendimento.
             </p>
             {semanas.length === 0 ? (
-              <p className="vazio">Nenhuma avaliação de {nome} no período.</p>
+              <Vazio>Nenhuma avaliação de {nome} no período.</Vazio>
             ) : (
               <>
                 <GraficoEvolucao

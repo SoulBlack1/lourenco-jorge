@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
 import { diaDeInternacao, formatarData, formatarDataHora, textoDias } from '../escalas/evolucao';
 import { mensagemDe } from '../lib/erros';
 import type { Internacao, Paciente } from '../lib/tipos-dados';
 import type { AcoesPaciente } from './PainelPaciente';
+import { Botao, Filtro, Selo } from './ui';
 
 function paraISO(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
@@ -28,9 +28,9 @@ export function SeletorInternacao({ internacoes, selecionada, onEscolher }: { in
       </p>
       <div className="chips" role="group" aria-labelledby="rotulo-internacoes">
         {[...internacoes].reverse().map((i, posicao) => (
-          <button key={i.id} type="button" className="chip" aria-pressed={i.id === selecionada} onClick={() => onEscolher(i.id)}>
+          <Filtro key={i.id} ligado={i.id === selecionada} onLigar={() => onEscolher(i.id)}>
             {internacoes.length - posicao}ª · {rotuloPeriodo(i)}
-          </button>
+          </Filtro>
         ))}
       </div>
     </div>
@@ -81,12 +81,12 @@ export function CabecalhoPaciente({ paciente, internacao, ehUltima, hoje, acoes 
 
   const botoes = (texto: string) => (
     <>
-      <button type="submit" className="botao botao-primario" disabled={salvando}>
+      <Botao tom="primario" type="submit" disabled={salvando}>
         {salvando ? 'Salvando…' : texto}
-      </button>
-      <button type="button" className="botao" onClick={() => setAberto(null)} disabled={salvando}>
+      </Botao>
+      <Botao onClick={() => setAberto(null)} disabled={salvando}>
         Cancelar
-      </button>
+      </Botao>
     </>
   );
 
@@ -102,7 +102,7 @@ export function CabecalhoPaciente({ paciente, internacao, ehUltima, hoje, acoes 
           {internacao?.leito && !alta && <li>Leito {internacao.leito}</li>}
           {internacao?.entrada && <li>Internação em {dataCurta(internacao.entrada)}</li>}
           {dia !== null && <li>{alta ? textoDias(dia) : `D${dia} de internação`}</li>}
-          {alta && <li className="selo selo-alta">Alta em {dataCurta(alta)}</li>}
+          {alta && <li><Selo tom="bom">Alta em {dataCurta(alta)}</Selo></li>}
         </ul>
         {internacao?.altasDesfeitas.map((d) => (
           <p key={d.desfeitaEm} className="dica">
@@ -117,32 +117,32 @@ export function CabecalhoPaciente({ paciente, internacao, ehUltima, hoje, acoes 
             <>
               {alta ? (
                 acoes && (
-                  <button type="button" className="botao botao-primario" onClick={() => abrir('nova')}>
+                  <Botao tom="primario" onClick={() => abrir('nova')}>
                     Nova internação
-                  </button>
+                  </Botao>
                 )
               ) : (
-                <Link to={`/pacientes/${paciente.id}/nova`} className="botao botao-primario">
+                <Botao tom="primario" para={`/pacientes/${paciente.id}/nova`}>
                   Nova avaliação
-                </Link>
+                </Botao>
               )}
               {!alta && (
-                <Link to={`/plantao/${paciente.id}`} className="botao">
+                <Botao para={`/plantao/${paciente.id}`}>
                   Passagem de plantão
-                </Link>
+                </Botao>
               )}
-              <Link to={`/pacientes/${paciente.id}/sbar`} className="botao">
+              <Botao para={`/pacientes/${paciente.id}/sbar`}>
                 Texto SBAR
-              </Link>
+              </Botao>
               {alta && (
-                <Link to={`/pacientes/${paciente.id}/nova`} className="botao">
+                <Botao para={`/pacientes/${paciente.id}/nova`}>
                   Lançar avaliação atrasada
-                </Link>
+                </Botao>
               )}
               {acoes && (
-                <button type="button" className="botao" onClick={() => abrir(alta ? 'desfazer' : 'alta')}>
+                <Botao onClick={() => abrir(alta ? 'desfazer' : 'alta')}>
                   {alta ? 'Desfazer alta' : 'Registrar alta'}
-                </button>
+                </Botao>
               )}
             </>
           )}

@@ -4,6 +4,7 @@ import { buscarEscala, escalas } from '../../escalas/registro';
 import { mensagemDe } from '../../lib/erros';
 import { useBackendAtivo, useCarregar } from '../../lib/sessao';
 import type { Pacote } from '../../lib/tipos-dados';
+import { Botao, Vazio } from '../../componentes/ui';
 
 function nomeDe(id: string): string {
   const e = buscarEscala(id);
@@ -58,24 +59,24 @@ function FormularioPacote({ inicial, onPronto, onCancelar }: { inicial: { id?: s
             <li key={id}>
               <span>{nomeDe(id)}</span>
               <span className="acoes-linha">
-                <button type="button" className="botao" disabled={i === 0} onClick={() => subir(i)} aria-label={`Subir ${nomeDe(id)}`}>
+                <Botao disabled={i === 0} onClick={() => subir(i)} aria-label={`Subir ${nomeDe(id)}`}>
                   ↑
-                </button>
-                <button type="button" className="botao" onClick={() => setLista(lista.filter((x) => x !== id))} aria-label={`Tirar ${nomeDe(id)}`}>
+                </Botao>
+                <Botao onClick={() => setLista(lista.filter((x) => x !== id))} aria-label={`Tirar ${nomeDe(id)}`}>
                   Tirar
-                </button>
+                </Botao>
               </span>
             </li>
           ))}
         </ol>
       )}
       <div className="acoes-linha">
-        <button type="submit" className="botao botao-primario">
+        <Botao tom="primario" type="submit">
           Salvar pacote
-        </button>
-        <button type="button" className="botao" onClick={onCancelar}>
+        </Botao>
+        <Botao onClick={onCancelar}>
           Cancelar
-        </button>
+        </Botao>
       </div>
       {erro && (
         <p className="erro" role="alert">
@@ -121,11 +122,11 @@ export function AbaPacotes() {
           }}
         />
       ) : (
-        <button type="button" className="botao botao-primario" onClick={() => setEditando('novo')}>
+        <Botao tom="primario" onClick={() => setEditando('novo')}>
           Novo pacote
-        </button>
+        </Botao>
       )}
-      {pacotes.dados?.length === 0 && !editando && <p className="vazio">Nenhum pacote ainda.</p>}
+      {pacotes.dados?.length === 0 && !editando && <Vazio>Nenhum pacote ainda.</Vazio>}
       <ul className="lista-conferir">
         {pacotes.dados
           ?.filter((p) => editando === null || editando === 'novo' || editando.id !== p.id)
@@ -136,21 +137,21 @@ export function AbaPacotes() {
               {tirando === p.id ? (
                 <div className="acoes-linha">
                   <span>Tirar “{p.nome}” da lista? As avaliações já feitas ficam.</span>
-                  <button type="button" className="botao botao-perigo" onClick={() => void desativar(p.id)}>
+                  <Botao tom="perigo" onClick={() => void desativar(p.id)}>
                     Tirar
-                  </button>
-                  <button type="button" className="botao" onClick={() => setTirando(null)}>
+                  </Botao>
+                  <Botao onClick={() => setTirando(null)}>
                     Manter
-                  </button>
+                  </Botao>
                 </div>
               ) : (
                 <div className="acoes-linha">
-                  <button type="button" className="botao" onClick={() => setEditando(p)}>
+                  <Botao onClick={() => setEditando(p)}>
                     Mudar
-                  </button>
-                  <button type="button" className="botao" onClick={() => setTirando(p.id)}>
+                  </Botao>
+                  <Botao onClick={() => setTirando(p.id)}>
                     Tirar da lista…
-                  </button>
+                  </Botao>
                 </div>
               )}
             </li>

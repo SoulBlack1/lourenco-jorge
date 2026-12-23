@@ -1,6 +1,7 @@
 import { formatarNumero, formatarPontosOpcao, layoutOpcoes, passoNumerico } from '../escalas/apresentacao';
 import type { ItemNumerico, ItemOpcoes } from '../escalas/tipos';
 import type { Conferencia } from '../lib/tipos-dados';
+import { Selo } from './ui';
 
 interface CabecalhoProps {
   numero: string;
@@ -36,21 +37,21 @@ function CabecalhoItem({ numero, enunciado, rotuloId, textoConferido, conferenci
           {respondido && <span className="visualmente-oculto"> (respondido)</span>}
         </p>
         <div className="selos">
-          {origem && <span className="selo selo-automatico">Preenchido pelo app. {origem}. Confira.</span>}
+          {origem && <Selo>Preenchido pelo app. {origem}. Confira.</Selo>}
           {!textoConferido && conferencia?.situacao === 'confere' && (
-            <span className="selo selo-alta" title={`Fonte: ${conferencia.fonte}`}>
+            <Selo tom="bom" title={`Fonte: ${conferencia.fonte}`}>
               conferido por {conferencia.conferidoPor} em {new Date(conferencia.conferidoEm).toLocaleDateString('pt-BR')}
-            </span>
+            </Selo>
           )}
           {!textoConferido && conferencia?.situacao === 'diverge' && (
-            <span className="selo selo-anulada">texto diferente da ficha: {conferencia.observacao}</span>
+            <Selo tom="atraso">texto diferente da ficha: {conferencia.observacao}</Selo>
           )}
           {!textoConferido && !conferencia && (
-            <span className="selo selo-pendente" title="Texto ainda não conferido com a ficha oficial">
+            <Selo tom="atencao" title="Texto ainda não conferido com a ficha oficial">
               conferir na ficha oficial
-            </span>
+            </Selo>
           )}
-          {opcional && <span className="selo selo-opcional">opcional</span>}
+          {opcional && <Selo>opcional</Selo>}
         </div>
         {instrucao && <p className="instrucao">{instrucao}</p>}
       </div>

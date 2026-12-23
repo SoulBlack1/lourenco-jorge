@@ -10,6 +10,7 @@ import { useCarregar } from '../../lib/sessao';
 import type { PacienteNoPlantao } from '../../lib/tipos-dados';
 import { diaLocal } from '../../lib/validacao';
 import { textoEscala } from './EscalasDoPlantao';
+import { Aviso, Botao, Filtro, Selo, Vazio } from '../../componentes/ui';
 
 type FiltroPlantao = 'todos' | 'falta' | 'critico';
 
@@ -28,7 +29,7 @@ export function ConteudoPlantao({ lista, faixas = [], hoje = new Date() }: { lis
   ];
   const feitas = leitos.filter((l) => l.feita).length;
   const visiveis = leitos.filter(filtros.find((f) => f.id === filtro)!.passa);
-  if (lista.length === 0) return <p className="vazio">Nenhum paciente internado.</p>;
+  if (lista.length === 0) return <Vazio>Nenhum paciente internado.</Vazio>;
   return (
     <>
       <p role="status">
@@ -39,12 +40,12 @@ export function ConteudoPlantao({ lista, faixas = [], hoje = new Date() }: { lis
       </p>
       <div className="chips chips-quebra" role="group" aria-label="Filtrar leitos">
         {filtros.map((f) => (
-          <button key={f.id} type="button" className="chip" aria-pressed={filtro === f.id} onClick={() => setFiltro(f.id)}>
-            {f.nome} <span className="chip-contagem">{leitos.filter(f.passa).length}</span>
-          </button>
+          <Filtro key={f.id} ligado={filtro === f.id} onLigar={() => setFiltro(f.id)} contagem={leitos.filter(f.passa).length}>
+            {f.nome}
+          </Filtro>
         ))}
       </div>
-      {visiveis.length === 0 && <p className="vazio">{filtro === 'falta' ? 'Todos os leitos têm ficha de hoje.' : 'Nenhum valor crítico nas últimas fichas.'}</p>}
+      {visiveis.length === 0 && <Vazio>{filtro === 'falta' ? 'Todos os leitos têm ficha de hoje.' : 'Nenhum valor crítico nas últimas fichas.'}</Vazio>}
       <ul className="grade-pacientes">
         {visiveis.map(({ p, feita, criticos }) => {
           const f = p.ficha;
@@ -55,7 +56,7 @@ export function ConteudoPlantao({ lista, faixas = [], hoje = new Date() }: { lis
               <Link to={`/plantao/${p.pacienteId}`} className={criticos > 0 ? 'cartao-paciente com-critico' : 'cartao-paciente'}>
                 <span className="cartao-topo">
                   <span className="prontuario">{p.leito ?? 'Sem leito'}</span>
-                  <span className={feita ? 'cartao-situacao' : 'selo selo-pendente'}>{feita ? 'Ficha de hoje' : 'Falta a de hoje'}</span>
+                  {feita ? <span className="cartao-situacao">Ficha de hoje</span> : <Selo tom="atencao">Falta a de hoje</Selo>}
                 </span>
                 <span className="cartao-meta-linha">
                   <span>{p.prontuario}</span>
@@ -63,7 +64,7 @@ export function ConteudoPlantao({ lista, faixas = [], hoje = new Date() }: { lis
                   {internado !== null && <span>D{internado}</span>}
                 </span>
                 {resumo.length > 0 && <span>{resumo.join(' · ')}</span>}
-                {criticos > 0 && <span className="selo selo-critico">{criticos === 1 ? '1 valor crítico' : `${criticos} valores críticos`} na última ficha</span>}
+                {criticos > 0 && <Selo tom="critico">{criticos === 1 ? '1 valor crítico' : `${criticos} valores críticos`} na última ficha</Selo>}
                 {f?.dados.valores.pendencias && <span className="pendencia-plantao"><strong>Pendente:</strong> {f.dados.valores.pendencias}</span>}
                 <span className="cartao-meta">{f ? `${TURNOS[f.turno]} · ${f.autor ?? 'profissional'}, ${formatarDataHora(Date.parse(f.criadoEm))}` : 'Nenhuma ficha ainda'}</span>
               </Link>
@@ -88,12 +89,12 @@ export function PaginaPlantao() {
           <h1>Passagem de plantão</h1>
           <p>Todos os internados, por leito.</p>
         </div>
-        <Link to="/plantao/imprimir" className="botao">
+        <Botao para="/plantao/imprimir">
           Imprimir todas
-        </Link>
+        </Botao>
       </header>
       <ErroCarregar erro={plantao.erro} onTentar={plantao.atualizar} />
-      {plantao.dados?.unidade.falhou && <p className="aviso">{AVISO_FAIXAS}</p>}
+      {plantao.dados?.unidade.falhou && <Aviso>{AVISO_FAIXAS}</Aviso>}
       {plantao.dados ? <ConteudoPlantao lista={plantao.dados.lista} faixas={plantao.dados.unidade.faixas} hoje={new Date(`${hoje}T12:00`)} /> : !plantao.erro && <p className="dica" role="status">Carregando…</p>}
     </main>
   );

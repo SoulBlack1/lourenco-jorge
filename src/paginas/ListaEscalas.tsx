@@ -5,6 +5,7 @@ import { catalogo, categorias } from '../escalas/categorias';
 import { todosOsItens } from '../escalas/pontuacao';
 import type { DefinicaoEscala } from '../escalas/tipos';
 import { useConferencias } from '../lib/conferencias';
+import { Filtro, Selo, Vazio } from '../componentes/ui';
 
 function CartaoEscala({ escala }: { escala: DefinicaoEscala }) {
   const itens = todosOsItens(escala).length;
@@ -14,7 +15,7 @@ function CartaoEscala({ escala }: { escala: DefinicaoEscala }) {
       <Link to={`/escalas/${escala.id}`} className="cartao-escala">
         <span className="cartao-topo">
           <span className="sigla">{escala.sigla ?? escala.nome.split(' ')[0]}</span>
-          {aConferir > 0 && <span className="selo selo-pendente">{aConferir === 1 ? '1 item a conferir' : `${aConferir} itens a conferir`}</span>}
+          {aConferir > 0 && <Selo tom="atencao">{aConferir === 1 ? '1 item a conferir' : `${aConferir} itens a conferir`}</Selo>}
         </span>
         <span className="cartao-nome">{escala.nome}</span>
         {escala.nomeOriginal && <span className="cartao-original">{escala.nomeOriginal}</span>}
@@ -67,13 +68,11 @@ export function ListaEscalas() {
           />
         </label>
         <div className="chips" role="group" aria-label="Filtrar por categoria">
-          <button type="button" className="chip" aria-pressed={!filtro} onClick={() => escolherCategoria('')}>
-            Todas
-          </button>
+          <Filtro ligado={!filtro} onLigar={() => escolherCategoria('')}>Todas</Filtro>
           {categorias.map((c) => (
-            <button key={c.id} type="button" className="chip" aria-pressed={filtro === c.id} onClick={() => escolherCategoria(c.id)}>
+            <Filtro key={c.id} ligado={filtro === c.id} onLigar={() => escolherCategoria(c.id)}>
               {c.nome}
-            </button>
+            </Filtro>
           ))}
         </div>
       </div>
@@ -82,7 +81,7 @@ export function ListaEscalas() {
         {encontradas === 1 ? '1 escala encontrada' : `${encontradas} escalas encontradas`}
       </p>
 
-      {grupos.length === 0 && <p className="vazio">Nenhuma escala encontrada para “{busca}”.</p>}
+      {grupos.length === 0 && <Vazio>Nenhuma escala encontrada para “{busca}”.</Vazio>}
 
       {grupos.map(({ categoria, escalas }) => (
         <section key={categoria.id} className="grupo" aria-labelledby={`grupo-${categoria.id}`}>

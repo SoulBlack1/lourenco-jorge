@@ -5,6 +5,7 @@ import { GRUPOS, PERFIL_GERAL, REFERENCIAS, referenciasPara, textoFaixa, validar
 import { lerNumero } from '../../formularios/plantao';
 import { mensagemDe } from '../../lib/erros';
 import { useBackendAtivo, useCarregar } from '../../lib/sessao';
+import { Botao } from '../../componentes/ui';
 
 const escrever = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n).replace('.', ','));
 const LIMITES = [
@@ -87,12 +88,12 @@ function Editor({ base, onSalvo, onCancelar }: { base: Referencia; onSalvo: () =
         <input id={id('fonte')} value={fonte} onChange={(e) => setFonte(e.target.value)} maxLength={300} placeholder="Ex.: laudo do laboratório do hospital, jan/2027" autoComplete="off" />
       </label>
       <div className="acoes-linha">
-        <button type="submit" className="botao botao-primario" disabled={salvando || !backend}>
+        <Botao tom="primario" type="submit" disabled={salvando || !backend}>
           {salvando ? 'Salvando…' : 'Salvar faixa'}
-        </button>
-        <button type="button" className="botao" onClick={onCancelar}>
+        </Botao>
+        <Botao onClick={onCancelar}>
           Cancelar
-        </button>
+        </Botao>
       </div>
       {erro && (
         <p className="erro" role="alert">
@@ -123,9 +124,9 @@ function LinhaFaixa({ base, faixas, onMudou }: { base: Referencia; faixas: Faixa
           </span>
         </span>
         {!aberto && (
-          <button type="button" className="botao" onClick={() => setAberto(true)} aria-label={`Mudar a faixa de ${base.rotulo}`}>
+          <Botao onClick={() => setAberto(true)} aria-label={`Mudar a faixa de ${base.rotulo}`}>
             Mudar
-          </button>
+          </Botao>
         )}
       </div>
       {faixas.length > 0 && (
@@ -143,16 +144,16 @@ function LinhaFaixa({ base, faixas, onMudou }: { base: Referencia; faixas: Faixa
                   {f.fonte} · {f.definidaPor}, {formatarDataHora(Date.parse(f.definidaEm))}
                 </small>
               </span>
-              <button
-                type="button"
-                className="botao"
+              <Botao
+               
+               
                 onClick={() => {
                   setErro(null);
                   backend?.removerFaixa(f).then(onMudou, (e: unknown) => setErro(mensagemDe(e, 'Não foi possível tirar.')));
                 }}
               >
                 Voltar à do app
-              </button>
+              </Botao>
             </li>
           ))}
         </ul>

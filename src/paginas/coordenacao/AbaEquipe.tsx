@@ -5,6 +5,7 @@ import { lerEmails, mensagemDoConvite, urlDoConvite, type LinkDeAcesso } from '.
 import { mensagemDe } from '../../lib/erros';
 import { useBackendAtivo, useCarregar, useSessao } from '../../lib/sessao';
 import type { MembroEquipe, PapelProfissional } from '../../lib/tipos-dados';
+import { Aviso, Botao, Selo } from '../../componentes/ui';
 
 const PAPEIS: Record<PapelProfissional, string> = { fisioterapeuta: 'Fisioterapeuta', coordenador: 'Coordenação' };
 const MAXIMO = 30;
@@ -14,9 +15,9 @@ function Link({ email, link }: { email: string; link: LinkDeAcesso }) {
   const mensagem = mensagemDoConvite(email, urlDoConvite(window.location.origin, link));
   return (
     <div className="link-acesso">
-      <button
-        type="button"
-        className="botao botao-primario"
+      <Botao tom="primario"
+       
+       
         onClick={() =>
           navigator.clipboard.writeText(mensagem).then(
             () => setCopiado(true),
@@ -25,7 +26,7 @@ function Link({ email, link }: { email: string; link: LinkDeAcesso }) {
         }
       >
         {copiado ? 'Mensagem copiada' : 'Copiar mensagem com o link'}
-      </button>
+      </Botao>
       {copiado === false && (
         <label>
           Copie a mensagem
@@ -71,7 +72,7 @@ function Membro({ m, souEu, onMudou }: { m: MembroEquipe; souEu: boolean; onMudo
           {m.nome}
           {souEu && ' (você)'}
         </h3>
-        <span className={m.ativo && m.criouSenha ? 'selo selo-alta' : 'selo selo-pendente'}>{situacao}</span>
+        <Selo tom={m.ativo && m.criouSenha ? 'bom' : 'atencao'}>{situacao}</Selo>
       </div>
       <p className="email-membro">{m.email}</p>
       <p className="dica">
@@ -103,43 +104,43 @@ function Membro({ m, souEu, onMudou }: { m: MembroEquipe; souEu: boolean; onMudo
             </label>
           )}
           <div className="acoes-linha">
-            <button type="submit" className="botao botao-primario" disabled={ocupado}>
+            <Botao tom="primario" type="submit" disabled={ocupado}>
               Salvar
-            </button>
-            <button type="button" className="botao" onClick={() => setModo('ver')}>
+            </Botao>
+            <Botao onClick={() => setModo('ver')}>
               Cancelar
-            </button>
+            </Botao>
           </div>
         </form>
       ) : modo === 'desligar' ? (
         <div className="acoes-linha">
           <span>Desligar o acesso de {m.nome}? O que a pessoa registrou continua no app.</span>
-          <button type="button" className="botao botao-perigo" disabled={ocupado} onClick={() => void salvar({ ativo: false })}>
+          <Botao tom="perigo" disabled={ocupado} onClick={() => void salvar({ ativo: false })}>
             Desligar
-          </button>
-          <button type="button" className="botao" onClick={() => setModo('ver')}>
+          </Botao>
+          <Botao onClick={() => setModo('ver')}>
             Manter
-          </button>
+          </Botao>
         </div>
       ) : (
         <div className="acoes-linha">
           {m.ativo && !m.criouSenha && !souEu && !link && (
-            <button type="button" className="botao" disabled={ocupado} onClick={() => void fazer(async () => setLink((await backend?.novoLink(m.id)) ?? null))}>
+            <Botao disabled={ocupado} onClick={() => void fazer(async () => setLink((await backend?.novoLink(m.id)) ?? null))}>
               {ocupado ? 'Gerando…' : 'Gerar novo link'}
-            </button>
+            </Botao>
           )}
-          <button type="button" className="botao" onClick={() => setModo('editar')}>
+          <Botao onClick={() => setModo('editar')}>
             Mudar
-          </button>
+          </Botao>
           {!souEu &&
             (m.ativo ? (
-              <button type="button" className="botao" onClick={() => setModo('desligar')}>
+              <Botao onClick={() => setModo('desligar')}>
                 Desligar acesso…
-              </button>
+              </Botao>
             ) : (
-              <button type="button" className="botao botao-primario" disabled={ocupado} onClick={() => void salvar({ ativo: true })}>
+              <Botao tom="primario" disabled={ocupado} onClick={() => void salvar({ ativo: true })}>
                 Liberar acesso
-              </button>
+              </Botao>
             ))}
         </div>
       )}
@@ -204,9 +205,9 @@ export function AbaEquipe() {
           />
           <small id="ajuda-emails">O nome é opcional. O app não envia e-mail: ele cria um link para cada pessoa, e você manda por mensagem.</small>
         </label>
-        <button type="submit" className="botao botao-primario" disabled={enviando}>
+        <Botao tom="primario" type="submit" disabled={enviando}>
           {enviando ? 'Criando acessos…' : pessoas.length > 1 ? `Criar ${pessoas.length} acessos` : 'Criar acesso'}
-        </button>
+        </Botao>
         {erro && (
           <p className="erro" role="alert">
             {erro}
@@ -216,7 +217,7 @@ export function AbaEquipe() {
       {resultado.length > 0 && (
         <section className="secao" aria-labelledby="titulo-links" role="status">
           <h2 id="titulo-links">Resultado</h2>
-          {resultado.some((r) => r.link) && <p className="aviso">Mande cada link só para o dono do e-mail: quem abrir cria a senha. Os links somem ao sair desta tela, mas dá para gerar outro.</p>}
+          {resultado.some((r) => r.link) && <Aviso>Mande cada link só para o dono do e-mail: quem abrir cria a senha. Os links somem ao sair desta tela, mas dá para gerar outro.</Aviso>}
           <ul className="lista-links">
             {resultado.map((r) => (
               <li key={r.email}>

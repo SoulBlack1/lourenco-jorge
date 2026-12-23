@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createBrowserRouter, createRoutesFromElements, Outlet, Route, RouterProvider } from 'react-router-dom';
 import { AvisoFila } from './componentes/AvisoFila';
+import { ProvedorVisual } from './componentes/ui';
 import { RotaProtegida } from './componentes/RotaProtegida';
 import { Topo } from './componentes/Topo';
 import { ProvedorFila } from './lib/fila';
@@ -15,7 +16,6 @@ import { PaginaNovaAvaliacao } from './paginas/PaginaNovaAvaliacao';
 import { PaginaNovoPaciente } from './paginas/PaginaNovoPaciente';
 import { PaginaPaciente } from './paginas/PaginaPaciente';
 import { PaginaConta } from './paginas/PaginaConta';
-import { PaginaCoordenacao } from './paginas/coordenacao/PaginaCoordenacao';
 import { PaginaSbar, PaginaSbarPaciente } from './paginas/PaginaSbar';
 import { PaginaFichaPlantao } from './paginas/plantao/PaginaFichaPlantao';
 import { PaginaImprimirPlantao } from './paginas/plantao/PaginaImprimirPlantao';
@@ -53,7 +53,11 @@ const rotas = createRoutesFromElements(
       <Route path="/plantao/:pacienteId" element={<PaginaFichaPlantao />} />
       <Route path="/roteiro-teste" element={<PaginaRoteiroTeste />} />
       <Route path="/unidade" element={<PaginaUnidade />} />
-      <Route path="/coordenacao" element={<PaginaCoordenacao />} />
+      <Route
+        path="/coordenacao"
+        lazy={async () => ({ Component: (await import('./paginas/coordenacao/PaginaCoordenacao')).PaginaCoordenacao })}
+        HydrateFallback={() => null}
+      />
       <Route path="/conta" element={<PaginaConta />} />
       <Route path="/pacientes" element={<ListaPacientes />} />
       <Route path="/pacientes/novo" element={<PaginaNovoPaciente />} />
@@ -68,5 +72,9 @@ const rotas = createRoutesFromElements(
 export function App() {
   // Roteador de dados: é o que permite segurar a saída da ficha de plantão com texto não salvo.
   const [roteador] = useState(() => createBrowserRouter(rotas));
-  return <RouterProvider router={roteador} />;
+  return (
+    <ProvedorVisual>
+      <RouterProvider router={roteador} />
+    </ProvedorVisual>
+  );
 }

@@ -1,9 +1,10 @@
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { ErroCarregar } from '../componentes/ErroCarregar';
 import { EvolucaoPlantao } from '../componentes/EvolucaoPlantao';
 import { ExportarFhir } from '../componentes/ExportarFhir';
 import { PainelPaciente } from '../componentes/PainelPaciente';
 import { useBackendAtivo, useCarregar, useSessao } from '../lib/sessao';
+import { Trilha } from '../componentes/ui';
 
 export function PaginaPaciente() {
   const { pacienteId = '' } = useParams();
@@ -33,9 +34,7 @@ export function PaginaPaciente() {
 
   return (
     <main id="conteudo" className="pagina-paciente">
-      <nav className="trilha" aria-label="Trilha">
-        <Link to="/pacientes">Pacientes</Link>
-      </nav>
+      <Trilha itens={[{ para: '/pacientes', nome: 'Pacientes' }]} />
       <ErroCarregar erro={erro} onTentar={recarregarTudo} />
       {paciente.carregando || internacoes.carregando || avaliacoes.carregando ? (
         !erro && <p className="dica" role="status">Carregando paciente…</p>

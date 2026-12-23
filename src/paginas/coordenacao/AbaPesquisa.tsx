@@ -4,6 +4,7 @@ import { baixarTexto, montarCsv } from '../../lib/csv';
 import { mensagemDe } from '../../lib/erros';
 import { useBackendAtivo, useCarregar } from '../../lib/sessao';
 import type { LinhaPesquisa } from '../../lib/tipos-dados';
+import { Aviso, Botao } from '../../componentes/ui';
 
 export function csvPesquisa(linhas: LinhaPesquisa[]): string {
   return montarCsv(
@@ -56,10 +57,10 @@ export function AbaPesquisa() {
         O arquivo sai sem prontuário, iniciais, leito, datas, observações nem nome de profissional. Cada paciente tem um código fixo, e o
         momento vira o dia da internação. Avaliações anuladas ficam de fora.
       </p>
-      <p className="aviso">
+      <Aviso>
         Isso reduz o risco de identificação, mas não o elimina: em amostras pequenas, uma combinação rara de resultados pode apontar alguém.
         Trate o arquivo como dado de saúde. O app não verifica a aprovação ética.
-      </p>
+      </Aviso>
       <form className="salvar" onSubmit={exportar} noValidate>
         <label>
           Protocolo no comitê de ética (CAAE)
@@ -72,9 +73,9 @@ export function AbaPesquisa() {
         <label className="caixa-marcar">
           <input type="checkbox" checked={aprovado} onChange={(e) => setAprovado(e.target.checked)} />O estudo está aprovado e este uso está previsto nele
         </label>
-        <button type="submit" className="botao botao-primario" disabled={ocupado}>
+        <Botao tom="primario" type="submit" disabled={ocupado}>
           {ocupado ? 'Exportando…' : 'Exportar CSV'}
-        </button>
+        </Botao>
         {mensagem && (
           <p className={mensagem.ok ? 'sucesso' : 'erro'} role="status">
             {mensagem.texto}

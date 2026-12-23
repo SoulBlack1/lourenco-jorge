@@ -1,4 +1,5 @@
 import { isRouteErrorResponse, useRouteError } from 'react-router-dom';
+import { Botao } from '../componentes/ui';
 
 /** Endereço inexistente ou falha ao desenhar uma tela. */
 export function PaginaErro() {
@@ -10,13 +11,11 @@ export function PaginaErro() {
       <p>{naoExiste ? 'O endereço não existe ou mudou.' : 'O que já foi salvo continua guardado. Recarregue a página para continuar.'}</p>
       <p className="acoes-linha">
         {!naoExiste && (
-          <button type="button" className="botao botao-primario" onClick={() => window.location.reload()}>
+          <Botao tom="primario" onClick={() => window.location.reload()}>
             Recarregar
-          </button>
+          </Botao>
         )}
-        <a href="/pacientes" className="botao">
-          Ir para pacientes
-        </a>
+        <Botao para="/pacientes">Ir para pacientes</Botao>
       </p>
     </main>
   );

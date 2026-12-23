@@ -7,6 +7,7 @@ import { categoriaDaEscala } from '../escalas/categorias';
 import { buscarEscala } from '../escalas/registro';
 import { useConferencias } from '../lib/conferencias';
 import { useCarregar } from '../lib/sessao';
+import { Aviso, Trilha } from '../componentes/ui';
 
 export function PaginaEscala() {
   const { id = '', pacienteId } = useParams();
@@ -33,23 +34,9 @@ export function PaginaEscala() {
   return (
     <main id="conteudo" className="pagina-escala">
       {pacienteId ? (
-        <nav className="trilha" aria-label="Trilha">
-          <Link to="/pacientes">Pacientes</Link>
-          <span aria-hidden="true">/</span>
-          <Link to={`/pacientes/${pacienteId}`}>{paciente.dados?.prontuario ?? 'Paciente'}</Link>
-          <span aria-hidden="true">/</span>
-          <Link to={`/pacientes/${pacienteId}/nova`}>Nova avaliação</Link>
-        </nav>
+        <Trilha itens={[{ para: '/pacientes', nome: 'Pacientes' }, { para: `/pacientes/${pacienteId}`, nome: paciente.dados?.prontuario ?? 'Paciente' }, { para: `/pacientes/${pacienteId}/nova`, nome: 'Nova avaliação' }]} />
       ) : (
-        <nav className="trilha" aria-label="Trilha">
-          <Link to="/">Escalas</Link>
-          {categoria && (
-            <>
-              <span aria-hidden="true">/</span>
-              <Link to={`/?categoria=${categoria.id}`}>{categoria.nome}</Link>
-            </>
-          )}
-        </nav>
+        <Trilha itens={[{ para: '/', nome: 'Escalas' }, categoria && { para: `/?categoria=${categoria.id}`, nome: categoria.nome }]} />
       )}
       {pacienteId && paciente.dados && (
         <p className="faixa-paciente">
@@ -74,15 +61,15 @@ export function PaginaEscala() {
       {(escala.avisos?.length || aConferir > 0) && (
         <div className="avisos" role="note" aria-label="Avisos da escala">
           {aConferir > 0 && (
-            <p className="aviso aviso-conferir">
+            <Aviso className="aviso-conferir">
               {aConferir === 1 ? '1 item tem' : `${aConferir} itens têm`} redação em português ainda não conferida na ficha
               oficial. Esses itens estão marcados com “conferir na ficha oficial”.
-            </p>
+            </Aviso>
           )}
           {escala.avisos?.map((a) => (
-            <p key={a} className="aviso">
+            <Aviso key={a}>
               {a}
-            </p>
+            </Aviso>
           ))}
         </div>
       )}

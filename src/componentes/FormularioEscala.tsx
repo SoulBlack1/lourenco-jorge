@@ -15,6 +15,7 @@ import type { Paciente, Pacote } from '../lib/tipos-dados';
 import { CampoNumerico, CampoOpcoes, legendaDaRegua } from './CampoItem';
 import { SeletorPaciente } from './SeletorPaciente';
 import { PainelResultado, valorResultado } from './PainelResultado';
+import { Aviso, Botao } from './ui';
 
 function rolarSuave(): ScrollBehavior {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -279,21 +280,21 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
     <div className="lancamento">
       <form ref={formulario} className="formulario" onSubmit={(e) => e.preventDefault()} noValidate>
         {antigo && !temRespostas && (
-          <div className="aviso aviso-acao aviso-rascunho" role="status">
+          <Aviso className="aviso-acao aviso-rascunho" role="status">
             <span>
               Há {Object.keys(antigo.respostas).length === 1 ? '1 resposta não salva' : `${Object.keys(antigo.respostas).length} respostas não salvas`} de{' '}
               {new Date(antigo.salvoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
               {pacienteFixo ? ' para este paciente' : ''}.
             </span>
             <span className="acoes-linha">
-              <button type="button" className="botao botao-primario" onClick={recuperar}>
+              <Botao tom="primario" onClick={recuperar}>
                 Recuperar
-              </button>
-              <button type="button" className="botao" onClick={descartar}>
+              </Botao>
+              <Botao onClick={descartar}>
                 Descartar
-              </button>
+              </Botao>
             </span>
-          </div>
+          </Aviso>
         )}
         {escala.id === 'apache-ii' && pacienteId !== '' && !antigo && <PrimeiroDiaCti key={pacienteId} pacienteId={pacienteId} respondidos={Object.keys(respostas)} onUsar={usarDasFichas} />}
         {escala.dominios.map((dominio) => {
@@ -362,15 +363,15 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
             <textarea value={observacoes} onChange={(e) => setObservacoes(e.target.value)} rows={2} />
             <small>Não escreva o nome do paciente.</small>
           </label>
-          <button
-            type="button"
-            className="botao botao-primario"
+          <Botao tom="primario"
+           
+           
             onClick={salvar}
             disabled={!backend || salvando || !pacienteId}
             aria-describedby={!resultado.completa ? 'motivo-salvar' : undefined}
           >
             {salvando ? 'Salvando…' : 'Salvar avaliação'}
-          </button>
+          </Botao>
           {!resultado.completa && backend && (
             <p id="motivo-salvar" className="dica">
               Faltam {resultado.itensPendentes.length} itens obrigatórios. Ao tocar em salvar, o app leva você ao primeiro.
@@ -378,11 +379,11 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
           )}
           {backend && !pacienteId && <p className="dica">Escolha o paciente para salvar.</p>}
           {!backend && (
-            <p className="aviso">
+            <Aviso>
               {estado.tipo === 'carregando' || !backendSessao
                 ? 'Entre no app para salvar a avaliação. O cálculo funciona sem entrar.'
                 : 'Entre no app para salvar a avaliação.'}
-            </p>
+            </Aviso>
           )}
           {status && (
             <p className={status.tipo === 'ok' ? 'sucesso' : 'erro'} role="status">
@@ -397,20 +398,20 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
           )}
           {status?.tipo === 'ok' && salvoPara && !onSalvo && !pacote && !pacienteFixo?.dataAlta && (
             <div className="acoes-linha">
-              <Link to={`/pacientes/${salvoPara}/nova`} className="botao">
+              <Botao para={`/pacientes/${salvoPara}/nova`}>
                 Lançar outra escala
-              </Link>
-              <Link to={`/plantao/${salvoPara}`} className="botao">
+              </Botao>
+              <Botao para={`/plantao/${salvoPara}`}>
                 Ir para a ficha de plantão
-              </Link>
+              </Botao>
             </div>
           )}
           {salvoPara && pacote && (
             <div className="acoes-linha">
               {proxima ? (
-                <Link to={`/pacientes/${salvoPara}/avaliar/${proxima.id}?pacote=${pacote.id}`} className="botao botao-primario">
+                <Botao tom="primario" para={`/pacientes/${salvoPara}/avaliar/${proxima.id}?pacote=${pacote.id}`}>
                   Próxima: {proxima.sigla ?? proxima.nome} ({pacote.escalas.indexOf(proxima.id) + 1} de {pacote.escalas.length})
-                </Link>
+                </Botao>
               ) : (
                 <p className="sucesso">Pacote “{pacote.nome}” concluído.</p>
               )}
@@ -419,13 +420,13 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
           {jaGravada && (
             <div className="acoes-linha">
               {!onSalvo && (
-                <Link to={`/pacientes/${pacienteId}?escala=${escala.id}`} className="botao">
+                <Botao para={`/pacientes/${pacienteId}?escala=${escala.id}`}>
                   Ver a que foi gravada
-                </Link>
+                </Botao>
               )}
-              <button
-                type="button"
-                className="botao"
+              <Botao
+               
+               
                 onClick={() => {
                   setIdAvaliacao(crypto.randomUUID());
                   setJaGravada(false);
@@ -433,7 +434,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
                 }}
               >
                 Salvar a tela como outra avaliação
-              </button>
+              </Botao>
             </div>
           )}
         </section>
@@ -464,9 +465,9 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
           <span style={{ width: `${progresso.fracao * 100}%` }} />
         </div>
         {resultado.itensPendentes.length > 0 ? (
-          <button type="button" className="botao botao-primario" tabIndex={-1} onClick={irParaProximoPendente}>
+          <Botao tom="primario" tabIndex={-1} onClick={irParaProximoPendente}>
             Próximo ({resultado.itensPendentes.length})
-          </button>
+          </Botao>
         ) : (
           <span className="resumo-fixo-ok">Completo</span>
         )}
