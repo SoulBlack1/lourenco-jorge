@@ -12,7 +12,8 @@
       "utifast": false,
       "equipe-10": false,
       "google-drive": false,
-      "menu-demonstracao": false
+      "menu-demonstracao": false,
+      "topo-medio": false
     }
   },
   "framework": "vite",

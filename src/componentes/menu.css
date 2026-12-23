@@ -44,3 +44,17 @@ dialog { --lateral: 0px; }
   .em-simulacao .ficha-impressa::before { content: 'SIMULAÇÃO: paciente inventado, sem valor clínico'; display: block; border: 2px solid #000; padding: 4px; text-align: center; font-weight: 700; }
 }
 a.botao-topo { text-decoration: none; }
+/* Tela média: a barra cabe em uma linha; o nome da pessoa fica no menu, em Minha conta. */
+@media (min-width: 721px) and (max-width: 1199px) {
+  .topo-linha { gap: 12px; flex-wrap: nowrap; }
+  .topo-sub, .topo-linha .topo-nome { display: none; }
+  .topo-nav a { padding-inline: 10px; }
+  .topo-usuario { flex: none; }
+}
+@media (min-width: 721px) and (max-width: 1000px) {
+  .botao-menu span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .so-largo { display: none; }
+  .topo-linha { gap: 8px; }
+  .topo-nav { gap: 0; flex-wrap: nowrap; }
+  .topo-nav a { padding-inline: clamp(3px, 0.9vw, 8px); font-size: var(--t2); }
+}
