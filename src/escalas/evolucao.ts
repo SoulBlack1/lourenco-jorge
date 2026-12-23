@@ -163,6 +163,8 @@ export interface ResumoEscala {
   /** Falso quando os itens respondidos não são os mesmos: a diferença não vale como melhora ou piora. */
   ultimaComparavel: boolean;
   totalComparavel: boolean;
+  /** Avaliações (id) em que os itens respondidos não são os mesmos da anterior. */
+  naoComparaveis: Set<string>;
 }
 
 /**
@@ -195,6 +197,7 @@ export function resumoPorEscala(todas: AvaliacaoSalva[], buscar: (id: string) =>
       variacaoTotal: pontos.length > 1 ? arredondar(ultimo.y - primeiro.y) : null,
       ultimaComparavel: !anterior || comparaveis(escala, respostasDe(anterior), respostasDe(ultimo)),
       totalComparavel: comparaveis(escala, respostasDe(primeiro), respostasDe(ultimo)),
+      naoComparaveis: new Set(pontos.filter((p, i) => i > 0 && !comparaveis(escala, respostasDe(pontos[i - 1]!), respostasDe(p))).map((p) => p.avaliacaoId)),
     });
   }
   return resumos;

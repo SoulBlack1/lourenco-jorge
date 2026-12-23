@@ -295,7 +295,7 @@ function Formulario({ paciente, fichas: fichasLidas, internacaoAnterior, faixas,
     // Se a pessoa escreveu depois da tentativa, vale o que está na tela.
     const ficha = tentada.current?.id === id.current ? tentada.current : montar(id.current, escalas);
     try {
-      await fila.guardar(ficha, nome.replace(/^l/, 'L'));
+      await fila.guardar(ficha, nome.replace(/^l/, 'L'), [...tentadas.current]);
       setConferida(ficha.id);
       if (id.current !== ficha.id) {
         setMensagem({ tipo: 'parcial', texto: 'Guardada neste aparelho. O que você escreveu depois ainda não foi guardado.' });
@@ -970,6 +970,11 @@ function FichaDoPaciente({ pacienteId, onAviso }: { pacienteId: string; onAviso:
   const hoje = useHoje();
   const dia = p ? diaDeInternacao(p.entrada, new Date(`${hoje}T12:00`)) : null;
   // Os links das escalas saem da ficha; sem isto, voltar pelo histórico mostraria a versão velha.
+  const titulo = useRef<HTMLHeadingElement>(null);
+  // Ao salvar, o botão que tinha o foco é remontado: o foco vai para o título, sem abrir o teclado.
+  useEffect(() => {
+    if (abertura > 0 && !plantao.carregando) titulo.current?.focus({ preventScroll: true });
+  }, [abertura, plantao.carregando]);
   const reabrir = (foiSalva: boolean) => {
     onAviso(foiSalva ? 'Ficha salva.' : '');
     setAbertura((n) => n + 1);
@@ -987,7 +992,7 @@ function FichaDoPaciente({ pacienteId, onAviso }: { pacienteId: string; onAviso:
           <header className="cabecalho-paciente">
             <div>
               <p className="rotulo-secao">Passagem de plantão</p>
-              <h1>
+              <h1 ref={titulo} tabIndex={-1}>
                 {p.leito ? `Leito ${p.leito.replace(/^leito\s+/i, '')}` : 'Sem leito'}
                 <span className="iniciais">
                   {' '}

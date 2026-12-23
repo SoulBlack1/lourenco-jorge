@@ -77,7 +77,7 @@ function CartaoResumo({ r, selecionada, onEscolher }: { r: ResumoEscala; selecio
               '1 avaliação'
             ) : (
               <>
-                <Variacao escala={r.escala} valor={r.variacaoUltima} /> desde a anterior · <Variacao escala={r.escala} valor={r.variacaoTotal ?? 0} />{' '}
+                <Variacao escala={r.escala} valor={r.variacaoUltima} comparavel={r.ultimaComparavel} /> desde a anterior · <Variacao escala={r.escala} valor={r.variacaoTotal ?? 0} comparavel={r.totalComparavel} />{' '}
                 desde a 1ª · {n} avaliações
               </>
             )}
@@ -117,7 +117,7 @@ function TabelaEscala({ r, id }: { r: ResumoEscala; id: string }) {
                 <td>{formatarDataHora(p.x)}</td>
                 <td className="numero">{p.rotulo}</td>
                 {r.escala.pontuacao?.modo !== 'regra' && r.escala.interpretacao.faixas.length > 0 && <td>{p.faixa ?? '—'}</td>}
-                <td className="numero">{anterior ? <Variacao escala={r.escala} valor={Math.round((p.y - anterior.y) * 10) / 10} /> : '—'}</td>
+                <td className="numero">{anterior ? <Variacao escala={r.escala} valor={Math.round((p.y - anterior.y) * 10) / 10} comparavel={!r.naoComparaveis.has(p.avaliacaoId)} /> : '—'}</td>
                 <td>{p.avaliadorNome ?? '—'}</td>
                 <td>{p.observacoes ?? ''}</td>
               </tr>
@@ -155,7 +155,7 @@ function GraficoEscala({ r }: { r: ResumoEscala }) {
     <div className="grafico-escala">
       {r.variacaoTotal !== null && r.variacaoTotal !== 0 && (
         <p>
-          Desde a primeira avaliação da internação: <Variacao escala={r.escala} valor={r.variacaoTotal} comDetalhe />
+          Desde a primeira avaliação da internação: <Variacao escala={r.escala} valor={r.variacaoTotal} comparavel={r.totalComparavel} comDetalhe />
         </p>
       )}
       <GraficoEvolucao
