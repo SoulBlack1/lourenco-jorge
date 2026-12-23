@@ -578,6 +578,8 @@ fieldset { border: 1px solid var(--borda); border-radius: var(--raio-p); backgro
 .serie-ponto { stroke: var(--superficie); stroke-width: 2; }
 .serie-1 .serie-ponto.em-curso { fill: var(--superficie); stroke: var(--serie-1); }
 .marca-nota { font-weight: 600; }
+.envio-drive { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--borda); display: grid; gap: 10px; justify-items: start; }
+.envio-drive h3, .envio-drive p { margin: 0; }
 .contagens-unidade { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
 .contagens-unidade li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--borda); padding: 6px 0; }
 .contagens-unidade strong { font-variant-numeric: tabular-nums; }
