@@ -3,8 +3,10 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { gerarDadosExemplo } from '../lib/dados-exemplo';
 import { gerarPacientesTeste } from '../lib/pacientes-teste';
 import { ehBackendDemo } from '../lib/backend-demo';
+import { problemaDaSenha } from '../lib/senha';
 import { useSessao } from '../lib/sessao';
 import { Aviso, Botao } from '../componentes/ui';
+import { PaginaSegundoFator } from './PaginaConta';
 
 /** Para onde voltar depois de entrar (a página que pediu login), sem sair do app. */
 function destino(estado: unknown): string {
@@ -196,8 +198,8 @@ export function PaginaRedefinirSenha() {
   async function salvar(e: FormEvent) {
     e.preventDefault();
     setErro(null);
-    if (senha.length < 8) return setErro('Use pelo menos 8 caracteres.');
-    if (senha !== confirmacao) return setErro('As duas senhas não são iguais.');
+    const problema = problemaDaSenha(senha, confirmacao);
+    if (problema) return setErro(problema);
     if (!backend?.definirNovaSenha) return setErro('Redefinição de senha indisponível no modo de demonstração.');
     setEnviando(true);
     try {
@@ -210,7 +212,10 @@ export function PaginaRedefinirSenha() {
     }
   }
 
-  const temSessao = estado.tipo === 'ativo' || estado.tipo === 'pendente' || estado.tipo === 'segundo-fator';
+  // O servidor só troca a senha de quem tem autenticador depois do código. Confirmado, esta mesma página mostra o formulário.
+  if (estado.tipo === 'segundo-fator') return <PaginaSegundoFator email={estado.email} titulo="Confirme antes de criar a nova senha" acao="Continuar" />;
+
+  const temSessao = estado.tipo === 'ativo' || estado.tipo === 'pendente';
   return (
     <main id="conteudo" className="pagina-entrar">
       <section className="cartao-entrar" aria-labelledby="titulo-redefinir">

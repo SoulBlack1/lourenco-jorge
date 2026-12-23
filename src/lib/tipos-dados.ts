@@ -250,11 +250,16 @@ export interface Backend {
   /** Avisa quando a sessão muda (entrou, saiu, token renovado). Retorna a função que cancela. */
   observar(aoMudar: () => void): () => void;
   entrar(email: string, senha: string): Promise<void>;
+  /** Sai só deste aparelho, mesmo sem rede. */
   sair(): Promise<void>;
+  /** Encerra a sessão da pessoa nos outros aparelhos e mantém a deste. Só existe com Supabase. */
+  sairDosOutros?(): Promise<void>;
   /** Envia o e-mail de redefinição de senha. Só existe com Supabase. */
   enviarRedefinicaoSenha?(email: string, voltarPara: string): Promise<void>;
   /** Grava a nova senha depois que o profissional abriu o link do e-mail. Só existe com Supabase. */
   definirNovaSenha?(senha: string): Promise<void>;
+  /** Troca a senha de quem está dentro, conferindo antes a atual. Só existe com Supabase. */
+  trocarSenha?(atual: string, nova: string): Promise<void>;
 
   /** Uma página da lista, da avaliação mais recente para a mais antiga. `total` conta todas as páginas. */
   listarPacientes(consulta?: ConsultaPacientes): Promise<{ itens: ResumoPaciente[]; total: number }>;
