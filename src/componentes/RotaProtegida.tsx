@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useSessao } from '../lib/sessao';
 import { ErroCarregar } from './ErroCarregar';
 import { ProvedorConferencias } from '../lib/conferencias';
+import { JanelaSessao } from './JanelaSessao';
 import { PaginaSegundoFator } from '../paginas/PaginaConta';
 import { PaginaAcessoPendente } from '../paginas/PaginaEntrar';
 
@@ -11,7 +12,7 @@ const CONFERIR_ACESSO_MS = 60_000;
 
 /** Só mostra as rotas internas para profissional com acesso liberado. */
 export function RotaProtegida() {
-  const { estado, erro, recarregar, saiu } = useSessao();
+  const { estado, tranca, erro, recarregar, saiu } = useSessao();
   const local = useLocation();
   // O acesso pode mudar com o app aberto (autenticador ativado em outro aparelho, acesso desligado). Confere ao trocar
   // de página, e não a qualquer hora, para nunca fechar um formulário no meio do preenchimento.
@@ -43,8 +44,12 @@ export function RotaProtegida() {
   if (estado.tipo === 'pendente') return <PaginaAcessoPendente email={estado.email} />;
   if (estado.tipo === 'segundo-fator') return <PaginaSegundoFator email={estado.email} />;
   return (
-    <ProvedorConferencias>
-      <Outlet />
+    // A chave é a pessoa: se outra entrar por outra aba, o que a anterior preenchia não passa para ela.
+    <ProvedorConferencias key={estado.profissional.id}>
+      <div className={tranca ? 'tela-protegida coberta' : 'tela-protegida'}>
+        <Outlet />
+      </div>
+      {tranca && <JanelaSessao key={tranca} falta={tranca} email={estado.profissional.email} />}
     </ProvedorConferencias>
   );
 }
