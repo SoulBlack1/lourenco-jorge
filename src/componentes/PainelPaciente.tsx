@@ -11,6 +11,7 @@ import {
   type ResumoEscala,
 } from '../escalas/evolucao';
 import { buscarEscala } from '../escalas/registro';
+import type { DefinicaoEscala } from '../escalas/tipos';
 import type { AvaliacaoSalva, Internacao, Paciente, Profissional, Reavaliacao } from '../lib/tipos-dados';
 import { CabecalhoPaciente, SeletorInternacao } from './InternacaoPaciente';
 import { PrazosReavaliacao } from './PrazoReavaliacao';
@@ -46,9 +47,16 @@ function nomeCurto(r: ResumoEscala): string {
   return r.escala.sigla ?? r.escala.nome;
 }
 
+/** "de N" ao lado do último valor, com a mesma regra da tela da escala: só quando ela começa em 0. */
+export function complementoDoCartao(escala: DefinicaoEscala): string {
+  const amp = amplitudeDaEscala(escala);
+  return escala.pontuacao?.modo === 'regra' || amp.tetoDoCampo || amp.minimo !== 0 ? '' : `de ${formatarNumero(amp.maximo)}`;
+}
+
 /** Um cartão por escala aplicada: último valor, faixa, variação e linha de tendência. */
 function CartaoResumo({ r, selecionada, onEscolher }: { r: ResumoEscala; selecionada: boolean; onEscolher: () => void }) {
   const amp = amplitudeDaEscala(r.escala);
+  const complemento = complementoDoCartao(r.escala);
   const n = r.pontos.length;
   return (
     <li>
@@ -60,7 +68,7 @@ function CartaoResumo({ r, selecionada, onEscolher }: { r: ResumoEscala; selecio
         <span className="cartao-nome">{r.escala.nome}</span>
         <span className="resumo-valor">
           <strong>{r.ultimo.rotulo}</strong>
-          {r.escala.pontuacao?.modo !== 'regra' && !amp.tetoDoCampo && <span className="resumo-de"> de {formatarNumero(amp.maximo)}</span>}
+          {complemento && <span className="resumo-de"> {complemento}</span>}
         </span>
         {r.ultimo.faixa && r.escala.pontuacao?.modo !== 'regra' && <span className="resumo-faixa">{r.ultimo.faixa}</span>}
         <span className="resumo-rodape">
