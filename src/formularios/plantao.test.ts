@@ -6,7 +6,24 @@ import { ErroFichaMudou } from '../lib/erros';
 import { ordenarPorLeito } from '../lib/validacao';
 import { quandoFoi } from '../paginas/plantao/EscalasDoPlantao';
 import { FichaImpressa } from '../paginas/plantao/FichaImpressa';
-import { calcularMecanica, calcularPF, camposPlantao, diasDesde, iniciarFicha, LARGURAS, secoesPlantao, tresDias, validarPlantao, type FichaPlantao } from './plantao';
+import {
+  calcularMecanica,
+  calcularPF,
+  camposPlantao,
+  colunasDeExames,
+  diasDesde,
+  examesForaDoPlantao,
+  fichaAtual,
+  fichaDePartida,
+  iniciarFicha,
+  LARGURAS,
+  secoesPlantao,
+  textoDaFicha,
+  tresDias,
+  validarPlantao,
+  versaoDoPlantao,
+  type FichaPlantao,
+} from './plantao';
 
 const ficha: FichaPlantao = {
   id: 'f1',
@@ -37,6 +54,44 @@ describe('ficha nova a partir da anterior', () => {
 
   it('atravessa a virada do mês', () => expect(tresDias('2026-03-01')).toEqual(['2026-02-27', '2026-02-28', '2026-03-01']));
   it('os ids dos campos não se repetem', () => expect(new Set(camposPlantao.map((c) => c.id)).size).toBe(camposPlantao.length));
+});
+
+describe('várias versões, da última salva para a primeira', () => {
+  const versao = (id: string, dia: string, turno: FichaPlantao['turno'], exames: FichaPlantao['dados']['exames'] = []): FichaPlantao => ({ ...ficha, id, dia, turno, dados: { valores: { peep: id }, exames, escalas: {} } });
+  // Ontem foi completada depois de hoje ser salva.
+  const fichas = [versao('ontem2', '2026-03-10', '24h', [{ data: '2026-03-10', valores: { hb: '9' } }]), versao('hoje', '2026-03-11', '24h', [{ data: '2026-03-11', valores: { hb: '8,2' } }]), versao('ontem1', '2026-03-10', '24h')];
+
+  it('a atual é a do dia mais recente, e não a última salva', () => {
+    expect(fichaAtual(fichas)!.id).toBe('hoje');
+    expect(fichaAtual([])).toBeNull();
+  });
+
+  it('o plantão escolhido abre a versão dele; plantão novo parte do anterior, nunca de um posterior', () => {
+    expect(versaoDoPlantao(fichas, '2026-03-10', '24h')!.id).toBe('ontem2');
+    expect(iniciarFicha(fichaDePartida(fichas, '2026-03-10', '24h'), '2026-03-10', '24h').valores.peep).toBe('ontem2');
+    expect(fichaDePartida(fichas, '2026-03-12', '24h')!.id).toBe('hoje');
+    expect(fichaDePartida(fichas, '2026-03-09', '24h')).toBeNull();
+    expect(fichaDePartida([versao('n', '2026-03-11', 'noite')], '2026-03-11', 'dia')).toBeNull();
+  });
+
+  it('exame digitado sobrevive a trocar o dia e voltar, e avisa quando fica fora', () => {
+    const digitados = { '2026-03-11': { hb: '7,9' } };
+    expect(colunasDeExames(fichas, digitados, '2026-03-10').map((c) => c.data)).toEqual(['2026-03-08', '2026-03-09', '2026-03-10']);
+    expect(examesForaDoPlantao(digitados, '2026-03-10')).toEqual(['2026-03-11']);
+    expect(colunasDeExames(fichas, digitados, '2026-03-11').at(-1)!.valores.hb).toBe('7,9');
+    expect(examesForaDoPlantao(digitados, '2026-03-11')).toEqual([]);
+  });
+
+  it('apagar um exame digitando por cima vale; sem digitar, vem a última versão com aquela data', () => {
+    expect(colunasDeExames(fichas, {}, '2026-03-11').map((c) => c.valores.hb)).toEqual([undefined, '9', '8,2']);
+    expect(colunasDeExames(fichas, { '2026-03-11': { hb: '' } }, '2026-03-11').at(-1)!.valores.hb).toBe('');
+  });
+
+  it('a ficha em texto só traz o que foi preenchido', () => {
+    expect(textoDaFicha(ficha)).toContain('Plantão de 10/03/2026, 24 horas');
+    expect(textoDaFicha(ficha)).toContain('Exames de 10/03/2026: Hb 9,1, PO₂ 90');
+    expect(textoDaFicha({ dia: '2026-03-10', turno: '24h', dados: { valores: { peep: ' ' }, exames: [] } })).toBe('');
+  });
 });
 
 describe('contas e conferência', () => {
@@ -104,6 +159,10 @@ describe('gravação', () => {
     await expect(b.salvarFicha({ ...nova, id: 'c', anteriorId: 'b', dia: '2026-02-20' })).rejects.toThrow(/fora da internação/);
     expect((await b.listarFichas(p.internacaoId!)).map((f) => f.id)).toEqual(['b', 'a']);
     expect((await b.listarPlantao())[0]!.ficha!.id).toBe('b');
+    await b.salvarFicha({ ...nova, id: 'ontem', anteriorId: 'b', dia: '2026-03-10' });
+    expect((await b.listarPlantao())[0]!.ficha!.id).toBe('b');
+    await b.salvarFicha({ ...nova, id: 'd', anteriorId: 'ontem' });
+    expect((await b.listarPlantao())[0]!.ficha!.id).toBe('d');
     await b.registrarAlta(p.internacaoId!, '2026-03-11');
     expect(await b.listarPlantao()).toEqual([]);
   });

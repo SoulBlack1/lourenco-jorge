@@ -267,6 +267,46 @@ export function iniciarFicha(anterior: FichaPlantao | null, dia: string, turno: 
   return { valores, exames: tresDias(dia).map((data) => ({ data, valores: porData.get(data) ?? {} })) };
 }
 
+/*
+ * As funções abaixo recebem as versões como `listarFichas` devolve: da última salva para a primeira.
+ * A última salva não é, por força, a do dia mais recente: alguém pode completar ontem depois de abrir hoje.
+ */
+
+/** A ficha que vale agora: a do dia mais recente; no mesmo dia, a última salva. A view `plantao_atual` usa a mesma regra. */
+export function fichaAtual<F extends { dia: string }>(fichas: F[]): F | null {
+  return fichas.reduce<F | null>((m, f) => (!m || f.dia > m.dia ? f : m), null);
+}
+
+/** Última versão salva deste dia e turno. */
+export function versaoDoPlantao(fichas: FichaPlantao[], dia: string, turno: Turno): FichaPlantao | null {
+  return fichas.find((f) => f.dia === dia && f.turno === turno) ?? null;
+}
+
+/** De onde parte a ficha de um plantão: a versão dele, se houver; senão, a do plantão anterior. Nunca a de um plantão posterior. */
+export function fichaDePartida(fichas: FichaPlantao[], dia: string, turno: Turno): FichaPlantao | null {
+  const antes = fichas.filter((f) => f.dia < dia || (f.dia === dia && !(turno === 'dia' && f.turno === 'noite')));
+  return versaoDoPlantao(fichas, dia, turno) ?? fichaAtual(antes);
+}
+
+/** Exames digitados e ainda não salvos: data, exame e valor. */
+export type ExamesDigitados = Record<string, Record<string, string>>;
+
+/** Colunas dos 3 dias do plantão: o que a última versão com aquela data traz e, por cima, o que foi digitado agora. */
+export function colunasDeExames(fichas: FichaPlantao[], digitados: ExamesDigitados, dia: string): ColunaExames[] {
+  return tresDias(dia).map((data) => {
+    const salva = fichas.flatMap((f) => f.dados.exames).find((e) => e.data === data);
+    return { data, valores: { ...salva?.valores, ...digitados[data] } };
+  });
+}
+
+/** Datas com exame digitado que não cabem nas colunas deste plantão: salvar agora não as leva. */
+export function examesForaDoPlantao(digitados: ExamesDigitados, dia: string): string[] {
+  const visiveis = tresDias(dia);
+  return Object.keys(digitados)
+    .filter((data) => !visiveis.includes(data) && Object.values(digitados[data]!).some((v) => v.trim()))
+    .sort();
+}
+
 export function validarPlantao(dados: Pick<DadosPlantao, 'valores' | 'exames'>, dia: string): Record<string, string> {
   const erros: Record<string, string> = {};
   for (const c of camposPlantao) {
@@ -318,4 +358,21 @@ export function diasDesde(data: string | undefined, dia: string): number | null 
   if (!data) return null;
   const n = Math.round((Date.parse(`${dia}T00:00:00Z`) - Date.parse(`${data}T00:00:00Z`)) / 864e5);
   return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/** A ficha em texto corrido, uma linha por campo preenchido. */
+export function textoDaFicha({ dia, turno, dados }: { dia: string; turno: Turno; dados: Pick<DadosPlantao, 'valores' | 'exames'> }): string {
+  const curta = (iso: string) => iso.split('-').reverse().join('/');
+  const linhas = camposPlantao
+    .filter((c) => dados.valores[c.id]?.trim())
+    .map((c) => {
+      const v = dados.valores[c.id]!.trim();
+      return `${c.rotulo}: ${c.tipo === 'data' ? curta(v) : v}${c.tipo === 'numero' && c.unidade ? ` ${c.unidade}` : ''}`;
+    });
+  const exames = dados.exames.flatMap((e) => {
+    const feitos = [...EXAMES, ...GASOMETRIA].filter((l) => e.valores[l.id]?.trim()).map((l) => `${l.rotulo} ${e.valores[l.id]!.trim()}`);
+    return feitos.length > 0 ? [`Exames de ${curta(e.data)}: ${feitos.join(', ')}`] : [];
+  });
+  const corpo = [...linhas, ...exames];
+  return corpo.length > 0 ? [`Plantão de ${curta(dia)}, ${TURNOS[turno].toLowerCase()}`, ...corpo].join('\n') : '';
 }

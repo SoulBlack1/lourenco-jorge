@@ -1,7 +1,7 @@
 import { diaDeInternacao } from '../escalas/evolucao';
 import { mesmoConteudo } from './avaliacoes';
 import { validarFaixa, type FaixaUnidade } from '../formularios/alertas';
-import type { EscalaNoPlantao, FichaPlantao } from '../formularios/plantao';
+import { fichaAtual, type EscalaNoPlantao, type FichaPlantao } from '../formularios/plantao';
 import { ErroFichaMudou, ErroJaGravada, ErroSemConexao } from './erros';
 import { filtrarPacientes, resumirPacientes } from './resumo';
 import type {
@@ -536,7 +536,7 @@ export function criarBackendDemo({ armazenamento, semRede = () => typeof navigat
             const maximo = Math.max(e?.maximo ?? a.pontuacaoTotal, a.pontuacaoTotal);
             escalas[a.escalaId] = !e || a.avaliadoEm > e.em ? { valor: a.pontuacaoTotal, faixa: a.faixaTexto, em: a.avaliadoEm, maximo } : { ...e, maximo };
           }
-          const ficha = dados.fichas.find((f) => f.internacaoId === i.id) ?? null;
+          const ficha = fichaAtual(dados.fichas.filter((f) => f.internacaoId === i.id));
           return { pacienteId: p.id, internacaoId: i.id, prontuario: p.prontuario, iniciais: p.iniciais, leito: i.leito, entrada: i.entrada, ficha, escalas };
         }),
       );
