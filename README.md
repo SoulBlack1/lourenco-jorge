@@ -247,3 +247,10 @@ O app usa o [Astryx](https://astryx.atmeta.com), o design system aberto da Meta 
 - `vite.podar-css.ts`: no build, tira do CSS do Astryx as regras de componentes que o app não usa.
 - Continuam próprios: a régua das escalas, o resultado, a tabela de exames, os gráficos, a ficha impressa e os campos de formulário, todos com as mesmas cores e medidas.
 
+## Migrations à espera de autorização
+
+O site funciona sem elas; cada uma melhora um ponto:
+
+- `20261222230000_faixas_e_exportacao.sql`: faixas da unidade e exportação FHIR.
+- `20261223120000_ficha_atual.sql`: na lista e na impressão, a ficha atual passa a ser a do dia mais recente, e não a última salva.
+- `20261223121000_painel_rapido.sql`: a tela Unidade abre rápido com muitas avaliações (mesmo resultado).

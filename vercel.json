@@ -9,7 +9,8 @@
       "equipe": false,
       "celular": false,
       "astryx": false,
-      "utifast": false
+      "utifast": false,
+      "equipe-10": false
     }
   },
   "framework": "vite",
