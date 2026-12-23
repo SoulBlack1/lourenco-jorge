@@ -1,5 +1,5 @@
 import { Link, Navigate } from 'react-router-dom';
-import { ehBackendDemo } from '../lib/backend-demo';
+import { ehBackendDemo } from '../lib/eh-demo';
 import { CASOS_TESTE } from '../lib/pacientes-teste';
 import { useSessao } from '../lib/sessao';
 

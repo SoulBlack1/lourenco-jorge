@@ -1,8 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { gerarDadosExemplo } from '../lib/dados-exemplo';
-import { gerarPacientesTeste } from '../lib/pacientes-teste';
-import { ehBackendDemo } from '../lib/backend-demo';
+import { ehBackendDemo } from '../lib/eh-demo';
 import { problemaDaSenha } from '../lib/senha';
 import { useSessao } from '../lib/sessao';
 import { Aviso, Botao } from '../componentes/ui';
@@ -35,8 +33,8 @@ export function PaginaEntrar() {
     try {
       if (ehBackendDemo(backend)) {
         await backend.entrar('', '');
-        if (exemplo === 'teste') backend.importarExemplo(gerarPacientesTeste());
-        if (exemplo === 'simples') backend.importarExemplo(gerarDadosExemplo());
+        if (exemplo === 'teste') backend.importarExemplo((await import('../lib/pacientes-teste')).gerarPacientesTeste());
+        if (exemplo === 'simples') backend.importarExemplo((await import('../lib/dados-exemplo')).gerarDadosExemplo());
       } else {
         if (!email.trim() || !senha) throw new Error('Preencha e-mail e senha.');
         await backend.entrar(email, senha);

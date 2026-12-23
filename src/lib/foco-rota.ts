@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
+import { simulacao } from './simulacao';
 
 const APP = 'UTIfast';
 
@@ -28,7 +29,8 @@ const TELA_DE_ESCALA = /^(\/escalas|\/pacientes\/[^/]+\/avaliar)\/[^/]+$/;
 export function tituloDaAba(caminho: string, nomeDaEscala?: string | null): string {
   const limpo = caminho.replace(/(.)\/+$/, '$1');
   const tela = TELA_DE_ESCALA.test(limpo) ? nomeDaEscala?.trim() || 'Escala' : TITULOS.find(([rota]) => rota.test(limpo))?.[1];
-  return tela ? `${tela} · ${APP}` : APP;
+  const app = simulacao ? `Simulação · ${APP}` : APP;
+  return tela ? `${tela} · ${app}` : app;
 }
 
 /** Onde está o foco, no que interessa para decidir se ele pode ir para o título da tela nova. */

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { EnvioDrive } from '../../componentes/EnvioDrive';
 import { ErroCarregar } from '../../componentes/ErroCarregar';
 import { baixarTexto, montarCsv } from '../../lib/csv';
 import { mensagemDe } from '../../lib/erros';
@@ -33,17 +34,24 @@ export function AbaPesquisa() {
   const [mensagem, setMensagem] = useState<{ ok: boolean; texto: string } | null>(null);
   const [ocupado, setOcupado] = useState(false);
 
+  /** Confere, registra a exportação e monta o arquivo, para baixar ou para o Drive. */
+  async function gerar() {
+    if (!backend) throw new Error('Entre de novo para exportar.');
+    if (!aprovado) throw new Error('Confirme que o estudo tem aprovação do comitê de ética.');
+    const linhas = await backend.exportarPesquisa({ protocolo, finalidade });
+    anteriores.atualizar();
+    return { nome: `escalas-pesquisa-${new Date().toISOString().slice(0, 10)}.csv`, conteudo: csvPesquisa(linhas), tipo: 'text/csv;charset=utf-8', total: linhas.length };
+  }
+
   async function exportar(e: FormEvent) {
     e.preventDefault();
     if (!backend) return;
     setOcupado(true);
     setMensagem(null);
     try {
-      if (!aprovado) throw new Error('Confirme que o estudo tem aprovação do comitê de ética.');
-      const linhas = await backend.exportarPesquisa({ protocolo, finalidade });
-      baixarTexto(`escalas-pesquisa-${new Date().toISOString().slice(0, 10)}.csv`, csvPesquisa(linhas));
-      setMensagem({ ok: true, texto: `${linhas.length} avaliações exportadas.` });
-      anteriores.atualizar();
+      const arquivo = await gerar();
+      baixarTexto(arquivo.nome, arquivo.conteudo, arquivo.tipo);
+      setMensagem({ ok: true, texto: `${arquivo.total} avaliações exportadas.` });
     } catch (falha) {
       setMensagem({ ok: false, texto: mensagemDe(falha, 'Não foi possível exportar.') });
     } finally {
@@ -82,6 +90,7 @@ export function AbaPesquisa() {
           </p>
         )}
       </form>
+      <EnvioDrive gerar={gerar} desativado={ocupado} />
       <ErroCarregar erro={anteriores.erro} onTentar={anteriores.atualizar} />
       {anteriores.dados && anteriores.dados.length > 0 && (
         <section className="secao" aria-labelledby="titulo-exportacoes">
