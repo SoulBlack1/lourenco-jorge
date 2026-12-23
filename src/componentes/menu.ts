@@ -14,7 +14,7 @@ export interface SecaoMenu extends ItemMenu {
 
 export function secoesDoMenu(coordena: boolean): SecaoMenu[] {
   const secoes: SecaoMenu[] = [
-    { para: '/pacientes', nome: 'Pacientes', icone: 'pacientes', de: /^\/pacientes(\/|$)/, filhos: [{ para: '/pacientes/novo', nome: 'Cadastrar paciente' }] },
+    { para: '/pacientes', nome: 'Pacientes', icone: 'pacientes', de: /^\/pacientes(\/|$)/, filhos: [{ para: '/pacientes/novo', nome: 'Cadastrar paciente' }, { para: '/pacientes?filtro=alta', nome: 'Desfechos por mês' }] },
     { para: '/plantao', nome: 'Plantão', icone: 'plantao', de: /^\/plantao(\/|$)/, filhos: [{ para: '/plantao/imprimir', nome: 'Imprimir as fichas' }] },
     { para: '/unidade', nome: 'Unidade', icone: 'unidade', de: /^\/unidade$/, filhos: [] },
     { para: '/', nome: 'Escalas', icone: 'escalas', de: /^\/$|^\/escalas\/|^\/formularios\//, filhos: [{ para: '/formularios/sbar', nome: 'SBAR em branco' }] },
@@ -28,6 +28,6 @@ export function secoesDoMenu(coordena: boolean): SecaoMenu[] {
 
 /** Página atual entre os filhos. Sem `aba` no endereço, a coordenação mostra a primeira área. */
 export function filhoAtual(secao: SecaoMenu, caminho: string, busca: string): string | null {
-  const aqui = secao.icone === 'coordenacao' ? `${caminho}?aba=${new URLSearchParams(busca).get('aba') ?? AREAS[0].id}` : caminho;
+  const aqui = secao.icone === 'coordenacao' ? `${caminho}?aba=${new URLSearchParams(busca).get('aba') ?? AREAS[0].id}` : caminho === '/pacientes' && new URLSearchParams(busca).get('filtro') === 'alta' ? '/pacientes?filtro=alta' : caminho;
   return secao.filhos.find((f) => f.para === aqui)?.para ?? null;
 }

@@ -1,3 +1,4 @@
+import { versaoBase } from '../escalas/edicao';
 import { validarRespostas } from '../escalas/pontuacao';
 import type { DefinicaoEscala, Respostas } from '../escalas/tipos';
 import type { ArmazenamentoSimples } from './backend-demo';
@@ -38,11 +39,11 @@ export function chaveRascunho(usuarioId: string, pacienteId: string | null, esca
   return `${PREFIXO}${usuarioId}:${pacienteId ?? 'catalogo'}:${escalaId}`;
 }
 
-/** Lê o rascunho se ele ainda serve para esta versão da escala. */
+/** Lê o rascunho se ele ainda serve para esta versão da escala. Texto editado não atrapalha: itens e pontos são os mesmos. */
 export function lerRascunho(chave: string, escala: DefinicaoEscala, onde: ArmazenamentoSimples | null = armazenamento()): Rascunho | null {
   try {
     const r = JSON.parse(onde?.getItem(chave) ?? 'null') as Rascunho | null;
-    if (!r || r.versaoEscala !== escala.versao || !r.idAvaliacao || Object.keys(r.respostas).length + (r.naoTestados?.length ?? 0) === 0) return null;
+    if (!r || versaoBase(r.versaoEscala) !== versaoBase(escala.versao) || !r.idAvaliacao || Object.keys(r.respostas).length + (r.naoTestados?.length ?? 0) === 0) return null;
     validarRespostas(escala, r.respostas);
     return r;
   } catch {

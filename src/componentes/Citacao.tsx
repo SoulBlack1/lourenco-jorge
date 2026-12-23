@@ -1,11 +1,18 @@
 import { formatarReferencia, linkDoi, linkPubmed, ROTULO_PAPEL } from '../escalas/citacao';
+import { todosOsItens } from '../escalas/pontuacao';
 import type { DefinicaoEscala } from '../escalas/tipos';
 
 export function Citacao({ escala }: { escala: DefinicaoEscala }) {
+  const editados = todosOsItens(escala).filter((i) => i.edicao).length;
   return (
     <section className="citacao" aria-labelledby="titulo-citacao">
       <h2 id="titulo-citacao">Autores e referências</h2>
       <p className="direitos">{escala.direitos}</p>
+      {editados > 0 && (
+        <p>
+          <strong>Texto editado pela coordenação</strong> em {editados === 1 ? '1 item' : `${editados} itens`}. Pontos e faixas são os da escala original.
+        </p>
+      )}
       <ul>
         {escala.referencias.map((r) => (
           <li key={r.doi ?? r.titulo}>

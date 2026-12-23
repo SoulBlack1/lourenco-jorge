@@ -7,11 +7,12 @@ import { AbaPacotes } from './AbaPacotes';
 import { AbaPesquisa } from './AbaPesquisa';
 import { AbaReavaliacao } from './AbaReavaliacao';
 import { AbaTempos } from './AbaTempos';
+import { AbaTextos } from './AbaTextos';
 import { AREAS } from './areas';
 import { Abas } from '../../componentes/Abas';
 import { Aviso, Botao } from '../../componentes/ui';
 
-const CONTEUDOS = { equipe: AbaEquipe, conferencia: AbaConferencia, reavaliacao: AbaReavaliacao, faixas: AbaFaixas, pacotes: AbaPacotes, tempos: AbaTempos, pesquisa: AbaPesquisa };
+const CONTEUDOS = { equipe: AbaEquipe, conferencia: AbaConferencia, textos: AbaTextos, reavaliacao: AbaReavaliacao, faixas: AbaFaixas, pacotes: AbaPacotes, tempos: AbaTempos, pesquisa: AbaPesquisa };
 const ABAS = AREAS.map((a) => ({ ...a, Conteudo: CONTEUDOS[a.id] }));
 
 export function PaginaCoordenacao() {

@@ -1,3 +1,4 @@
+import { DESFECHOS } from './desfechos';
 import type { Bundle, BundleEntry, CodeableConcept, Encounter, Observation, Patient } from '@medplum/fhirtypes';
 import { buscarEscala } from '../escalas/registro';
 import { avaliarValor, lerValor, perfilDe } from '../formularios/alertas';
@@ -135,6 +136,7 @@ export function montarFhir({ internacao, fichas, avaliacoes }: PedidoFhir, agora
     class: { system: 'http://terminology.hl7.org/CodeSystem/v3-ActCode', code: 'IMP', display: 'inpatient encounter' },
     subject: { type: 'Patient', reference: url.paciente },
     ...(internacao.entrada && { period: { start: internacao.entrada, ...(internacao.alta && { end: internacao.alta }) } }),
+    ...(internacao.desfecho && { hospitalization: { dischargeDisposition: { text: DESFECHOS[internacao.desfecho].nome } } }),
   };
   return {
     bundle: {

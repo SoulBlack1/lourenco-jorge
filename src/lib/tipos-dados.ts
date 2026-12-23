@@ -1,3 +1,5 @@
+import type { Desfecho, InternacaoDoMes } from './desfechos';
+import type { Edicao, NovaEdicao } from '../escalas/edicao';
 import type { Respostas } from '../escalas/tipos';
 import type { LinkDeAcesso, PessoaNova } from '../formularios/equipe';
 import type { FaixaUnidade, NovaFaixa } from '../formularios/alertas';
@@ -40,6 +42,8 @@ export interface Paciente {
   /** Datas no formato AAAA-MM-DD. */
   dataInternacao: string | null;
   dataAlta: string | null;
+  /** Como terminou a última internação. Vazio com `dataAlta`: tipo não informado. */
+  desfecho?: Desfecho | null;
   criadoEm: string;
 }
 
@@ -50,8 +54,9 @@ export interface Internacao {
   leito: string | null;
   entrada: string | null;
   alta: string | null;
+  desfecho?: Desfecho | null;
   criadoEm: string;
-  altasDesfeitas: { altaAnterior: string; desfeitaEm: string; desfeitaPor: string | null }[];
+  altasDesfeitas: { altaAnterior: string; desfecho?: Desfecho | null; desfeitaEm: string; desfeitaPor: string | null }[];
 }
 
 /** Paciente na lista, com a contagem das avaliações válidas (sem as anuladas). */
@@ -272,7 +277,12 @@ export interface Backend {
 
   /** Internações do paciente, da mais antiga para a mais recente. */
   listarInternacoes(pacienteId: string): Promise<Internacao[]>;
-  registrarAlta(internacaoId: string, data: string): Promise<void>;
+  /** Encerra a internação. Sem tipo, fica como "tipo não informado". */
+  registrarAlta(internacaoId: string, data: string, desfecho?: Desfecho): Promise<void>;
+  /** Completa o tipo de uma saída que ficou sem ele. Para trocar um já informado, desfaça e registre de novo. */
+  informarDesfecho(internacaoId: string, desfecho: Desfecho): Promise<void>;
+  /** Internações que começaram ou terminaram no mês (AAAA-MM). */
+  listarInternacoesDoMes(mes: string): Promise<InternacaoDoMes[]>;
   /** Só na última internação. A data anterior e o autor ficam registrados. */
   desfazerAlta(internacaoId: string): Promise<void>;
   novaInternacao(pacienteId: string, dados: { leito?: string; entrada: string }): Promise<void>;
@@ -292,6 +302,11 @@ export interface Backend {
   /** A conferência mais recente de cada item. */
   listarConferencias(): Promise<Conferencia[]>;
   registrarConferencia(nova: NovaConferencia): Promise<void>;
+
+  /** Todas as edições dos textos das escalas, da mais antiga para a mais nova. Vazio se o banco ainda não tem a tabela. */
+  listarEdicoes(): Promise<Edicao[]>;
+  /** Só a coordenação. A edição anterior continua no histórico. */
+  editarItem(nova: NovaEdicao): Promise<void>;
 
   listarPacotes(): Promise<Pacote[]>;
   /** Sem `id`, cria. */

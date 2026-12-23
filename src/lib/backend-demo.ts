@@ -1,3 +1,6 @@
+import { validarDesfecho, validarMes } from './desfechos';
+import { validarEdicao, type Edicao } from '../escalas/edicao';
+import { escalaOriginal } from '../escalas/registro';
 import { diaDeInternacao } from '../escalas/evolucao';
 import { mesmoConteudo } from './avaliacoes';
 import { validarFaixa, type FaixaUnidade } from '../formularios/alertas';
@@ -53,6 +56,7 @@ interface DadosDemo {
   codigos: Record<string, string>;
   exportacoes: Exportacao[];
   equipe?: MembroEquipe[];
+  edicoes?: Edicao[];
   fichas: (FichaPlantao & { internacaoId: string; anteriorId: string | null })[];
 }
 
@@ -117,6 +121,7 @@ export function criarBackendDemo({ armazenamento, semRede = () => typeof navigat
       leito: ultima?.leito ?? null,
       dataInternacao: ultima?.entrada ?? null,
       dataAlta: ultima?.alta ?? null,
+      desfecho: ultima?.desfecho ?? null,
     };
   }
 
@@ -156,8 +161,8 @@ export function criarBackendDemo({ armazenamento, semRede = () => typeof navigat
   function conferirPeriodo(dados: DadosDemo, i: Internacao) {
     const hoje = diaLocal(agora());
     if (i.entrada && i.entrada > hoje) throw new Error('A data de internação não pode estar no futuro.');
-    if (i.alta && i.alta > hoje) throw new Error('A data de alta não pode estar no futuro.');
-    if (i.entrada && i.alta && i.alta < i.entrada) throw new Error('A data de alta não pode ser anterior à internação.');
+    if (i.alta && i.alta > hoje) throw new Error('A data do desfecho não pode estar no futuro.');
+    if (i.entrada && i.alta && i.alta < i.entrada) throw new Error('A data do desfecho não pode ser anterior à internação.');
     const fora = dados.avaliacoes.some(
       (a) => a.internacaoId === i.id && !a.anulacao && ((i.entrada && diaLocal(a.avaliadoEm) < i.entrada) || (i.alta && diaLocal(a.avaliadoEm) > i.alta)),
     );
@@ -166,6 +171,7 @@ export function criarBackendDemo({ armazenamento, semRede = () => typeof navigat
 
   function novaInternacaoEm(dados: DadosDemo, pacienteId: string, leito: string | null, entrada: string | null): Internacao {
     const outras = dados.internacoes.filter((i) => i.pacienteId === pacienteId);
+    if (outras.some((i) => i.desfecho === 'obito')) throw new Error('Este paciente tem óbito registrado. Se foi engano, desfaça o desfecho antes.');
     if (outras.some((i) => !i.alta)) throw new Error('Este paciente já tem uma internação aberta.');
     if (outras.some((i) => !entrada || i.alta! > entrada)) throw new Error('As datas se sobrepõem a outra internação deste paciente.');
     const nova: Internacao = { id: gerarId(), pacienteId, leito, entrada, alta: null, criadoEm: agora().toISOString(), altasDesfeitas: [] };
@@ -260,14 +266,39 @@ export function criarBackendDemo({ armazenamento, semRede = () => typeof navigat
       return ordenarInternacoes(dados.internacoes.filter((i) => i.pacienteId === pacienteId));
     },
 
-    async registrarAlta(internacaoId, data) {
+    async registrarAlta(internacaoId, data, desfecho) {
       const dados = ler();
       exigirSessao(dados);
       const i = acharInternacao(dados, internacaoId);
-      if (i.alta) throw new Error('Para mudar a data da alta, desfaça a alta e registre de novo.');
-      i.alta = validarData(data, 'Data de alta');
+      if (i.alta) throw new Error('Para mudar a data, desfaça o desfecho e registre de novo.');
+      i.alta = validarData(data, 'Data do desfecho');
+      i.desfecho = desfecho ? validarDesfecho(desfecho) : null;
       conferirPeriodo(dados, i);
       gravar(dados);
+    },
+
+    async informarDesfecho(internacaoId, desfecho) {
+      const dados = ler();
+      exigirSessao(dados);
+      const i = acharInternacao(dados, internacaoId);
+      if (!i.alta) throw new Error('Registre o desfecho com a data.');
+      if (i.desfecho) throw new Error('Para mudar o tipo, desfaça o desfecho e registre de novo.');
+      const depois = ordenarInternacoes(dados.internacoes.filter((x) => x.pacienteId === i.pacienteId)).pop()?.id !== i.id;
+      if (desfecho === 'obito' && depois) throw new Error('Este paciente tem internação depois desta. Confira o tipo.');
+      i.desfecho = validarDesfecho(desfecho);
+      gravar(dados);
+    },
+
+    async listarInternacoesDoMes(mes) {
+      const dados = ler();
+      exigirSessao(dados);
+      const prefixo = `${validarMes(mes)}-`;
+      return dados.internacoes
+        .filter((i) => i.alta?.startsWith(prefixo) || i.entrada?.startsWith(prefixo))
+        .map((i) => {
+          const p = dados.pacientes.find((x) => x.id === i.pacienteId);
+          return { id: i.id, pacienteId: i.pacienteId, prontuario: p?.prontuario ?? '', iniciais: p?.iniciais ?? null, entrada: i.entrada, alta: i.alta, desfecho: i.desfecho ?? null };
+        });
     },
 
     async desfazerAlta(internacaoId) {
@@ -276,10 +307,11 @@ export function criarBackendDemo({ armazenamento, semRede = () => typeof navigat
       const i = acharInternacao(dados, internacaoId);
       if (!i.alta) return;
       if (ordenarInternacoes(dados.internacoes.filter((x) => x.pacienteId === i.pacienteId)).pop()?.id !== i.id) {
-        throw new Error('Só a alta da última internação pode ser desfeita.');
+        throw new Error('Só o desfecho da última internação pode ser desfeito.');
       }
-      i.altasDesfeitas.push({ altaAnterior: i.alta, desfeitaEm: agora().toISOString(), desfeitaPor: profissional.nome });
+      i.altasDesfeitas.push({ altaAnterior: i.alta, desfecho: i.desfecho ?? null, desfeitaEm: agora().toISOString(), desfeitaPor: profissional.nome });
       i.alta = null;
+      i.desfecho = null;
       gravar(dados);
     },
 
@@ -360,6 +392,20 @@ export function criarBackendDemo({ armazenamento, semRede = () => typeof navigat
         ...dados.conferencias.filter((x) => x.escalaId !== c.escalaId || x.escalaVersao !== c.escalaVersao || x.itemId !== c.itemId),
         c,
       ];
+      gravar(dados);
+    },
+
+    async listarEdicoes() {
+      const dados = ler();
+      exigirSessao(dados);
+      return dados.edicoes ?? [];
+    },
+
+    async editarItem(nova) {
+      const dados = ler();
+      const profissional = exigirSessao(dados);
+      const e = validarEdicao(escalaOriginal(nova.escalaId), nova);
+      dados.edicoes = [...(dados.edicoes ?? []), { ...e, ordem: (dados.edicoes?.length ?? 0) + 1, editadoPor: profissional.nome, editadoEm: agora().toISOString() }];
       gravar(dados);
     },
 

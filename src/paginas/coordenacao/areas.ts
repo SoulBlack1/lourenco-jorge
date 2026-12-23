@@ -2,6 +2,7 @@
 export const AREAS = [
   { id: 'equipe', nome: 'Equipe' },
   { id: 'conferencia', nome: 'Conferir textos' },
+  { id: 'textos', nome: 'Editar textos' },
   { id: 'reavaliacao', nome: 'Reavaliação' },
   { id: 'faixas', nome: 'Faixas dos alertas' },
   { id: 'pacotes', nome: 'Pacotes' },

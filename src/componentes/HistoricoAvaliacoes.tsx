@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { formatarNumero } from '../escalas/apresentacao';
 import { formatarDataHora, rotuloDoValor } from '../escalas/evolucao';
 import { itensSemResposta, respostasPorItem, textoSemResposta } from '../escalas/preenchimento';
-import { buscarEscala } from '../escalas/registro';
+import { buscarEscala, buscarEscalaNaVersao } from '../escalas/registro';
 import { mensagemDe } from '../lib/erros';
 import type { AvaliacaoSalva, Profissional } from '../lib/tipos-dados';
 import { Botao, Selo } from './ui';
@@ -58,7 +58,8 @@ function FormularioAnular({ descricao, onConfirmar, onCancelar }: { descricao: s
 
 /** O que foi respondido numa avaliação gravada. Só leitura. */
 function RespostasGravadas({ a }: { a: AvaliacaoSalva }) {
-  const escala = buscarEscala(a.escalaId);
+  // Com o texto que estava na tela naquele dia, mesmo que a coordenação tenha editado depois.
+  const escala = buscarEscalaNaVersao(a.escalaId, a.escalaVersao);
   const { mesmaVersao, linhas } = respostasPorItem(escala, a.escalaVersao, a.respostas);
   return (
     <div className="largura-visivel">
@@ -124,7 +125,8 @@ export function HistoricoAvaliacoes({ avaliacoes, profissional, onAnular }: Prop
               const nome = escala?.sigla ?? escala?.nome ?? a.escalaId;
               const quando = formatarDataHora(new Date(a.avaliadoEm).getTime());
               const colunas = 6;
-              const faltas = escala && escala.versao === a.escalaVersao ? itensSemResposta(escala, a.respostas).length : 0;
+              const daEpoca = buscarEscalaNaVersao(a.escalaId, a.escalaVersao);
+              const faltas = daEpoca ? itensSemResposta(daEpoca, a.respostas).length : 0;
               const linha = (
                 <tr key={a.id} className={a.anulacao ? 'anulada' : undefined}>
                   <td>{quando}</td>

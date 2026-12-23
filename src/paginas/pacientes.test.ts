@@ -103,7 +103,7 @@ describe('painel de evolução do paciente', () => {
     expect(html).toContain('Dinamometria de preensão palmar fica só no gráfico individual');
     expect(html.match(/<svg[^>]*class="grafico-svg"/g)).toHaveLength(2);
     expect(html).toContain('Nova avaliação');
-    expect(html).toContain('Registrar alta');
+    expect(html).toContain('Registrar desfecho');
   });
 
   it('gráfico da escala com faixas desenha as bandas e a tabela de valores', () => {
@@ -137,9 +137,9 @@ describe('painel de evolução do paciente', () => {
         }),
       ),
     );
-    expect(html).toContain('Alta em');
+    expect(html).toContain('Alta para a enfermaria em');
     expect(html).toContain('Nova internação');
-    expect(html).toContain('Desfazer alta');
+    expect(html).toContain('Desfazer desfecho');
     expect(html).toContain('Lançar avaliação atrasada');
     expect(html).not.toContain('Nova avaliação');
   });

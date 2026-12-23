@@ -1,3 +1,4 @@
+import type { Desfecho } from '../lib/desfechos';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { formatarNumero } from '../escalas/apresentacao';
 import {
@@ -21,7 +22,7 @@ import { GraficoEvolucao, Minigrafico, type SerieGrafico } from './GraficoEvoluc
 import { Botao } from './ui';
 
 export interface AcoesPaciente {
-  registrarAlta(internacaoId: string, data: string): Promise<void>;
+  registrarAlta(internacaoId: string, data: string, tipo: Desfecho): Promise<void>;
   desfazerAlta(internacaoId: string): Promise<void>;
   novaInternacao(dados: { leito: string; entrada: string }): Promise<void>;
   anular(avaliacaoId: string, motivo: string): Promise<void>;

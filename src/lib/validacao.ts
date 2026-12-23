@@ -63,7 +63,7 @@ export function validarMudancas(atual: Paciente, mudancas: MudancasPaciente): Mu
   if ('iniciais' in mudancas) limpo.iniciais = validarIniciais(textoOuNulo(mudancas.iniciais));
   if ('dataInternacao' in mudancas) limpo.dataInternacao = validarData(textoOuNulo(mudancas.dataInternacao), 'Data de internação');
   const internacao = 'dataInternacao' in limpo ? limpo.dataInternacao : atual.dataInternacao;
-  if (internacao && atual.dataAlta && atual.dataAlta < internacao) throw new Error('A data de alta não pode ser anterior à internação.');
+  if (internacao && atual.dataAlta && atual.dataAlta < internacao) throw new Error('A data do desfecho não pode ser anterior à internação.');
   return limpo;
 }
 

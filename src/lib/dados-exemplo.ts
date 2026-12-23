@@ -2,6 +2,7 @@ import { calcularPontuacao, ehNumerico, todosOsItens } from '../escalas/pontuaca
 import { buscarEscala } from '../escalas/registro';
 import type { DefinicaoEscala, Respostas } from '../escalas/tipos';
 import { PROFISSIONAL_DEMO } from './backend-demo';
+import type { Desfecho } from './desfechos';
 import type { AvaliacaoSalva, Internacao, Paciente } from './tipos-dados';
 
 /*
@@ -31,7 +32,7 @@ export function respostasDeNivel(escala: DefinicaoEscala, t: number): Respostas 
 }
 
 interface Plano {
-  paciente: Omit<Paciente, 'criadoEm' | 'internacaoId' | 'dataInternacao' | 'dataAlta'> & { internadoHaDias: number; altaHaDias?: number };
+  paciente: Omit<Paciente, 'criadoEm' | 'internacaoId' | 'dataInternacao' | 'dataAlta' | 'desfecho'> & { internadoHaDias: number; altaHaDias?: number };
   /** Dias antes de hoje em que houve avaliação. */
   dias: number[];
   escalas: { id: string; niveis: number[] }[];
@@ -80,6 +81,26 @@ function isoData(d: Date): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+/** Internações já encerradas, sem avaliações: só para a lista por mês da simulação. [entrada, saída] em dias atrás. */
+export function gerarSaidasExemplo(hoje = new Date()): { pacientes: Paciente[]; internacoes: Internacao[]; avaliacoes: AvaliacaoSalva[] } {
+  const casos: [string, number, number, Desfecho | null][] = [
+    ['RA', 14, 3, 'alta_enfermaria'], ['LS', 21, 6, 'obito'], ['TB', 9, 8, 'transferencia'], ['CN', 33, 15, 'alta_hospitalar'],
+    ['VG', 44, 36, 'alta_enfermaria'], ['EP', 52, 38, 'alta_enfermaria'], ['HM', 60, 41, 'obito'], ['DF', 47, 45, null],
+    ['JC', 80, 68, 'alta_enfermaria'], ['NO', 95, 72, 'transferencia'],
+  ];
+  const pacientes: Paciente[] = [];
+  const internacoes: Internacao[] = [];
+  casos.forEach(([iniciais, entrou, saiu, desfecho], n) => {
+    const id = `exemplo-s${n + 1}`;
+    const base = { leito: null, criadoEm: dataLocal(entrou, hoje, 8).toISOString() };
+    const entrada = isoData(dataLocal(entrou, hoje));
+    const alta = isoData(dataLocal(saiu, hoje));
+    pacientes.push({ id, prontuario: `DEMO-01${String(n + 1).padStart(2, '0')}`, iniciais, internacaoId: `${id}-i1`, dataInternacao: entrada, dataAlta: alta, desfecho, ...base });
+    internacoes.push({ id: `${id}-i1`, pacienteId: id, entrada, alta, desfecho, altasDesfeitas: [], ...base });
+  });
+  return { pacientes, internacoes, avaliacoes: [] };
+}
+
 export function gerarDadosExemplo(hoje = new Date()): { pacientes: Paciente[]; internacoes: Internacao[]; avaliacoes: AvaliacaoSalva[] } {
   const pacientes: Paciente[] = [];
   const internacoes: Internacao[] = [];
@@ -92,6 +113,7 @@ export function gerarDadosExemplo(hoje = new Date()): { pacientes: Paciente[]; i
       internacaoId: `${dados.id}-i1`,
       dataInternacao: isoData(dataLocal(internadoHaDias, hoje)),
       dataAlta: altaHaDias === undefined ? null : isoData(dataLocal(altaHaDias, hoje)),
+      desfecho: altaHaDias === undefined ? null : 'alta_enfermaria',
       criadoEm: dataLocal(internadoHaDias, hoje, 8).toISOString(),
     };
     pacientes.push(paciente);
@@ -101,6 +123,7 @@ export function gerarDadosExemplo(hoje = new Date()): { pacientes: Paciente[]; i
       leito: paciente.leito,
       entrada: paciente.dataInternacao,
       alta: paciente.dataAlta,
+      desfecho: paciente.desfecho,
       criadoEm: paciente.criadoEm,
       altasDesfeitas: [],
     });

@@ -3,8 +3,10 @@ import { diaDeInternacao, formatarData, formatarDataHora, textoDias } from '../e
 import { mensagemDe } from '../lib/erros';
 import { mudancasDaInternacao, outrosNoLeito } from '../lib/leito';
 import type { Internacao, MudancasPaciente, Paciente, PacienteNoPlantao } from '../lib/tipos-dados';
+import { DESFECHOS, nomeCurto, TIPOS_DESFECHO, validarDesfecho, type Desfecho } from '../lib/desfechos';
 import type { AcoesPaciente } from './PainelPaciente';
-import { Botao, Filtro, Selo } from './ui';
+import { SeloDesfecho } from './SeloDesfecho';
+import { Botao, Filtro } from './ui';
 
 function paraISO(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
@@ -38,10 +40,12 @@ export function SeletorInternacao({ internacoes, selecionada, onEscolher }: { in
   );
 }
 
-type Painel = 'alta' | 'desfazer' | 'nova' | 'corrigir' | null;
+type Painel = 'alta' | 'tipo' | 'desfazer' | 'nova' | 'corrigir' | null;
 
 /** As do painel, mais a correção da internação aberta. */
 export interface AcoesCabecalho extends AcoesPaciente {
+  /** Completa o tipo de uma saída registrada sem ele. */
+  informarDesfecho?(internacaoId: string, tipo: Desfecho): Promise<void>;
   corrigir?(mudancas: MudancasPaciente): Promise<void>;
   /** Para avisar quando o leito digitado já tem outro paciente. */
   listarInternados?(): Promise<PacienteNoPlantao[]>;
@@ -63,6 +67,7 @@ export function CabecalhoPaciente({ paciente, internacao, ehUltima, hoje, acoes 
   const [aberto, setAberto] = useState<Painel>(null);
   const [data, setData] = useState('');
   const [leito, setLeito] = useState('');
+  const [tipo, setTipo] = useState('');
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [corrigido, setCorrigido] = useState(false);
@@ -74,6 +79,7 @@ export function CabecalhoPaciente({ paciente, internacao, ehUltima, hoje, acoes 
   function abrir(p: Painel) {
     setAberto(p);
     setErro(null);
+    setTipo('');
     setCorrigido(false);
     setData(p === 'corrigir' ? (internacao?.entrada ?? '') : paraISO(hoje));
     setLeito(p === 'corrigir' ? (internacao?.leito ?? '') : '');
@@ -87,6 +93,20 @@ export function CabecalhoPaciente({ paciente, internacao, ehUltima, hoje, acoes 
     await acoes?.corrigir?.(mudancas);
     setCorrigido(true);
   }
+
+  const campoTipo = (
+    <label>
+      Tipo de desfecho
+      <select value={tipo} onChange={(e) => setTipo(e.target.value)} autoFocus required>
+        <option value="">Escolha</option>
+        {TIPOS_DESFECHO.map((t) => (
+          <option key={t} value={t}>
+            {DESFECHOS[t].nome}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 
   const avisoLeito = (
     <p className="texto-confirmar" role="status">
@@ -135,11 +155,11 @@ export function CabecalhoPaciente({ paciente, internacao, ehUltima, hoje, acoes 
           {internacao?.leito && !alta && <li>Leito {internacao.leito}</li>}
           {internacao?.entrada && <li>Internação em {dataCurta(internacao.entrada)}</li>}
           {dia !== null && <li>{alta ? textoDias(dia) : `D${dia} de internação`}</li>}
-          {alta && <li><Selo tom="bom">Alta em {dataCurta(alta)}</Selo></li>}
+          {alta && <li><SeloDesfecho alta={alta} desfecho={internacao?.desfecho} /></li>}
         </ul>
         {internacao?.altasDesfeitas.map((d) => (
           <p key={d.desfeitaEm} className="dica">
-            Alta de {dataCurta(d.altaAnterior)} desfeita em {formatarDataHora(new Date(d.desfeitaEm).getTime())}
+            {nomeCurto(d.desfecho)} de {dataCurta(d.altaAnterior)}: registro desfeito em {formatarDataHora(new Date(d.desfeitaEm).getTime())}
             {d.desfeitaPor && ` por ${d.desfeitaPor}`}.
           </p>
         ))}
@@ -149,7 +169,8 @@ export function CabecalhoPaciente({ paciente, internacao, ehUltima, hoje, acoes 
           {aberto === null && (
             <>
               {alta ? (
-                acoes && (
+                acoes &&
+                internacao.desfecho !== 'obito' && (
                   <Botao tom="primario" onClick={() => abrir('nova')}>
                     Nova internação
                   </Botao>
@@ -177,28 +198,40 @@ export function CabecalhoPaciente({ paciente, internacao, ehUltima, hoje, acoes 
                   Corrigir leito ou data
                 </Botao>
               )}
+              {acoes?.informarDesfecho && alta && !internacao.desfecho && (
+                <Botao onClick={() => abrir('tipo')}>
+                  Informar tipo de desfecho
+                </Botao>
+              )}
               {acoes && (
                 <Botao onClick={() => abrir(alta ? 'desfazer' : 'alta')}>
-                  {alta ? 'Desfazer alta' : 'Registrar alta'}
+                  {alta ? 'Desfazer desfecho' : 'Registrar desfecho'}
                 </Botao>
               )}
             </>
           )}
           {aberto === 'alta' && (
-            <form className="confirmar-alta" aria-label="Registrar alta" onSubmit={(e) => confirmar(e, () => acoes?.registrarAlta(internacao.id, data))}>
+            <form className="confirmar-alta" aria-label="Registrar desfecho" onSubmit={(e) => confirmar(e, async () => acoes?.registrarAlta(internacao.id, data, validarDesfecho(tipo)))}>
+              {campoTipo}
               <label>
-                Data da alta
+                Data do desfecho
                 <input
                   type="date"
                   value={data}
                   min={internacao.entrada ?? undefined}
                   max={paraISO(hoje)}
                   onChange={(e) => setData(e.target.value)}
-                  autoFocus
                   required
                 />
               </label>
-              {botoes('Confirmar alta')}
+              {tipo === 'obito' && <p className="texto-confirmar">Depois do óbito, o paciente não pode ser internado de novo, a menos que o registro seja desfeito.</p>}
+              {botoes('Confirmar desfecho')}
+            </form>
+          )}
+          {aberto === 'tipo' && alta && (
+            <form className="confirmar-alta" aria-label="Informar tipo de desfecho" onSubmit={(e) => confirmar(e, async () => acoes?.informarDesfecho?.(internacao.id, validarDesfecho(tipo)))}>
+              {campoTipo}
+              {botoes('Salvar tipo')}
             </form>
           )}
           {aberto === 'corrigir' && !alta && (
@@ -223,12 +256,12 @@ export function CabecalhoPaciente({ paciente, internacao, ehUltima, hoje, acoes 
             </form>
           )}
           {aberto === 'desfazer' && alta && (
-            <form className="confirmar-alta" aria-label="Desfazer alta" onSubmit={(e) => confirmar(e, () => acoes?.desfazerAlta(internacao.id))}>
+            <form className="confirmar-alta" aria-label="Desfazer desfecho" onSubmit={(e) => confirmar(e, () => acoes?.desfazerAlta(internacao.id))}>
               <p className="texto-confirmar">
-                Use só se a alta de {dataCurta(alta)} foi registrada por engano. A mudança fica registrada em seu nome. Se o paciente voltou
-                ao hospital, use “Nova internação”.
+                Use só se o desfecho de {dataCurta(alta)} foi registrado por engano. A mudança fica registrada em seu nome.
+                {internacao.desfecho !== 'obito' && ' Se o paciente voltou para a UTI, use “Nova internação”.'}
               </p>
-              {botoes('Desfazer alta')}
+              {botoes('Desfazer desfecho')}
             </form>
           )}
           {aberto === 'nova' && alta && (

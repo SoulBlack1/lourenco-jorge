@@ -14,7 +14,9 @@
       "google-drive": false,
       "menu-demonstracao": false,
       "topo-medio": false,
-      "bundle-pav": false
+      "bundle-pav": false,
+      "editor-escalas": false,
+      "desfechos": false
     }
   },
   "framework": "vite",
