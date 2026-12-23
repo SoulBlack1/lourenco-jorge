@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ErroFichaMudou, ErroSemConexao } from './erros';
-import { criarFila, novaChave, VALIDADE_MS, type Cofre, type RegistroCifrado } from './fila-fichas';
+import { criarFila, novaChave, VALIDADE_MARCA_MS, VALIDADE_MS, type Cofre, type Registro, type RegistroCifrado } from './fila-fichas';
 import type { NovaFicha } from './tipos-dados';
 
 const ficha = (id: string, internacaoId = 'i1', evolucao = 'texto livre do plantão'): NovaFicha => ({
   id, pacienteId: 'p1', internacaoId, anteriorId: null, dia: '2026-12-22', turno: '24h', dados: { valores: { evolucao }, exames: [], escalas: {} },
 });
 function montar() {
-  const m = new Map<string, RegistroCifrado>();
+  const m = new Map<string, Registro>();
   const chave = novaChave();
   let t = Date.parse('2026-12-22T12:00:00Z');
   const cofre: Cofre = { chave: () => chave, todos: async () => [...m.values()], por: async (r) => void m.set(r.id, r), tirar: async (id) => void m.delete(id) };
@@ -23,7 +23,7 @@ describe('fila de fichas sem internet', () => {
   it('o conteúdo fica cifrado, e só quem guardou lê', async () => {
     const { m, fila } = montar();
     await fila.guardar('ana', ficha('f1'), 'Leito 3');
-    const r = [...m.values()][0]!;
+    const r = [...m.values()][0] as RegistroCifrado;
     expect(new TextDecoder().decode(r.cifra)).not.toContain('texto livre');
     expect(JSON.stringify(r)).not.toMatch(/texto livre|Leito 3/);
     expect((await (await novaChave()).extractable)).toBe(false);
@@ -80,14 +80,58 @@ describe('fila de fichas sem internet', () => {
     await Promise.all([fila.enviar(b, 'ana'), fila.enviar(b, 'ana')]);
     expect(b.gravadas).toEqual(['f2']);
   });
+  it('vencida perde o conteúdo e deixa só a marca, que some ao dispensar ou em 30 dias', async () => {
+    const { m, fila, passar } = montar();
+    await fila.guardar('ana', ficha('f1'), 'Leito 3');
+    passar(VALIDADE_MS);
+    const b = banco();
+    expect(await fila.enviar(b, 'ana')).toEqual([]);
+    expect(b.gravadas).toEqual([]);
+    expect(await fila.listar('ana')).toEqual([]);
+    expect(await fila.vencidas('bia')).toEqual([]);
+    expect(await fila.vencidas('ana')).toEqual([{ id: 'f1', usuarioId: 'ana', internacaoId: 'i1', pacienteId: 'p1', guardadaEm: expect.any(String), situacao: 'vencida' }]);
+    // Ficha nova da mesma internação não esconde o aviso da que se perdeu.
+    await fila.guardar('ana', ficha('f2'), 'Leito 3');
+    await fila.tirarDaInternacao('ana', 'i1');
+    expect([...m.keys()]).toEqual(['f1']);
+    passar(VALIDADE_MARCA_MS);
+    expect(await fila.vencidas('ana')).toEqual([]);
+    expect(m.size).toBe(0);
+  });
+  it('conflito com a própria tentativa anterior segue sozinho; com versão de outra pessoa, não', async () => {
+    /** Como o banco: uma linha por (internação, anterior), e a anterior tem de existir. */
+    const seq = (...linhas: [string, string | null][]) => ({
+      linhas,
+      salvarFicha: async (f: NovaFicha) => {
+        if (linhas.some(([id]) => id === f.id)) return;
+        if (linhas.some(([, a]) => a === f.anteriorId)) throw new ErroFichaMudou();
+        if (f.anteriorId && !linhas.some(([id]) => id === f.anteriorId)) throw new Error('chave estrangeira');
+        linhas.push([f.id, f.anteriorId]);
+      },
+    });
+    const { fila } = montar();
+    await fila.guardar('ana', ficha('f1'), 'a', ['t0']);
+    await fila.guardar('ana', ficha('f2'), 'a');
+    const minha = seq(['t0', null]);
+    expect(await fila.enviar(minha, 'ana')).toEqual(['f2']);
+    expect(minha.linhas).toEqual([['t0', null], ['f2', 't0']]);
+
+    await fila.guardar('ana', ficha('f3'), 'a', ['t0']);
+    const depois = seq(['t0', null], ['da-bia', 't0']);
+    expect(await fila.enviar(depois, 'ana')).toEqual([]);
+    expect((await fila.listar('ana'))[0]).toMatchObject({ id: 'f3', situacao: 'conflito' });
+    expect(depois.linhas).toHaveLength(2);
+  });
   it('vence em 48 horas, de qualquer pessoa, e sai ao apagar', async () => {
     const { m, fila, passar } = montar();
     await fila.guardar('ana', ficha('f1'), 'a');
     passar(VALIDADE_MS);
     await fila.guardar('bia', ficha('f2', 'i2'), 'b');
     await fila.listar('bia');
-    expect([...m.keys()]).toEqual(['f2']);
+    expect(JSON.stringify(m.get('f1'))).not.toMatch(/cifra|iv/);
     await fila.apagarDe('bia');
+    expect([...m.keys()]).toEqual(['f1']);
+    await fila.apagarDe('ana');
     expect(m.size).toBe(0);
   });
 });

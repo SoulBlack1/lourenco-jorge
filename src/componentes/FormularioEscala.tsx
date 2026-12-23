@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { progressoGeral, progressoPorDominio } from '../escalas/apresentacao';
-import { calcularPontuacao, ehNumerico, pontuacaoMinima, todosOsItens } from '../escalas/pontuacao';
+import { aceitaNaoTestado, resultadoNaTela, textoDoCampoNumerico } from '../escalas/preenchimento';
+import { ehNumerico, pontuacaoMinima, todosOsItens } from '../escalas/pontuacao';
 import type { DefinicaoEscala, Respostas } from '../escalas/tipos';
 import { buscarEscala } from '../escalas/registro';
 import { PrimeiroDiaCti } from './PrimeiroDiaCti';
@@ -14,8 +15,9 @@ import { useBackendAtivo, useCarregar, useSessao } from '../lib/sessao';
 import type { Paciente, Pacote } from '../lib/tipos-dados';
 import { CampoNumerico, CampoOpcoes, legendaDaRegua } from './CampoItem';
 import { SeletorPaciente } from './SeletorPaciente';
-import { PainelResultado, valorResultado } from './PainelResultado';
+import { PainelResultado, resultadoEmTexto, textoNaoTestados, valorResultado } from './PainelResultado';
 import { Aviso, Botao } from './ui';
+import './formulario-escala.css';
 
 function rolarSuave(): ScrollBehavior {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -54,6 +56,8 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
   const [respostas, setRespostas] = useState<Respostas>({});
   /** Itens respondidos pelo app, com a origem do dado. */
   const [automaticos, setAutomaticos] = useState<Record<string, string>>({});
+  /** Itens opcionais que a pessoa marcou como "não foi possível testar". */
+  const [naoTestados, setNaoTestados] = useState<string[]>([]);
   /** Texto digitado nos campos numéricos, para aceitar valores parciais como "12,". */
   const [rascunhos, setRascunhos] = useState<Record<string, string>>({});
   const [observacoes, setObservacoes] = useState('');
@@ -74,16 +78,18 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
   /** Rascunho de antes, esperando a decisão de recuperar ou descartar. */
   const [antigo, setAntigo] = useState(() => (chave ? lerRascunho(chave, escala) : null));
 
-  const resultado = useMemo(() => calcularPontuacao(escala, respostas), [escala, respostas]);
-  const progresso = useMemo(() => progressoGeral(escala, respostas), [escala, respostas]);
-  const porDominio = useMemo(() => new Map(progressoPorDominio(escala, respostas).map((p) => [p.id, p])), [escala, respostas]);
+  const resultado = useMemo(() => resultadoNaTela(escala, respostas, naoTestados), [escala, respostas, naoTestados]);
+  const progresso = useMemo(() => progressoGeral(escala, respostas, naoTestados), [escala, respostas, naoTestados]);
+  const porDominio = useMemo(() => new Map(progressoPorDominio(escala, respostas, naoTestados).map((p) => [p.id, p])), [escala, respostas, naoTestados]);
   const { conferenciaDe, pendentes: textosPendentes } = useConferencias();
   const aConferir = textosPendentes(escala).length;
   const pendentes = useMemo(() => new Set(resultado.itensPendentes), [resultado.itensPendentes]);
   const comSinal = pontuacaoMinima(escala) < 0;
-  const temRespostas = Object.keys(respostas).length > 0;
+  const temRespostas = Object.keys(respostas).length > 0 || naoTestados.length > 0;
   /** O que o app preencheu sozinho não vira rascunho. */
-  const respondeuAlgo = Object.keys(respostas).some((id) => !(id in automaticos));
+  const respondeuAlgo = Object.keys(respostas).some((id) => !(id in automaticos)) || naoTestados.length > 0;
+  /** Acabou de gravar e ainda não começou outra: a tela mostra só a confirmação. */
+  const recemSalva = status?.tipo === 'ok' && !respondeuAlgo;
 
   const pacienteId = pacienteFixo?.id ?? pacienteEscolhido;
   const buscarFonte = !fonte && pacienteId !== '' && ESCALAS_COM_REAPROVEITAMENTO.includes(escala.id);
@@ -128,9 +134,23 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
     return erros;
   }, [rascunhos, itensNumericos]);
 
+  // A hora da avaliação é a de quando se começa a responder, não a de quando a tela foi aberta.
   useEffect(() => {
-    // Enquanto há um rascunho antigo sem decisão, ele não é sobrescrito por um formulário vazio.
-    if (!chave || (antigo && !respondeuAlgo)) return;
+    if (respondeuAlgo) return;
+    const atualizar = () => {
+      if (!document.hidden) setAbertoEm(paraDataHoraLocal(new Date()));
+    };
+    document.addEventListener('visibilitychange', atualizar);
+    return () => document.removeEventListener('visibilitychange', atualizar);
+  }, [respondeuAlgo]);
+
+  useEffect(() => {
+    if (!chave) return;
+    // Enquanto há um rascunho antigo sem decisão, fica guardado o que tiver mais respostas: nem um toque apaga o antigo, nem o antigo impede de guardar o novo.
+    if (antigo && Object.keys(respostas).length < Object.keys(antigo.respostas).length) {
+      gravarRascunho(chave, antigo);
+      return;
+    }
     if (!respondeuAlgo) {
       apagarRascunho(chave);
       return;
@@ -138,22 +158,26 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
     gravarRascunho(chave, {
       versaoEscala: escala.versao,
       respostas,
+      naoTestados,
       avaliadoEm: dataDigitada ?? abertoEm,
       idAvaliacao,
       pacienteId: pacienteFixo ? null : pacienteEscolhido || null,
       salvoEm: new Date().toISOString(),
     });
-  }, [chave, antigo, respondeuAlgo, respostas, dataDigitada, abertoEm, idAvaliacao, pacienteEscolhido, pacienteFixo?.id, escala]);
+  }, [chave, antigo, respondeuAlgo, respostas, naoTestados, dataDigitada, abertoEm, idAvaliacao, pacienteEscolhido, pacienteFixo?.id, escala]);
 
   function recuperar() {
     if (!antigo) return;
     inicio.current = false;
     setRespostas(antigo.respostas);
+    setAutomaticos({});
+    setNaoTestados(antigo.naoTestados ?? []);
+    setStatus(null);
     setRascunhos(
       Object.fromEntries(
         Object.entries(antigo.respostas)
           .filter(([id]) => itensNumericos.has(id))
-          .map(([id, v]) => [id, String(v).replace('.', ',')]),
+          .map(([id, v]) => [id, textoDoCampoNumerico(v)]),
       ),
     );
     setDataDigitada(antigo.avaliadoEm);
@@ -167,8 +191,24 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
     setAntigo(null);
   }
 
-  function responder(itemId: string, pontos: number) {
+  /** Primeira resposta: começa a contar o tempo e fixa a hora da avaliação. */
+  function comecar() {
     inicio.current ??= Date.now();
+    if (!respondeuAlgo) setAbertoEm(paraDataHoraLocal(new Date()));
+  }
+
+  /** Marca ou desmarca "não foi possível testar". Marcar tira a resposta dada. */
+  function alternarNaoTestado(itemId: string) {
+    comecar();
+    setNaoTestados((n) => (n.includes(itemId) ? n.filter((id) => id !== itemId) : [...n, itemId]));
+    setRespostas(({ [itemId]: _tirada, ...resto }) => resto);
+    setStatus(null);
+    setConfirmandoLimpar(false);
+  }
+
+  function responder(itemId: string, pontos: number) {
+    comecar();
+    setNaoTestados((n) => n.filter((id) => id !== itemId));
     setRespostas((atual) => ({ ...atual, [itemId]: pontos }));
     setAutomaticos(({ [itemId]: _trocado, ...resto }) => resto);
     setStatus(null);
@@ -176,7 +216,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
   }
 
   function digitar(itemId: string, texto: string) {
-    inicio.current ??= Date.now();
+    comecar();
     setRascunhos((atual) => ({ ...atual, [itemId]: texto }));
     setStatus(null);
     setConfirmandoLimpar(false);
@@ -197,12 +237,22 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
   function irParaProximoPendente() {
     setMostrarPendentes(true);
     const id = resultado.itensPendentes[0];
-    if (!id) return;
+    if (id) irParaItem(id);
+  }
+
+  function irParaItem(id: string) {
     const alvo = formulario.current?.querySelector<HTMLElement>(`#item-${CSS.escape(id)}`);
     if (!alvo) return;
-    alvo.scrollIntoView({ behavior: rolarSuave(), block: 'center' });
+    alvo.scrollIntoView({ behavior: rolarSuave(), block: alvo.offsetHeight > window.innerHeight * 0.6 ? 'start' : 'center' });
     const campo = alvo.querySelector<HTMLInputElement>('input:not([type="range"])');
     campo?.focus({ preventScroll: true });
+  }
+
+  /** Só leva à parte de gravar, para conferir data, resultado e observações. */
+  function irParaSalvar() {
+    const titulo = formulario.current?.querySelector<HTMLElement>('#titulo-salvar');
+    titulo?.scrollIntoView({ behavior: rolarSuave(), block: 'start' });
+    titulo?.focus({ preventScroll: true });
   }
 
   function limpar() {
@@ -213,6 +263,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
     inicio.current = null;
     setRespostas({});
     setAutomaticos({});
+    setNaoTestados([]);
     setRascunhos({});
     setMostrarPendentes(false);
     setConfirmandoLimpar(false);
@@ -220,8 +271,17 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
   }
 
   async function salvar() {
+    if (salvando) return;
+    // Um valor recusado não pode sumir em silêncio, mesmo num campo opcional.
+    const comErro = todosOsItens(escala).find((i) => erroCampo[i.id]);
+    if (comErro) {
+      irParaItem(comErro.id);
+      setStatus({ tipo: 'erro', texto: `Não salvou: corrija ou apague o valor de “${comErro.enunciado}”.` });
+      return;
+    }
     if (!resultado.completa) {
-      irParaProximoPendente();
+      if (resultado.itensPendentes.length > 0) irParaProximoPendente();
+      else setStatus({ tipo: 'erro', texto: 'Nenhum item foi testado: não há resultado para gravar.' });
       return;
     }
     if (!backend) return;
@@ -238,19 +298,23 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
     try {
       const registro = montarRegistro({ id: idAvaliacao, escala, respostas, pacienteId, observacoes, avaliadoEm: new Date(avaliadoEm), duracaoSegundos: duracaoEmSegundos(inicio.current || null, Date.now()) });
       await backend.salvarAvaliacao(registro);
-      setStatus({ tipo: 'ok', texto: 'Avaliação salva.' });
+      setStatus({ tipo: 'ok', texto: `Avaliação salva. ${escala.sigla ?? escala.nome}: ${resultadoEmTexto(escala, resultado, naoTestados.length)}` });
       setSalvoPara(pacienteId);
       inicio.current = null;
       setRespostas({});
       setAutomaticos({});
+      setNaoTestados([]);
       setRascunhos({});
       setObservacoes('');
       setMostrarPendentes(false);
       setDataDigitada(null);
       setAbertoEm(paraDataHoraLocal(new Date()));
       setIdAvaliacao(crypto.randomUUID());
-      setAntigo(null);
-      if (chave) apagarRascunho(chave);
+      // Um rascunho antigo ainda sem decisão continua oferecido.
+      if (chave) {
+        if (antigo) gravarRascunho(chave, antigo);
+        else apagarRascunho(chave);
+      }
       onSalvo?.(escala.id);
     } catch (e) {
       setJaGravada(e instanceof ErroJaGravada);
@@ -266,6 +330,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
     }
   }
 
+  const quantasAntigas = antigo ? Object.keys(antigo.respostas).length + (antigo.naoTestados?.length ?? 0) : 0;
   const resumo = valorResultado(escala, resultado);
   const proxima = pacote?.escalas.slice(pacote.escalas.indexOf(escala.id) + 1).map(buscarEscala).find((e) => e !== undefined);
 
@@ -279,12 +344,12 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
   return (
     <div className="lancamento">
       <form ref={formulario} className="formulario" onSubmit={(e) => e.preventDefault()} noValidate>
-        {antigo && !temRespostas && (
+        {antigo && (
           <Aviso className="aviso-acao aviso-rascunho" role="status">
             <span>
-              Há {Object.keys(antigo.respostas).length === 1 ? '1 resposta não salva' : `${Object.keys(antigo.respostas).length} respostas não salvas`} de{' '}
+              Há {quantasAntigas === 1 ? '1 resposta não salva' : `${quantasAntigas} respostas não salvas`} de{' '}
               {new Date(antigo.salvoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
-              {pacienteFixo ? ' para este paciente' : ''}.
+              {pacienteFixo ? ' para este paciente' : ''}.{respondeuAlgo && ' Recuperar troca as respostas marcadas agora.'}
             </span>
             <span className="acoes-linha">
               <Botao tom="primario" onClick={recuperar}>
@@ -300,7 +365,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
         {escala.dominios.map((dominio) => {
           const p = porDominio.get(dominio.id);
           return (
-            <fieldset key={dominio.id} className="dominio">
+            <fieldset key={dominio.id} className="dominio" inert={salvando}>
               <legend>
                 <span>{dominio.nome}</span>
                 {p && (
@@ -332,6 +397,8 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
                     origem={automaticos[item.id]}
                     onEscolher={(pontos) => responder(item.id, pontos)}
                     comSinal={comSinal}
+                    onNaoTestado={aceitaNaoTestado(item) ? () => alternarNaoTestado(item.id) : undefined}
+                    naoTestado={naoTestados.includes(item.id)}
                     destacarPendente={destacar}
                     legendaRepetida={acima !== undefined && !ehNumerico(acima) && legendaDaRegua(acima) === legendaDaRegua(item)}
                   />
@@ -342,7 +409,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
         })}
 
         <section className="salvar" aria-labelledby="titulo-salvar">
-          <h2 id="titulo-salvar">Registrar avaliação</h2>
+          <h2 id="titulo-salvar" tabIndex={-1}>Registrar avaliação</h2>
           {pacienteFixo ? (
             <p className="paciente-fixo">
               Paciente: <strong>{pacienteFixo.prontuario ?? '…'}</strong>
@@ -351,30 +418,39 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
             </p>
           ) : (
             backend && (
-              <SeletorPaciente valor={pacienteEscolhido} onEscolher={setPacienteEscolhido} />
+              <div inert={salvando}>
+                <SeletorPaciente valor={pacienteEscolhido} onEscolher={setPacienteEscolhido} />
+              </div>
             )
           )}
           <label>
             Data e hora da avaliação
-            <input type="datetime-local" value={avaliadoEm} max={paraDataHoraLocal(new Date())} onChange={(e) => setDataDigitada(e.target.value)} />
+            <input type="datetime-local" readOnly={salvando} value={avaliadoEm} max={paraDataHoraLocal(new Date())} onChange={(e) => setDataDigitada(e.target.value)} />
           </label>
           <label>
             Observações
-            <textarea value={observacoes} onChange={(e) => setObservacoes(e.target.value)} rows={2} />
+            <textarea readOnly={salvando} value={observacoes} onChange={(e) => setObservacoes(e.target.value)} rows={2} />
             <small>Não escreva o nome do paciente.</small>
           </label>
+          {resultado.completa && (
+            <p className="previa-resultado">
+              <strong>
+                {escala.sigla ?? escala.nome}: {resumo.principal} {resumo.complemento}
+              </strong>
+              {resultado.faixa && !resumo.texto && <span>{resultado.faixa.texto}</span>}
+              {naoTestados.length > 0 && <span>{textoNaoTestados(naoTestados.length)}</span>}
+            </p>
+          )}
           <Botao tom="primario"
-           
-           
             onClick={salvar}
             disabled={!backend || salvando || !pacienteId}
             aria-describedby={!resultado.completa ? 'motivo-salvar' : undefined}
           >
             {salvando ? 'Salvando…' : 'Salvar avaliação'}
           </Botao>
-          {!resultado.completa && backend && (
+          {resultado.itensPendentes.length > 0 && backend && !recemSalva && (
             <p id="motivo-salvar" className="dica">
-              Faltam {resultado.itensPendentes.length} itens obrigatórios. Ao tocar em salvar, o app leva você ao primeiro.
+              {resultado.itensPendentes.length === 1 ? 'Falta 1 item obrigatório' : `Faltam ${resultado.itensPendentes.length} itens obrigatórios`}. Ao tocar em salvar, o app leva você ao primeiro.
             </p>
           )}
           {backend && !pacienteId && <p className="dica">Escolha o paciente para salvar.</p>}
@@ -385,15 +461,11 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
                 : 'Entre no app para salvar a avaliação.'}
             </Aviso>
           )}
-          {status && (
-            <p className={status.tipo === 'ok' ? 'sucesso' : 'erro'} role="status">
-              {status.texto}
-              {status.tipo === 'ok' && salvoPara && !onSalvo && (
-                <>
-                  {' '}
-                  <Link to={`/pacientes/${salvoPara}?escala=${escala.id}`}>Ver a evolução do paciente</Link>
-                </>
-              )}
+          {/* Sempre na tela: região viva que nasce já com o texto pode não ser lida. */}
+          <div role="status">{status && <p className={status.tipo === 'ok' ? 'sucesso' : 'erro'}>{status.texto}</p>}</div>
+          {status?.tipo === 'ok' && salvoPara && !onSalvo && (
+            <p>
+              <Link to={`/pacientes/${salvoPara}?escala=${escala.id}`}>Ver a evolução do paciente</Link>
             </p>
           )}
           {status?.tipo === 'ok' && salvoPara && !onSalvo && !pacote && !pacienteFixo?.dataAlta && (
@@ -440,13 +512,14 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
         </section>
       </form>
 
-      <aside className="painel" aria-label="Resultado da avaliação">
+      <aside className="painel" aria-label="Resultado da avaliação" hidden={recemSalva} inert={salvando}>
         <PainelResultado
           escala={escala}
           resultado={resultado}
           progresso={progresso}
           itensAConferir={aConferir}
           temRespostas={temRespostas}
+          naoTestados={naoTestados.length}
           onProximoPendente={irParaProximoPendente}
           onLimpar={limpar}
           confirmandoLimpar={confirmandoLimpar}
@@ -455,7 +528,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
       </aside>
 
       {/* Em telas estreitas, o resultado fica fixo no rodapé enquanto o avaliador rola os itens. */}
-      <div className="resumo-fixo" aria-hidden="true">
+      {!recemSalva && <div className="resumo-fixo" aria-hidden="true">
         <div className="resumo-fixo-valor">
           <span className="resumo-fixo-rotulo">{escala.pontuacao?.modo === 'soma' || !escala.pontuacao ? 'Escore' : 'Resultado'}</span>
           <strong>{resumo.principal}</strong>
@@ -469,9 +542,11 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
             Próximo ({resultado.itensPendentes.length})
           </Botao>
         ) : (
-          <span className="resumo-fixo-ok">Completo</span>
+          <Botao tom="primario" tabIndex={-1} onClick={irParaSalvar} disabled={salvando}>
+            Conferir e salvar
+          </Botao>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

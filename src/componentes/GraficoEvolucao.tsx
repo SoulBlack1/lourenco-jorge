@@ -15,6 +15,10 @@ export interface PontoGrafico {
   y: number;
   rotulo: string;
   detalhe?: string | null;
+  /** Texto curto sob a data do ponto (ex.: quantas internações entraram na média). */
+  nota?: string;
+  /** Período ainda não terminado: marcador vazado. */
+  emCurso?: boolean;
 }
 
 export interface SerieGrafico {
@@ -25,6 +29,8 @@ export interface SerieGrafico {
   pontos: PontoGrafico[];
   /** Linha em degraus, para resultados que só mudam de estado (ex.: CAM-ICU positiva/negativa). */
   degraus?: boolean;
+  /** Distância (ms) entre dois pontos a partir da qual a linha é interrompida, para não ligar períodos sem dado. */
+  vaoMaximo?: number;
 }
 
 interface Props {
@@ -37,6 +43,8 @@ interface Props {
   altura?: number;
   /** Id da tabela com os mesmos valores, para leitores de tela. */
   idTabela?: string;
+  /** Escreve as datas dos próprios pontos no eixo, com a nota de cada um embaixo. */
+  datasDosPontos?: boolean;
 }
 
 const MARGEM = { topo: 14, direita: 14, base: 30, esquerda: 46 };
@@ -66,7 +74,7 @@ function caber(texto: string, larguraPx: number): string {
   return max <= 1 ? '' : `${texto.slice(0, max - 1).trimEnd()}…`;
 }
 
-export function GraficoEvolucao({ titulo, series, dominioY, formatarY = formatarNumero, bandas = [], altura = 280, idTabela }: Props) {
+export function GraficoEvolucao({ titulo, series, dominioY, formatarY = formatarNumero, bandas = [], altura = 280, idTabela, datasDosPontos = false }: Props) {
   const [ref, largura] = useLargura(640);
   const [ativo, setAtivo] = useState<number | null>(null);
   const idDica = useId();
@@ -76,12 +84,22 @@ export function GraficoEvolucao({ titulo, series, dominioY, formatarY = formatar
   const [y0, y1] = dominioY;
 
   const larguraPlot = Math.max(largura - MARGEM.esquerda - MARGEM.direita, 80);
-  const alturaPlot = altura - MARGEM.topo - MARGEM.base;
+  const base = MARGEM.base + (datasDosPontos ? 18 : 0);
+  const alturaPlot = altura - MARGEM.topo - base;
   const px = (x: number) => MARGEM.esquerda + ((x - x0) / (x1 - x0 || 1)) * larguraPlot;
   const py = (y: number) => MARGEM.topo + (1 - (y - y0) / (y1 - y0 || 1)) * alturaPlot;
 
   const marcasY = useMemo(() => ticksNumericos(y0, y1, altura < 200 ? 3 : 5), [y0, y1, altura]);
-  const marcasX = useMemo(() => ticksDatas(x0, x1, Math.max(2, Math.floor(larguraPlot / 90))), [x0, x1, larguraPlot]);
+  const marcasX = useMemo(() => {
+    if (!datasDosPontos) return ticksDatas(x0, x1, Math.max(2, Math.floor(larguraPlot / 90)));
+    // Da mais recente para trás, pulando as que ficariam uma sobre a outra.
+    const escolhidas: number[] = [];
+    for (const x of [...todosX].reverse()) {
+      const ultima = escolhidas[escolhidas.length - 1];
+      if (ultima === undefined || ((ultima - x) / (x1 - x0 || 1)) * larguraPlot >= 48) escolhidas.push(x);
+    }
+    return escolhidas;
+  }, [x0, x1, larguraPlot, datasDosPontos, todosX]);
   const comAno = new Date(x0).getFullYear() !== new Date(x1).getFullYear();
 
   const pontosAtivos = useMemo(() => {
@@ -175,11 +193,21 @@ export function GraficoEvolucao({ titulo, series, dominioY, formatarY = formatar
             className="eixo"
           />
           {marcasX.map((x) => (
-            <text key={x} x={px(x)} y={altura - 10} textAnchor="middle" className="marca">
+            <text key={x} x={px(x)} y={altura - base + 20} textAnchor="middle" className="marca">
               {formatarData(x, comAno)}
             </text>
           ))}
         </g>
+
+        {datasDosPontos && (
+          <g aria-hidden="true">
+            {series[0]?.pontos.map((p) => p.nota && (
+              <text key={p.x} x={px(p.x)} y={altura - 8} textAnchor="middle" className="marca marca-nota">
+                {p.nota}
+              </text>
+            ))}
+          </g>
+        )}
 
         {xAtivo !== null && (
           <line x1={xAtivo} x2={xAtivo} y1={MARGEM.topo} y2={MARGEM.topo + alturaPlot} className="mira" aria-hidden="true" />
@@ -190,7 +218,7 @@ export function GraficoEvolucao({ titulo, series, dominioY, formatarY = formatar
             const caminho = s.pontos
               .map((p, i) => {
                 const ponto = `${px(p.x).toFixed(1)},${py(p.y).toFixed(1)}`;
-                if (i === 0) return `M${ponto}`;
+                if (i === 0 || (s.vaoMaximo && p.x - s.pontos[i - 1]!.x > s.vaoMaximo)) return `M${ponto}`;
                 // Em degraus: segue no valor anterior até a data nova, depois muda.
                 return s.degraus ? `H${px(p.x).toFixed(1)} V${py(p.y).toFixed(1)}` : `L${ponto}`;
               })
@@ -204,7 +232,7 @@ export function GraficoEvolucao({ titulo, series, dominioY, formatarY = formatar
                     cx={px(p.x)}
                     cy={py(p.y)}
                     r={pontosAtivos.some((a) => a.ponto === p) ? 6 : 4}
-                    className="serie-ponto"
+                    className={p.emCurso ? 'serie-ponto em-curso' : 'serie-ponto'}
                   />
                 ))}
               </g>

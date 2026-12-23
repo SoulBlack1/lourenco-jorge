@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "UTIfast · Fisioterapia na UTI",
+  "short_name": "UTIfast",
+  "lang": "pt-BR",
+  "start_url": "/pacientes",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#001b3c",
+  "theme_color": "#001b3c",
+  "icons": [
+    { "src": "/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icone-recortavel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

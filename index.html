@@ -7,10 +7,28 @@
     <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
     <!-- Sem isto, o iPhone transforma prontuário e resultado de exame em link de telefone. -->
     <meta name="format-detection" content="telephone=no, date=no, address=no" />
+    <!-- Instalação na tela inicial. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icone.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icone-180.png" />
+    <meta name="apple-mobile-web-app-title" content="UTIfast" />
     <title>UTIfast · Fisioterapia na UTI</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Aparece enquanto o app baixa, no lugar da tela branca. O React troca pelo app. Classes de estilos.css. -->
+    <div id="root">
+      <header class="topo">
+        <div class="topo-linha">
+          <span class="topo-marca">
+            <span class="topo-logo" aria-hidden="true">UF</span>
+            <span>UTIfast <span class="topo-sub">Fisioterapia</span></span>
+          </span>
+        </div>
+      </header>
+      <main>
+        <p class="dica" role="status">Carregando…</p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

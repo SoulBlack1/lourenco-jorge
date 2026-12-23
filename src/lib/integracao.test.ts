@@ -4,7 +4,7 @@ import { buscarEscala } from '../escalas/registro';
 import { montarRegistro } from './avaliacoes';
 import { criarBackendSupabase } from './backend-supabase';
 import { ErroFichaMudou, ErroJaGravada, ErroSemConexao } from './erros';
-import { criarFila, novaChave, type RegistroCifrado } from './fila-fichas';
+import { criarFila, novaChave, type Registro } from './fila-fichas';
 
 /*
  * O código real do app contra um PostgREST + Postgres locais, com as migrations aplicadas.
@@ -177,7 +177,7 @@ describe.skipIf(!api)('app contra o banco', () => {
 
   it('fila: a rede cai depois de gravar, a fila confirma sem duplicar; quem chegou depois vira conflito', async () => {
     const p = await caio.criarPaciente({ prontuario: `FILA-${Date.now()}`, leito: 'UTI 9', dataInternacao: iso(3) });
-    const registros = new Map<string, RegistroCifrado>();
+    const registros = new Map<string, Registro>();
     const chave = novaChave();
     const fila = criarFila({ chave: () => chave, todos: async () => [...registros.values()], por: async (r) => void registros.set(r.id, r), tirar: async (id) => void registros.delete(id) });
     const ficha = (anteriorId: string | null, evolucao: string) => ({

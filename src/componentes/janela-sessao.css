@@ -1,0 +1,8 @@
+/* Cobre a tela inteira: embaixo pode haver dado de paciente. */
+/* Escondida, e não desmontada. O navegador torna visível toda janela aberta, por isso a regra repete para ela. */
+.tela-protegida { display: contents; }
+.tela-protegida.coberta, .tela-protegida.coberta dialog { visibility: hidden; }
+.janela-sessao { visibility: visible; }
+.janela-sair.janela-sessao::backdrop { background: var(--fundo, #fff); }
+.janela-sessao input { width: 100%; }
+@media print { body:has(.janela-sessao[open]) { display: none; } }

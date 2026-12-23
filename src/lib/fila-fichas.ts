@@ -11,11 +11,13 @@ import { ErroFichaMudou, ErroSemConexao, mensagemDe } from './erros';
  * Contém dado de saúde. Por isso:
  *   - só guarda quando a pessoa toca no botão;
  *   - o conteúdo fica cifrado (AES-GCM) com uma chave que o navegador não deixa copiar;
- *   - some ao enviar, ao sair do app e depois de 48 horas.
+ *   - some ao enviar, ao sair do app e depois de 48 horas. Da vencida fica só uma marca, sem conteúdo, para a pessoa saber.
  * Isso protege uma cópia do arquivo. Não protege de quem usa o aparelho desbloqueado com a sessão aberta.
  */
 
 export const VALIDADE_MS = 48 * 60 * 60 * 1000;
+/** Quanto tempo a marca de uma ficha vencida espera a pessoa voltar ao app. */
+export const VALIDADE_MARCA_MS = 30 * 24 * 60 * 60 * 1000;
 const TENTATIVAS = 3;
 
 export type SituacaoNaFila = 'aguardando' | 'conflito' | 'recusada';
@@ -27,11 +29,25 @@ interface Etiqueta {
   situacao: SituacaoNaFila;
   motivo: string | null;
   tentativas: number;
+  /** Versões desta ficha já enviadas sem resposta: podem ter chegado ao banco. */
+  tentados?: string[];
 }
 export interface RegistroCifrado extends Etiqueta {
   iv: Uint8Array<ArrayBuffer>;
   cifra: ArrayBuffer;
 }
+/** O que sobra de uma ficha que venceu sem ser enviada. Nada do que foi escrito, nem leito ou prontuário. */
+export interface FichaVencida {
+  id: string;
+  usuarioId: string;
+  internacaoId: string;
+  pacienteId: string | null;
+  guardadaEm: string;
+  situacao: 'vencida';
+}
+export type Registro = RegistroCifrado | FichaVencida;
+const viva = (r: Registro): r is RegistroCifrado => r.situacao !== 'vencida';
+
 export interface FichaNaFila extends Etiqueta {
   ficha: NovaFicha;
   /** Leito ou prontuário, para a pessoa reconhecer. */
@@ -41,8 +57,8 @@ export interface FichaNaFila extends Etiqueta {
 /** Onde os registros ficam: IndexedDB no navegador, memória nos testes. */
 export interface Cofre {
   chave(): Promise<CryptoKey>;
-  todos(): Promise<RegistroCifrado[]>;
-  por(r: RegistroCifrado): Promise<void>;
+  todos(): Promise<Registro[]>;
+  por(r: Registro): Promise<void>;
   tirar(id: string): Promise<void>;
 }
 
@@ -60,30 +76,69 @@ export function criarFila(cofre: Cofre, agora: () => number = Date.now) {
     }
   }
 
-  /** Só as da pessoa. As vencidas, de quem for, são apagadas. */
-  async function listar(usuarioId: string): Promise<FichaNaFila[]> {
-    const vivas: RegistroCifrado[] = [];
+  /** Tira o conteúdo das que passaram do prazo, de quem forem, e deixa a marca no lugar. */
+  async function vencer(): Promise<void> {
     for (const r of await cofre.todos()) {
-      if (agora() - Date.parse(r.guardadaEm) >= VALIDADE_MS) await cofre.tirar(r.id);
-      else if (r.usuarioId === usuarioId) vivas.push(r);
+      const idade = agora() - Date.parse(r.guardadaEm);
+      if (!viva(r)) {
+        if (idade >= VALIDADE_MARCA_MS) await cofre.tirar(r.id);
+      } else if (idade >= VALIDADE_MS) {
+        const pacienteId = (await abrir(r))?.ficha.pacienteId ?? null;
+        await cofre.por({ id: r.id, usuarioId: r.usuarioId, internacaoId: r.internacaoId, pacienteId, guardadaEm: r.guardadaEm, situacao: 'vencida' });
+      }
     }
+  }
+
+  /** Só as da pessoa. */
+  async function listar(usuarioId: string): Promise<FichaNaFila[]> {
+    await vencer();
+    const vivas = (await cofre.todos()).filter(viva).filter((r) => r.usuarioId === usuarioId);
     const abertas = await Promise.all(vivas.sort((a, b) => a.guardadaEm.localeCompare(b.guardadaEm)).map(abrir));
     return abertas.filter((x) => x !== null);
   }
 
-  /** Uma por internação: guardar de novo troca a anterior. */
-  async function guardar(usuarioId: string, ficha: NovaFicha, rotulo: string): Promise<void> {
+  async function vencidas(usuarioId: string): Promise<FichaVencida[]> {
+    await vencer();
+    return (await cofre.todos()).filter((r) => !viva(r)).filter((r) => r.usuarioId === usuarioId);
+  }
+
+  /**
+   * Uma por internação: guardar de novo troca a anterior.
+   * `tentados`: versões que a tela já tentou salvar sem saber se chegaram ao banco.
+   */
+  async function guardar(usuarioId: string, ficha: NovaFicha, rotulo: string, tentados: string[] = []): Promise<void> {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const cifra = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await cofre.chave(), new TextEncoder().encode(JSON.stringify({ ficha, rotulo })));
-    const antigas = (await cofre.todos()).filter((r) => r.usuarioId === usuarioId && r.internacaoId === ficha.internacaoId && r.id !== ficha.id);
+    const antigas = (await cofre.todos()).filter(viva).filter((r) => r.usuarioId === usuarioId && r.internacaoId === ficha.internacaoId && r.id !== ficha.id);
+    const jaTentados = [...new Set([...antigas.flatMap((r) => [...(r.tentados ?? []), r.id]), ...tentados])].filter((id) => id !== ficha.id);
     // Primeiro a nova, depois sai a antiga: se faltar espaço, nada se perde.
-    await cofre.por({ id: ficha.id, usuarioId, internacaoId: ficha.internacaoId, guardadaEm: new Date(agora()).toISOString(), situacao: 'aguardando', motivo: null, tentativas: 0, iv, cifra });
+    await cofre.por({ id: ficha.id, usuarioId, internacaoId: ficha.internacaoId, guardadaEm: new Date(agora()).toISOString(), situacao: 'aguardando', motivo: null, tentativas: 0, tentados: jaTentados, iv, cifra });
     for (const r of antigas) await cofre.tirar(r.id);
   }
 
   async function marcar(id: string, mudanca: Partial<Etiqueta>): Promise<void> {
     const r = (await cofre.todos()).find((x) => x.id === id);
-    if (r) await cofre.por({ ...r, ...mudanca });
+    if (r && viva(r)) await cofre.por({ ...r, ...mudanca });
+  }
+
+  /**
+   * Conflito com uma versão da própria pessoa, que chegou ao banco sem a resposta voltar, não é conflito: a nova entra
+   * depois dela. O banco continua decidindo: ele só aceita se essa versão existir e for a última.
+   */
+  async function gravar(backend: Pick<Backend, 'salvarFicha'>, f: FichaNaFila): Promise<void> {
+    try {
+      await backend.salvarFicha(f.ficha);
+    } catch (e) {
+      if (!(e instanceof ErroFichaMudou)) throw e;
+      for (const anteriorId of [...(f.tentados ?? [])].reverse()) {
+        try {
+          return await backend.salvarFicha({ ...f.ficha, anteriorId });
+        } catch (outro) {
+          if (outro instanceof ErroSemConexao) throw outro;
+        }
+      }
+      throw e;
+    }
   }
 
   async function passar(backend: Pick<Backend, 'salvarFicha'>, usuarioId: string, insistir: boolean): Promise<string[]> {
@@ -91,7 +146,7 @@ export function criarFila(cofre: Cofre, agora: () => number = Date.now) {
     for (const f of await listar(usuarioId)) {
       if (f.situacao === 'conflito' || (f.situacao === 'recusada' && !insistir)) continue;
       try {
-        await backend.salvarFicha(f.ficha);
+        await gravar(backend, f);
       } catch (e) {
         if (e instanceof ErroSemConexao) break;
         if (e instanceof ErroFichaMudou) await marcar(f.id, { situacao: 'conflito', motivo: null });
@@ -110,10 +165,11 @@ export function criarFila(cofre: Cofre, agora: () => number = Date.now) {
 
   return {
     listar,
+    vencidas,
     guardar,
     tirar: (id: string) => cofre.tirar(id),
     async tirarDaInternacao(usuarioId: string, internacaoId: string) {
-      for (const r of await cofre.todos()) if (r.usuarioId === usuarioId && r.internacaoId === internacaoId) await cofre.tirar(r.id);
+      for (const r of await cofre.todos()) if (viva(r) && r.usuarioId === usuarioId && r.internacaoId === internacaoId) await cofre.tirar(r.id);
     },
     async apagarDe(usuarioId: string) {
       for (const r of await cofre.todos()) if (r.usuarioId === usuarioId) await cofre.tirar(r.id);
@@ -174,7 +230,7 @@ export function cofreDoNavegador(nome = 'lourenco-jorge-fila'): Cofre | null {
       await pedir(db.transaction('chaves', 'readwrite').objectStore('chaves').add(nova, 'v1')).catch(() => undefined);
       return (await ler())!;
     },
-    todos: async () => pedir((await abrir()).transaction('fichas').objectStore('fichas').getAll() as IDBRequest<RegistroCifrado[]>),
+    todos: async () => pedir((await abrir()).transaction('fichas').objectStore('fichas').getAll() as IDBRequest<Registro[]>),
     por: (r) => gravar((loja) => loja.put(r)),
     tirar: (id) => gravar((loja) => loja.delete(id)),
   };

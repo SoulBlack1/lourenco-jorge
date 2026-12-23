@@ -1,9 +1,28 @@
-/** O servidor não respondeu: rede fora, tempo esgotado. Não quer dizer que a sessão acabou nem que nada foi gravado. */
+/** Códigos que o próprio app põe na resposta (ver `buscarComPrazo`), no lugar do código do banco. */
+export const SERVIDOR_FORA = 'APP_SERVIDOR_FORA';
+export const SEM_SESSAO = 'APP_SEM_SESSAO';
+
+/** O servidor não respondeu: rede fora, servidor fora do ar, tempo esgotado. Não quer dizer que a sessão acabou nem que nada foi gravado. */
 export class ErroSemConexao extends Error {
   constructor(mensagem = 'Sem conexão com o servidor. Verifique a rede e tente de novo.') {
     super(mensagem);
     this.name = 'ErroSemConexao';
   }
+}
+
+/**
+ * Falhas que passam sozinhas, com o texto para a pessoa. Não são recusa do banco: a ficha pode ser guardada no aparelho
+ * e a fila tenta de novo sem contar tentativa.
+ */
+export function falhaPassageira(codigo: string | undefined): ErroSemConexao | null {
+  if (codigo === SERVIDOR_FORA) return new ErroSemConexao('O servidor está fora do ar agora. Espere um pouco e tente de novo.');
+  // 57014: o banco passou do tempo e desfez o pedido.
+  if (codigo === '57014') return new ErroSemConexao('O banco demorou demais para responder. Espere um pouco e tente de novo.');
+  // PGRST301 e PGRST303: token vencido ou recusado.
+  if (codigo === SEM_SESSAO || codigo === 'PGRST301' || codigo === 'PGRST303') {
+    return new ErroSemConexao('Não deu para confirmar o seu acesso agora. Espere alguns segundos e tente de novo. Se continuar, entre de novo no app.');
+  }
+  return null;
 }
 
 /** A primeira tentativa de salvar foi gravada, e as respostas da tela mudaram depois dela. */

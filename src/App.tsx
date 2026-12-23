@@ -5,6 +5,7 @@ import { ProvedorVisual } from './componentes/ui';
 import { RotaProtegida } from './componentes/RotaProtegida';
 import { Topo } from './componentes/Topo';
 import { ProvedorFila } from './lib/fila';
+import { useFocoNaRota } from './lib/foco-rota';
 import { backendPadrao, ProvedorSessao } from './lib/sessao';
 import { ListaEscalas } from './paginas/ListaEscalas';
 import { ListaPacientes } from './paginas/ListaPacientes';
@@ -25,6 +26,7 @@ import { PaginaUnidade } from './paginas/PaginaUnidade';
 
 function Casca() {
   const [backend] = useState(backendPadrao);
+  useFocoNaRota();
   return (
     <ProvedorSessao backend={backend}>
       <ProvedorFila>

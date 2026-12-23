@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import {
   formatarNumero,
   posicaoNaRegua,
@@ -16,11 +17,24 @@ interface Props {
   /** Quantos itens desta escala têm texto ainda não conferido na ficha oficial. */
   itensAConferir: number;
   temRespostas: boolean;
+  /** Itens marcados como não testados. */
+  naoTestados: number;
   onProximoPendente: () => void;
   onLimpar: () => void;
   confirmandoLimpar: boolean;
   onCancelarLimpar: () => void;
 }
+
+/** Resultado em uma linha, para o leitor de tela e para a confirmação de que salvou. */
+export function resultadoEmTexto(escala: DefinicaoEscala, resultado: ResultadoPontuacao, naoTestados: number): string {
+  const v = valorResultado(escala, resultado);
+  const partes = [[v.principal, v.complemento].filter(Boolean).join(' ')];
+  if (resultado.faixa && escala.pontuacao?.modo !== 'regra') partes.push(resultado.faixa.texto.replace(/\.$/, ''));
+  if (naoTestados > 0) partes.push(textoNaoTestados(naoTestados));
+  return `${partes.join('. ')}.`;
+}
+
+export const textoNaoTestados = (n: number) => (n === 1 ? '1 item não testado' : `${n} itens não testados`);
 
 /** Valor principal do resultado, com a mesma regra de exibição da tela anterior. */
 export function valorResultado(escala: DefinicaoEscala, resultado: ResultadoPontuacao) {
@@ -46,6 +60,7 @@ export function PainelResultado({
   progresso,
   itensAConferir,
   temRespostas,
+  naoTestados,
   onProximoPendente,
   onLimpar,
   confirmandoLimpar,
@@ -58,37 +73,44 @@ export function PainelResultado({
   const regua = reguaDeFaixas(escala);
   const posicao = temRespostas ? posicaoNaRegua(escala, resultado.total) : null;
   const pendentes = resultado.itensPendentes.length;
-  const soOpcionais = progresso.obrigatorios === 0;
+  const manter = useRef<HTMLButtonElement>(null);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const confirmavaAntes = useRef(false);
+  // O botão que tinha o foco some da tela; o foco vai para um lugar previsível.
+  useEffect(() => {
+    if (confirmandoLimpar) manter.current?.focus();
+    else if (confirmavaAntes.current && (document.activeElement === document.body || !document.activeElement)) titulo.current?.focus();
+    confirmavaAntes.current = confirmandoLimpar;
+  }, [confirmandoLimpar]);
 
   return (
     <section className="painel-resultado" aria-labelledby="titulo-resultado">
       <div className="painel-topo">
-        <h2 id="titulo-resultado" className="painel-rotulo">
+        <h2 id="titulo-resultado" ref={titulo} tabIndex={-1} className="painel-rotulo">
           {rotulo}
           {parcial && <Selo className="selo-parcial">parcial</Selo>}
         </h2>
-        <p className={`painel-valor${valor.texto ? ' texto' : ''}${resultado.completa ? ' completo' : ''}`} aria-live="polite" aria-atomic="true">
+        <p className={`painel-valor${valor.texto ? ' texto' : ''}${resultado.completa ? ' completo' : ''}`}>
           <strong>{valor.principal}</strong>
           {valor.complemento && <span className="painel-complemento"> {valor.complemento}</span>}
         </p>
         {resultado.completa && resultado.faixa && modo !== 'regra' && (
-          <p className="painel-faixa" aria-live="polite">
+          <p className="painel-faixa">
             {resultado.faixa.texto}
           </p>
         )}
+        {naoTestados > 0 && <p className="dica">{textoNaoTestados(naoTestados)}: não somam ponto.</p>}
+        {/* Sempre na tela: região viva que nasce já com o texto pode não ser lida. */}
+        <p className="visualmente-oculto" role="status">
+          {temRespostas && `${rotulo}${parcial ? ' parcial' : ''}: ${resultadoEmTexto(escala, resultado, naoTestados)}`}
+        </p>
       </div>
 
       <div className="progresso">
         <div className="progresso-texto">
-          {soOpcionais ? (
-            <span>
-              {progresso.respondidos} de {progresso.total} itens respondidos · todos opcionais
-            </span>
-          ) : (
-            <span>
-              {progresso.obrigatoriosRespondidos} de {progresso.obrigatorios} itens obrigatórios
-            </span>
-          )}
+          <span>
+            {progresso.obrigatoriosRespondidos} de {progresso.obrigatorios} itens obrigatórios
+          </span>
         </div>
         <div
           className="barra-progresso"
@@ -104,8 +126,10 @@ export function PainelResultado({
           <Botao tom="primario" largo onClick={onProximoPendente}>
             Ir para o próximo item pendente ({pendentes})
           </Botao>
-        ) : (
+        ) : resultado.completa ? (
           <p className="tudo-respondido">Todos os itens obrigatórios respondidos.</p>
+        ) : (
+          <p className="dica">Nenhum item testado: não há resultado para gravar.</p>
         )}
       </div>
 
@@ -171,7 +195,7 @@ export function PainelResultado({
             <Botao tom="perigo" onClick={onLimpar}>
               Apagar
             </Botao>
-            <Botao onClick={onCancelarLimpar}>
+            <Botao ref={manter} onClick={onCancelarLimpar}>
               Manter
             </Botao>
           </div>

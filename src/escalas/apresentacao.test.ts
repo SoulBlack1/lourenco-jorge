@@ -66,10 +66,10 @@ describe('progresso', () => {
     expect(p.every((d) => !d.completo && d.respondidos === 0)).toBe(true);
   });
 
-  it('escala só com itens opcionais (Cornell) mede o progresso por todos os itens', () => {
+  it('item não testável (Cornell) conta quando tem resposta ou marca de não testado', () => {
     const cornell = escala('cornell');
-    expect(progressoGeral(cornell, {})).toMatchObject({ obrigatorios: 0, completo: true, fracao: 0 });
-    expect(progressoGeral(cornell, { ansiedade: 1 }).respondidos).toBe(1);
+    expect(progressoGeral(cornell, {})).toMatchObject({ obrigatorios: 19, completo: false, fracao: 0 });
+    expect(progressoGeral(cornell, { ansiedade: 1 }, ['tristeza']).respondidos).toBe(2);
   });
 });
 

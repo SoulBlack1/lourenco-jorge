@@ -13,6 +13,8 @@ const PREFIXO = 'lourenco-jorge:rascunho:v1:';
 export interface Rascunho {
   versaoEscala: string;
   respostas: Respostas;
+  /** Itens marcados como não testados. Ausente em rascunho de versão anterior do app. */
+  naoTestados?: string[];
   /** Valor do campo de data e hora; nulo quando o profissional não mexeu nele. */
   avaliadoEm: string | null;
   /** Id da avaliação: reenviar depois de recarregar não duplica. */
@@ -39,7 +41,7 @@ export function chaveRascunho(usuarioId: string, pacienteId: string | null, esca
 export function lerRascunho(chave: string, escala: DefinicaoEscala, onde: ArmazenamentoSimples | null = armazenamento()): Rascunho | null {
   try {
     const r = JSON.parse(onde?.getItem(chave) ?? 'null') as Rascunho | null;
-    if (!r || r.versaoEscala !== escala.versao || !r.idAvaliacao || Object.keys(r.respostas).length === 0) return null;
+    if (!r || r.versaoEscala !== escala.versao || !r.idAvaliacao || Object.keys(r.respostas).length + (r.naoTestados?.length ?? 0) === 0) return null;
     validarRespostas(escala, r.respostas);
     return r;
   } catch {

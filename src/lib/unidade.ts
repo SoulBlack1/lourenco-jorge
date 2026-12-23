@@ -1,4 +1,5 @@
-import type { AvaliacaoSalva, Internacao, PainelUnidade } from './tipos-dados';
+import { camposPlantao, lerVarias } from '../formularios/plantao';
+import type { AvaliacaoSalva, Internacao, PacienteNoPlantao, PainelUnidade } from './tipos-dados';
 import { diaLocal } from './validacao';
 
 /*
@@ -71,4 +72,29 @@ export function resumirUnidade(
       };
     }),
   };
+}
+
+export interface CargaDaUnidade {
+  /** Internados com ficha de hoje: só estes entram nas contagens. */
+  comFicha: number;
+  suporte: { nome: string; n: number }[];
+  mobilidade: { nome: string; n: number }[];
+}
+
+/**
+ * O que as fichas de hoje dizem da unidade, na ordem em que as opções aparecem na ficha.
+ * Ficha de outro dia fica de fora: o suporte de ontem pode não ser mais o de agora.
+ * Na mobilidade, o paciente conta uma vez, pelo maior nível marcado.
+ */
+export function cargaDaUnidade(lista: PacienteNoPlantao[], hoje: string): CargaDaUnidade {
+  const fichas = lista.flatMap((p) => (p.ficha?.dia === hoje ? [p.ficha.dados.valores] : []));
+  const contar = (campo: string, ler: (texto: string) => string[]) => {
+    const c = camposPlantao.find((x) => x.id === campo);
+    const opcoes = c && 'opcoes' in c ? c.opcoes : [];
+    const escolhidas = fichas.map((v) => opcoes.filter((o) => ler(v[campo] ?? '').includes(o)).at(-1));
+    return [...opcoes, undefined]
+      .map((o) => ({ nome: o ?? 'Não informado na ficha', n: escolhidas.filter((e) => e === o).length }))
+      .filter((x) => x.n > 0);
+  };
+  return { comFicha: fichas.length, suporte: contar('suporte', (t) => [t]), mobilidade: contar('mobilidade', lerVarias) };
 }

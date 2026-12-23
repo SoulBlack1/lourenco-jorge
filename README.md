@@ -107,7 +107,7 @@ Respostas de uma avaliação anterior não são copiadas para a nova. Regra nova
 
 ## Ficha sem internet
 
-Se salvar a ficha falhar por falta de rede, a pessoa pode guardá-la no aparelho (`src/lib/fila-fichas.ts`). O envio é automático quando a rede volta, **com o app aberto**. O conteúdo fica cifrado no IndexedDB e some ao enviar, ao sair e depois de 48 horas. Se outra pessoa salvou antes, a fila não envia: quem escreveu decide na ficha.
+Se salvar a ficha falhar por falta de rede, a pessoa pode guardá-la no aparelho (`src/lib/fila-fichas.ts`). O envio é automático quando a rede volta, **com o app aberto**. O conteúdo fica cifrado no IndexedDB e some ao enviar, ao sair e depois de 48 horas; da vencida fica só uma marca sem conteúdo, para o app avisar que ela não foi enviada. Se outra pessoa salvou antes, a fila não envia: quem escreveu decide na ficha.
 
 Limites: abrir ou recarregar o app sem rede ainda não funciona, e as avaliações por escala não entram na fila. A cifra não protege um aparelho desbloqueado com a sessão aberta.
 
@@ -134,7 +134,7 @@ Itens cujo texto ainda não foi conferido na fonte levam `textoConferido: false`
 
 ## Login, pacientes e evolução
 
-- **Entrar** (`/entrar`): e-mail e senha do Supabase Auth, com “Esqueci minha senha” (link por e-mail que abre `/redefinir-senha`). Não há cadastro aberto: a coordenação cria o usuário e libera o acesso. Quem entrou mas ainda não foi liberado vê “Acesso aguardando liberação”. Todas as outras telas exigem login.
+- **Entrar** (`/entrar`): e-mail e senha do Supabase Auth, com “Esqueci minha senha” (link por e-mail que abre `/redefinir-senha`; quem tem duas etapas digita o código antes). Não há cadastro aberto: a coordenação cria o usuário e libera o acesso. Quem entrou mas ainda não foi liberado vê “Acesso aguardando liberação”. Todas as outras telas exigem login.
 - **Pacientes** (`/pacientes`): lista de 50 em 50, da avaliação mais recente para a mais antiga, com busca por prontuário, leito ou iniciais e filtro internados / com alta / todos, feitos no banco (view `resumo_pacientes`). O paciente é identificado pelo prontuário; o app não guarda nome (iniciais opcionais, até 4 letras).
 - **Paciente** (`/pacientes/:id`): mostra uma internação por vez, abrindo na última; com mais de uma, há um seletor. Traz **resumo por escala**, **evolução por escala**, **visão combinada** (em % da faixa de cada escala) e **histórico**. Variações são calculadas dentro da internação.
 - **Alta e reinternação**: “Registrar alta”, “Nova internação” (se o paciente voltou) e “Desfazer alta” (só na última, para alta registrada por engano; a data anterior e o autor ficam registrados).
@@ -156,12 +156,14 @@ Itens cujo texto ainda não foi conferido na fonte levam `textoConferido: false`
 - **Texto SBAR** (`/pacientes/:id/sbar`): SBAR já com leito, dia de internação, últimos resultados e o que está atrasado, para revisar e copiar.
 - **Melhora ou piora**: `src/escalas/sentido.ts` diz se subir é bom ou ruim em cada escala, a partir do resumo de interpretação dela. RASS, Ramsay e WIfI ficam neutras. A diferença mínima aparece só onde a escala já cita a fonte (Perme e FSS-ICU).
 - **Coordenação** (`/coordenacao`, exige verificação em duas etapas): cadastrar profissionais por e-mail e controlar papel e acesso (aba Equipe), conferir textos com a ficha oficial, definir prazos de reavaliação, montar pacotes de escalas, ver o tempo de preenchimento e exportar para pesquisa.
-- **Minha conta** (`/conta`): verificação em duas etapas por aplicativo autenticador. Quem ativa só acessa os dados com o código, e isso é garantido no banco. Celular perdido: um administrador remove o fator em Authentication → Users no painel do Supabase.
+- **Minha conta** (`/conta`): verificação em duas etapas por aplicativo autenticador. Quem ativa só acessa os dados com o código, e isso é garantido no banco. Celular perdido: um administrador remove o fator em Authentication → Users no painel do Supabase. Na mesma tela dá para trocar a senha (pede a atual) e sair dos outros aparelhos.
+- **Sair** vale só para o aparelho em uso e funciona sem rede. Nesse caso o servidor não é avisado, mas a sessão some do aparelho.
 - **Piloto**: roteiro em `docs/piloto.md`.
 
 ### Rede instável
 
 - Falha ao verificar a sessão não tira ninguém da tela: o app avisa e tenta de novo quando a rede volta. Só vai para o login quem está mesmo sem sessão.
+- Se a sessão for encerrada com o app aberto, a tela fica coberta e o app pede a senha (ou o código) da mesma pessoa; o que estava preenchido continua. Nada disso é gravado no aparelho. Sair em uma aba fecha as outras.
 - As respostas ainda não salvas ficam num rascunho em `sessionStorage`, por profissional, paciente e escala, sem as observações. Some ao salvar, ao sair e quando outra pessoa entra na mesma aba.
 - Cada avaliação nasce com um id no aparelho. Reenviar com o mesmo id confirma a gravação em vez de duplicar; se as respostas mudaram depois da primeira tentativa, o app avisa.
 
@@ -192,6 +194,8 @@ Depois da fase 1:
 9. `20261222001915_fichas_plantao.sql`: tabela `fichas_plantao`, só de inserção, e view `plantao_atual`.
 
 `20261222233134_equipe.sql`, aplicada em 22/12/2026: aba Equipe e registro `mudancas_equipe`. Ela anda junto com a Edge Function `supabase/functions/equipe`, publicada com `verify_jwt = false`, porque quem confere o acesso é o banco. A chave secreta só existe dentro da função e só gera links. O link é pessoal, de uso único, e só sai para quem ainda não criou a senha.
+
+`20261223121000_painel_rapido.sql`, ainda não aplicada: a tela Unidade responde rápido com muitas avaliações, com o mesmo resultado. O site funciona sem ela.
 
 Antes da fase 1, os dados foram copiados para o schema `copia_antes_fase1`, que a API não expõe; apague-o quando a fase 1 estiver estável.
 
@@ -243,3 +247,10 @@ O app usa o [Astryx](https://astryx.atmeta.com), o design system aberto da Meta 
 - `vite.podar-css.ts`: no build, tira do CSS do Astryx as regras de componentes que o app não usa.
 - Continuam próprios: a régua das escalas, o resultado, a tabela de exames, os gráficos, a ficha impressa e os campos de formulário, todos com as mesmas cores e medidas.
 
+## Migrations à espera de autorização
+
+O site funciona sem elas; cada uma melhora um ponto:
+
+- `20261222230000_faixas_e_exportacao.sql`: faixas da unidade e exportação FHIR.
+- `20261223120000_ficha_atual.sql`: na lista e na impressão, a ficha atual passa a ser a do dia mais recente, e não a última salva.
+- `20261223121000_painel_rapido.sql`: a tela Unidade abre rápido com muitas avaliações (mesmo resultado).

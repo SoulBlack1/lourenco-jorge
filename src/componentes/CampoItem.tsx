@@ -1,7 +1,7 @@
 import { formatarNumero, formatarPontosOpcao, layoutOpcoes, passoNumerico } from '../escalas/apresentacao';
 import type { ItemNumerico, ItemOpcoes } from '../escalas/tipos';
 import type { Conferencia } from '../lib/tipos-dados';
-import { Selo } from './ui';
+import { Filtro, Selo } from './ui';
 
 interface CabecalhoProps {
   numero: string;
@@ -68,13 +68,16 @@ interface CampoOpcoesProps {
   /** A escala tem pontos negativos (ex.: RASS): mostra o sinal de + nas opções positivas. */
   comSinal: boolean;
   destacarPendente: boolean;
+  /** Presente só em item que pode não ser testável: marca ou desmarca, e tira a resposta dada. */
+  onNaoTestado?: () => void;
+  naoTestado?: boolean;
   /** A legenda é igual à do item de cima: no celular, só o grau escolhido fica à vista. */
   legendaRepetida?: boolean;
 }
 
 export const legendaDaRegua = (item: ItemOpcoes) => (layoutOpcoes(item) === 'regua' ? item.opcoes.map((o) => `${o.rotulo} ${o.descricao ?? ''}`).join('|') : '');
 
-export function CampoOpcoes({ item, conferencia, valor, origem, onEscolher, comSinal, destacarPendente, legendaRepetida }: CampoOpcoesProps) {
+export function CampoOpcoes({ item, conferencia, valor, origem, onEscolher, comSinal, destacarPendente, legendaRepetida, onNaoTestado, naoTestado = false }: CampoOpcoesProps) {
   const rotuloId = `rotulo-${item.id}`;
   const avisoId = `pendente-${item.id}`;
   const layout = layoutOpcoes(item);
@@ -85,7 +88,7 @@ export function CampoOpcoes({ item, conferencia, valor, origem, onEscolher, comS
       role="radiogroup"
       aria-labelledby={rotuloId}
       aria-describedby={destacarPendente ? avisoId : undefined}
-      aria-required={!item.opcional}
+      aria-required={!item.opcional || !!onNaoTestado}
     >
       <CabecalhoItem
         numero={item.numero}
@@ -94,7 +97,7 @@ export function CampoOpcoes({ item, conferencia, valor, origem, onEscolher, comS
         textoConferido={item.textoConferido}
         conferencia={conferencia}
         respondido={valor !== undefined}
-        opcional={item.opcional}
+        opcional={item.opcional && !onNaoTestado}
         instrucao={item.instrucao}
         origem={origem}
       />
@@ -142,9 +145,16 @@ export function CampoOpcoes({ item, conferencia, valor, origem, onEscolher, comS
             ))}
         </div>
       )}
+      {onNaoTestado && (
+        <div className="nao-testado">
+          <Filtro ligado={naoTestado} onLigar={onNaoTestado}>
+            Não foi possível testar
+          </Filtro>
+        </div>
+      )}
       {destacarPendente && (
         <p id={avisoId} className="aviso-pendente">
-          Escolha uma opção.
+          {onNaoTestado ? 'Escolha uma opção ou marque que não foi possível testar.' : 'Escolha uma opção.'}
         </p>
       )}
     </div>

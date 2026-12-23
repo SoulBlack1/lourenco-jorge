@@ -2,8 +2,10 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { ErroCarregar } from '../componentes/ErroCarregar';
 import { EvolucaoPlantao } from '../componentes/EvolucaoPlantao';
 import { ExportarFhir } from '../componentes/ExportarFhir';
+import type { AcoesCabecalho } from '../componentes/InternacaoPaciente';
 import { PainelPaciente } from '../componentes/PainelPaciente';
 import { useBackendAtivo, useCarregar, useSessao } from '../lib/sessao';
+import type { MudancasPaciente } from '../lib/tipos-dados';
 import { Trilha } from '../componentes/ui';
 
 export function PaginaPaciente() {
@@ -32,6 +34,18 @@ export function PaginaPaciente() {
     };
   }
 
+  const acoes: AcoesCabecalho | undefined = backend
+    ? {
+        registrarAlta: acao((id: string, data: string) => backend.registrarAlta(id, data)),
+        desfazerAlta: acao((id: string) => backend.desfazerAlta(id)),
+        novaInternacao: acao((dados: { leito: string; entrada: string }) => backend.novaInternacao(pacienteId, dados)),
+        anular: acao((id: string, motivo: string) => backend.anularAvaliacao(id, motivo)),
+        corrigir: acao(async (mudancas: MudancasPaciente) => void (await backend.atualizarPaciente(pacienteId, mudancas))),
+        listarInternados: () => backend.listarPlantao(),
+        altaAnterior: internacoes.dados?.at(-2)?.alta,
+      }
+    : undefined;
+
   return (
     <main id="conteudo" className="pagina-paciente">
       <Trilha itens={[{ para: '/pacientes', nome: 'Pacientes' }]} />
@@ -53,16 +67,7 @@ export function PaginaPaciente() {
             escalaInicial={parametros.get('escala') ?? undefined}
             profissional={estado.tipo === 'ativo' ? estado.profissional : undefined}
             evolucaoPlantao={(internacaoId) => <EvolucaoPlantao key={internacaoId} pacienteId={pacienteId} internacaoId={internacaoId} />}
-            acoes={
-              backend
-                ? {
-                    registrarAlta: acao((id: string, data: string) => backend.registrarAlta(id, data)),
-                    desfazerAlta: acao((id: string) => backend.desfazerAlta(id)),
-                    novaInternacao: acao((dados: { leito: string; entrada: string }) => backend.novaInternacao(pacienteId, dados)),
-                    anular: acao((id: string, motivo: string) => backend.anularAvaliacao(id, motivo)),
-                  }
-                : undefined
-            }
+            acoes={acoes}
           />
           {estado.tipo === 'ativo' && estado.profissional.papel === 'coordenador' && estado.duasEtapas !== false && <ExportarFhir key={`fhir-${pacienteId}`} internacoes={internacoes.dados} avaliacoes={avaliacoes.dados} />}
           </>

@@ -5,7 +5,8 @@ import { validarFaixa, type FaixaUnidade, type Grupo } from '../formularios/aler
 import type { LinkDeAcesso } from '../formularios/equipe';
 import type { FichaNoTempo } from '../formularios/evolucao-plantao';
 import type { DadosPlantao, EscalaNoPlantao, Turno } from '../formularios/plantao';
-import { ehFalhaDeRede, ErroFichaMudou, ErroJaGravada, ErroSemConexao } from './erros';
+import { ehFalhaDeRede, ErroFichaMudou, ErroJaGravada, ErroSemConexao, falhaPassageira } from './erros';
+import { conferirSenhaAtual, erroDeSenha, type ConferirSenha } from './senha';
 import type {
   AvaliacaoSalva,
   Backend,
@@ -22,18 +23,7 @@ import type {
   RegistroAvaliacao,
   ResumoPaciente,
 } from './tipos-dados';
-import {
-  validarConferencia,
-  validarData,
-  validarExportacao,
-  validarFinalidade,
-  validarIntervalo,
-  validarMotivo,
-  validarMudancas,
-  validarNovoPaciente,
-  validarPacote,
-  ordenarPorLeito,
-} from './validacao';
+import { inicioDoDia, ordenarPorLeito, validarConferencia, validarData, validarExportacao, validarFinalidade, validarIntervalo, validarMotivo, validarMudancas, validarNovoPaciente, validarPacote } from './validacao';
 
 /*
  * Back-end real: Supabase Auth (e-mail e senha) + tabelas `profissionais`, `pacientes`, `internacoes`,
@@ -156,6 +146,8 @@ export function avaliacaoDaLinha(l: LinhaAvaliacao): AvaliacaoSalva {
 /** Mensagens do banco traduzidas para o profissional. */
 export function traduzirErro(e: { message: string; code?: string; name?: string }): Error {
   if (ehFalhaDeRede(e)) return new ErroSemConexao();
+  const passageira = falhaPassageira(e.code);
+  if (passageira) return passageira;
   if (e.code === '23505') {
     if (/pacientes_prontuario_unico/.test(e.message)) return new Error('Já existe paciente com esse prontuário.');
     if (/internacoes_uma_aberta/.test(e.message)) return new Error('Este paciente já tem uma internação aberta.');
@@ -229,7 +221,7 @@ function criarDuasEtapas(cliente: SupabaseClient): DuasEtapas {
   };
 }
 
-export function criarBackendSupabase(cliente: SupabaseClient): Backend {
+export function criarBackendSupabase(cliente: SupabaseClient, conferirSenha: ConferirSenha = conferirSenhaAtual): Backend {
   /** Criação de contas: roda no servidor, porque a chave que cria conta não pode estar no navegador. */
   async function chamarEquipe<T>(corpo: unknown): Promise<T> {
     const { data, error } = await cliente.functions.invoke('equipe', { body: corpo as Record<string, unknown> });
@@ -248,18 +240,18 @@ export function criarBackendSupabase(cliente: SupabaseClient): Backend {
       if (erroSessao && ehFalhaDeRede(erroSessao)) throw new ErroSemConexao();
       const usuario = data.session?.user;
       if (!usuario) return { tipo: 'anonimo' };
-      const { data: perfil, error } = await cliente
-        .from('profissionais')
-        .select('id, nome, email, papel, ativo')
-        .eq('id', usuario.id)
-        .maybeSingle();
+      // As duas perguntas vão juntas: em rede ruim, uma depois da outra atrasa a abertura do app.
+      const [{ data: perfil, error }, { data: nivel, error: erroNivel }] = await Promise.all([
+        cliente.from('profissionais').select('id, nome, email, papel, ativo').eq('id', usuario.id).maybeSingle(),
+        // Com o token, a pergunta vai ao servidor. A sessão guardada no aparelho não sabe que o autenticador foi ativado
+        // em outro lugar: o banco já não devolveria nada, e a tela mostraria listas vazias em vez de pedir o código.
+        cliente.auth.mfa.getAuthenticatorAssuranceLevel(data.session!.access_token),
+      ]);
+      // Sessão encerrada no servidor (ativar o autenticador encerra as outras): é preciso entrar de novo.
+      // Vem antes do perfil, que nesse caso pode voltar vazio ou com erro de permissão.
+      if (erroNivel && isAuthSessionMissingError(erroNivel)) return { tipo: 'anonimo' };
       if (error) throw traduzirErro(error);
       if (!perfil || !perfil.ativo) return { tipo: 'pendente', email: usuario.email ?? '' };
-      // Com o token, a pergunta vai ao servidor. A sessão guardada no aparelho não sabe que o autenticador foi ativado
-      // em outro lugar: o banco já não devolveria nada, e a tela mostraria listas vazias em vez de pedir o código.
-      const { data: nivel, error: erroNivel } = await cliente.auth.mfa.getAuthenticatorAssuranceLevel(data.session!.access_token);
-      // Sessão encerrada no servidor (ativar o autenticador encerra as outras): é preciso entrar de novo.
-      if (erroNivel && isAuthSessionMissingError(erroNivel)) return { tipo: 'anonimo' };
       if (erroNivel) throw traduzirErro(erroNivel);
       if (nivel.nextLevel === 'aal2' && nivel.currentLevel !== 'aal2') return { tipo: 'segundo-fator', email: usuario.email ?? '' };
       return {
@@ -270,7 +262,9 @@ export function criarBackendSupabase(cliente: SupabaseClient): Backend {
     },
 
     observar(aoMudar) {
-      const { data } = cliente.auth.onAuthStateChange(() => {
+      const { data } = cliente.auth.onAuthStateChange((evento) => {
+        // Só diz que a sessão guardada foi lida; ao abrir, o app já confere o acesso por conta própria.
+        if (evento === 'INITIAL_SESSION') return;
         // Sai do callback antes de consultar o banco (recomendação do supabase-js).
         setTimeout(aoMudar, 0);
       });
@@ -283,7 +277,17 @@ export function criarBackendSupabase(cliente: SupabaseClient): Backend {
     },
 
     async sair() {
-      const { error } = await cliente.auth.signOut();
+      // `local`: a sessão sai deste aparelho antes do aviso ao servidor. O padrão da biblioteca depende da rede e
+      // derruba os outros aparelhos da pessoa.
+      const { error } = await cliente.auth.signOut({ scope: 'local' });
+      if (!error) return;
+      // Só o aviso ao servidor falhou? Então a pessoa já saiu.
+      const { data, error: aindaGuardada } = await cliente.auth.getSession();
+      if (data.session || aindaGuardada) throw traduzirErro(error);
+    },
+
+    async sairDosOutros() {
+      const { error } = await cliente.auth.signOut({ scope: 'others' });
       if (error) throw traduzirErro(error);
     },
 
@@ -294,7 +298,15 @@ export function criarBackendSupabase(cliente: SupabaseClient): Backend {
 
     async definirNovaSenha(senha) {
       const { error } = await cliente.auth.updateUser({ password: senha });
+      if (error) throw erroDeSenha(error) ?? traduzirErro(error);
+    },
+
+    async trocarSenha(atual, nova) {
+      const { data, error } = await cliente.auth.getSession();
       if (error) throw traduzirErro(error);
+      if (!data.session?.user.email) throw new Error('Entre de novo para trocar a senha.');
+      await conferirSenha(data.session.user.email, atual);
+      await backend.definirNovaSenha!(nova);
     },
 
     async listarPacientes({ busca = '', filtro = 'todos', limite = 50, deslocamento = 0 } = {}) {
@@ -302,6 +314,8 @@ export function criarBackendSupabase(cliente: SupabaseClient): Backend {
         .from('resumo_pacientes')
         .select(`${COLUNAS_PACIENTE}, ultima_avaliacao, escalas, avaliacoes, atrasadas`, { count: 'exact' });
       if (filtro === 'internados') consulta = consulta.is('data_alta', null);
+      if (filtro === 'semhoje') consulta = consulta.is('data_alta', null).or(`ultima_avaliacao.is.null,ultima_avaliacao.lt.${inicioDoDia(new Date())}`);
+      if (filtro === 'nunca') consulta = consulta.is('data_alta', null).is('ultima_avaliacao', null);
       if (filtro === 'reavaliar') consulta = consulta.gt('atrasadas', 0);
       if (filtro === 'alta') consulta = consulta.not('data_alta', 'is', null);
       if (normalizarBusca(busca)) consulta = consulta.ilike('busca', padraoBusca(busca));

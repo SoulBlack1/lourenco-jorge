@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ErroCarregar } from '../componentes/ErroCarregar';
 import { mensagemDe } from '../lib/erros';
 import { useCarregar, useSessao } from '../lib/sessao';
+import { SenhaEAparelhos } from '../componentes/SenhaEAparelhos';
 import { Botao } from '../componentes/ui';
 
 function CampoCodigo({ valor, onMudar }: { valor: string; onMudar: (v: string) => void }) {
@@ -22,7 +23,7 @@ function CampoCodigo({ valor, onMudar }: { valor: string; onMudar: (v: string) =
 }
 
 /** Depois da senha, para quem cadastrou o aplicativo autenticador. */
-export function PaginaSegundoFator({ email }: { email: string }) {
+export function PaginaSegundoFator({ email, titulo = 'Código de verificação', acao = 'Entrar' }: { email: string; titulo?: string; acao?: string }) {
   const { backend, recarregar, sair } = useSessao();
   const [codigo, setCodigo] = useState('');
   const [erro, setErro] = useState<string | null>(null);
@@ -46,14 +47,14 @@ export function PaginaSegundoFator({ email }: { email: string }) {
   return (
     <main id="conteudo" className="pagina-entrar">
       <section className="cartao-entrar" aria-labelledby="titulo-codigo">
-        <h1 id="titulo-codigo">Código de verificação</h1>
+        <h1 id="titulo-codigo">{titulo}</h1>
         <p>
           Abra o aplicativo autenticador e digite o código de <strong>{email}</strong>.
         </p>
         <form onSubmit={enviar} className="form-entrar" noValidate>
           <CampoCodigo valor={codigo} onMudar={setCodigo} />
           <Botao tom="primario" largo type="submit" disabled={enviando}>
-            {enviando ? 'Verificando…' : 'Entrar'}
+            {enviando ? 'Verificando…' : acao}
           </Botao>
           <Botao tom="discreto" largo onClick={() => void sair().catch(() => recarregar())}>
             Sair
@@ -70,7 +71,7 @@ export function PaginaSegundoFator({ email }: { email: string }) {
   );
 }
 
-/** Minha conta: cadastro do aplicativo autenticador. */
+/** Minha conta: duas etapas, senha e outros aparelhos. */
 export function PaginaConta() {
   const { backend, estado, recarregar } = useSessao();
   const mfa = backend?.duasEtapas;
@@ -191,6 +192,7 @@ export function PaginaConta() {
           </p>
         )}
       </section>
+      {ativo && <SenhaEAparelhos email={ativo.profissional.email} />}
     </main>
   );
 }

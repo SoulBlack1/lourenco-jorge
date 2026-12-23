@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { diaDeInternacao, formatarData, formatarDataHora, textoDias } from '../escalas/evolucao';
 import { mensagemDe } from '../lib/erros';
-import type { Internacao, Paciente } from '../lib/tipos-dados';
+import { mudancasDaInternacao, outrosNoLeito } from '../lib/leito';
+import type { Internacao, MudancasPaciente, Paciente, PacienteNoPlantao } from '../lib/tipos-dados';
 import type { AcoesPaciente } from './PainelPaciente';
 import { Botao, Filtro, Selo } from './ui';
 
@@ -37,7 +38,16 @@ export function SeletorInternacao({ internacoes, selecionada, onEscolher }: { in
   );
 }
 
-type Painel = 'alta' | 'desfazer' | 'nova' | null;
+type Painel = 'alta' | 'desfazer' | 'nova' | 'corrigir' | null;
+
+/** As do painel, mais a correção da internação aberta. */
+export interface AcoesCabecalho extends AcoesPaciente {
+  corrigir?(mudancas: MudancasPaciente): Promise<void>;
+  /** Para avisar quando o leito digitado já tem outro paciente. */
+  listarInternados?(): Promise<PacienteNoPlantao[]>;
+  /** Alta da internação anterior: a entrada não pode ser antes dela. */
+  altaAnterior?: string | null;
+}
 
 interface PropsCabecalho {
   paciente: Paciente;
@@ -45,7 +55,7 @@ interface PropsCabecalho {
   /** Alta e reinternação só mudam a partir da última internação. */
   ehUltima: boolean;
   hoje: Date;
-  acoes?: AcoesPaciente;
+  acoes?: AcoesCabecalho;
 }
 
 /** Cabeçalho com dados da internação e as ações de alta, reinternação e nova avaliação. */
@@ -55,15 +65,38 @@ export function CabecalhoPaciente({ paciente, internacao, ehUltima, hoje, acoes 
   const [leito, setLeito] = useState('');
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [corrigido, setCorrigido] = useState(false);
+  const [internados, setInternados] = useState<PacienteNoPlantao[]>([]);
+  const noMesmoLeito = aberto === 'corrigir' || aberto === 'nova' ? outrosNoLeito(leito, internados, paciente.id) : [];
   const alta = internacao?.alta ?? null;
   const dia = internacao ? diaDeInternacao(internacao.entrada, hoje, alta) : null;
 
   function abrir(p: Painel) {
     setAberto(p);
     setErro(null);
-    setData(paraISO(hoje));
-    setLeito('');
+    setCorrigido(false);
+    setData(p === 'corrigir' ? (internacao?.entrada ?? '') : paraISO(hoje));
+    setLeito(p === 'corrigir' ? (internacao?.leito ?? '') : '');
+    // Sem a lista, só falta o aviso de leito ocupado: a correção continua possível.
+    if (p === 'corrigir' || p === 'nova') acoes?.listarInternados?.().then(setInternados, () => setInternados([]));
   }
+
+  async function corrigir(atual: Internacao) {
+    const mudancas = mudancasDaInternacao(atual, leito, data);
+    if (Object.keys(mudancas).length === 0) return;
+    await acoes?.corrigir?.(mudancas);
+    setCorrigido(true);
+  }
+
+  const avisoLeito = (
+    <p className="texto-confirmar" role="status">
+      {noMesmoLeito.length > 0 && (
+        <strong>
+          Este leito já tem outro internado: {noMesmoLeito.map((p) => p.prontuario).join(', ')}. Confira antes de salvar.
+        </strong>
+      )}
+    </p>
+  );
 
   async function confirmar(e: FormEvent, fazer: () => Promise<void> | undefined) {
     e.preventDefault();
@@ -139,6 +172,11 @@ export function CabecalhoPaciente({ paciente, internacao, ehUltima, hoje, acoes 
                   Lançar avaliação atrasada
                 </Botao>
               )}
+              {acoes?.corrigir && !alta && (
+                <Botao onClick={() => abrir('corrigir')}>
+                  Corrigir leito ou data
+                </Botao>
+              )}
               {acoes && (
                 <Botao onClick={() => abrir(alta ? 'desfazer' : 'alta')}>
                   {alta ? 'Desfazer alta' : 'Registrar alta'}
@@ -161,6 +199,27 @@ export function CabecalhoPaciente({ paciente, internacao, ehUltima, hoje, acoes 
                 />
               </label>
               {botoes('Confirmar alta')}
+            </form>
+          )}
+          {aberto === 'corrigir' && !alta && (
+            <form className="confirmar-alta" aria-label="Corrigir leito ou data" onSubmit={(e) => confirmar(e, () => corrigir(internacao))}>
+              <label>
+                Leito
+                <input value={leito} onChange={(e) => setLeito(e.target.value)} autoComplete="off" autoFocus />
+              </label>
+              <label>
+                Data de internação
+                <input
+                  type="date"
+                  value={data}
+                  min={acoes?.altaAnterior ?? undefined}
+                  max={paraISO(hoje)}
+                  onChange={(e) => setData(e.target.value)}
+                  required={internacao.entrada !== null}
+                />
+              </label>
+              {avisoLeito}
+              {botoes('Salvar correção')}
             </form>
           )}
           {aberto === 'desfazer' && alta && (
@@ -186,8 +245,14 @@ export function CabecalhoPaciente({ paciente, internacao, ehUltima, hoje, acoes 
                 Leito <small>(opcional)</small>
                 <input value={leito} onChange={(e) => setLeito(e.target.value)} autoComplete="off" />
               </label>
+              {avisoLeito}
               {botoes('Internar')}
             </form>
+          )}
+          {corrigido && aberto === null && (
+            <p className="sucesso" role="status">
+              Correção salva.
+            </p>
           )}
           {erro && (
             <p className="erro" role="alert">

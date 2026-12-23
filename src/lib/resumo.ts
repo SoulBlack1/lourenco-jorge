@@ -1,5 +1,6 @@
 import { normalizarBusca } from '../escalas/apresentacao';
 import type { AvaliacaoSalva, FiltroPacientes, Paciente, ResumoPaciente } from './tipos-dados';
+import { inicioDoDia } from './validacao';
 
 /*
  * Resumo da lista de pacientes no modo de demonstração. No Supabase, a mesma conta é feita
@@ -21,10 +22,19 @@ export function resumirPacientes(pacientes: Paciente[], avaliacoes: AvaliacaoSal
   });
 }
 
-export function filtrarPacientes(resumos: ResumoPaciente[], filtro: FiltroPacientes, busca: string): ResumoPaciente[] {
+export function filtrarPacientes(resumos: ResumoPaciente[], filtro: FiltroPacientes, busca: string, agora = new Date()): ResumoPaciente[] {
   const alvo = normalizarBusca(busca);
+  const meiaNoite = inicioDoDia(agora);
+  const passa: Record<FiltroPacientes, (r: ResumoPaciente) => boolean> = {
+    todos: () => true,
+    internados: (r) => r.paciente.dataAlta === null,
+    semhoje: (r) => r.paciente.dataAlta === null && (r.ultima === null || r.ultima < meiaNoite),
+    nunca: (r) => r.paciente.dataAlta === null && r.ultima === null,
+    reavaliar: (r) => r.atrasadas > 0,
+    alta: (r) => r.paciente.dataAlta !== null,
+  };
   return resumos
-    .filter((r) => (filtro === 'todos' ? true : filtro === 'reavaliar' ? r.atrasadas > 0 : filtro === 'alta' ? r.paciente.dataAlta !== null : r.paciente.dataAlta === null))
+    .filter(passa[filtro])
     .filter((r) =>
       !alvo ? true : [r.paciente.prontuario, r.paciente.leito, r.paciente.iniciais].some((t) => t && normalizarBusca(t).includes(alvo)),
     )

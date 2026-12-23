@@ -27,6 +27,8 @@ interface Props {
 /** Lançamento de escala por cima da ficha de plantão, que continua aberta e com o que foi digitado. */
 export function JanelaEscala({ aberta, paciente, escalas, hoje, onEscolher, onFechar, onSalvo, fonte, sequencia }: Props) {
   const janela = useRef<HTMLDialogElement>(null);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const abertaAntes = useRef(aberta);
   const [busca, setBusca] = useState('');
   const { pendentes } = useConferencias();
   const escala = buscarEscala(aberta);
@@ -37,6 +39,9 @@ export function JanelaEscala({ aberta, paciente, escalas, hoje, onEscolher, onFe
   }, []);
   useLayoutEffect(() => {
     janela.current?.scrollTo(0, 0);
+    // O botão tocado sumiu com a tela anterior da janela: o foco recomeça no nome da escala.
+    if (abertaAntes.current !== aberta) titulo.current?.focus({ preventScroll: true });
+    abertaAntes.current = aberta;
   }, [aberta]);
 
   const grupos = catalogo()
@@ -59,7 +64,7 @@ export function JanelaEscala({ aberta, paciente, escalas, hoje, onEscolher, onFe
           <p className="rotulo-secao">
             Passagem de plantão · {paciente.leito ? `leito ${paciente.leito.replace(/^leito\s+/i, '')}` : paciente.prontuario}
           </p>
-          <h2 id="titulo-janela">{escala ? escala.nome : 'Escolha a escala'}</h2>
+          <h2 id="titulo-janela" ref={titulo} tabIndex={-1}>{escala ? escala.nome : 'Escolha a escala'}</h2>
         </div>
         <div className="acoes-linha">
           {sequencia && (

@@ -3,7 +3,7 @@
  * Contraste mínimo AA nos textos; alvos de toque de 44 px ou mais para uso em tablet à beira do leito.
  */
 /*
- * Botões, selos, avisos, filtros, abas, trilha, listas vazias e progresso vêm do Astryx (src/componentes/ui.tsx),
+ * Botões, selos, avisos, filtros, abas, listas vazias e progresso vêm do Astryx (src/componentes/ui.tsx),
  * com o tema em src/tema. Aqui ficam as cores, a posição deles nas telas e as peças clínicas do app.
  * Regra de elemento (a, button, h1) vai na camada `reset`: fora dela venceria os componentes do Astryx.
  */
@@ -123,6 +123,7 @@
   small { font-size: max(var(--t1), 0.8333em); line-height: inherit; color: inherit; font-weight: inherit; }
   .ficha-impressa small { font-size: 0.8333em; }
   button, input, textarea, select { font: inherit; color: inherit; }
+  ::placeholder { color: var(--texto-2); opacity: 1; }
   :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 }
 
@@ -138,6 +139,18 @@
   padding: 10px 14px; border-radius: var(--raio-p); text-decoration: none; font-weight: 600;
 }
 .pular:focus { top: 12px; }
+/* O título recebe o foco ao trocar de tela, só como ponto de partida. */
+h1:focus, .janela-topo h2:focus { outline: none; }
+
+/* Espaço das barras fixas: o campo em foco não para atrás delas. */
+html:has(.catalogo-filtros) { scroll-padding-top: 150px; }
+html:has(.faixa-paciente) { scroll-padding-top: 56px; }
+html:has(.resumo-fixo) { scroll-padding-bottom: 80px; }
+html:has(.barra-salvar) { scroll-padding: 76px 0 120px; }
+.janela-escala { scroll-padding: 90px 0 80px; }
+@media (max-height: 480px) and (orientation: landscape) {
+  html:has(.catalogo-filtros), html:has(.barra-salvar), .janela-escala { scroll-padding-top: 8px; }
+}
 
 /* Topo */
 .topo { background: var(--topo); color: var(--topo-texto); padding: 10px 20px; border-bottom: 1px solid var(--topo); }
@@ -181,6 +194,11 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 20px 120px; }
 /* Trilha */
 .trilha { margin-bottom: 8px; }
 .trilha a { display: inline-flex; align-items: center; min-height: 44px; }
+.trilha ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.trilha li { display: flex; align-items: center; gap: 4px; }
+.trilha li + li::before { content: '/' / ''; color: var(--texto-2); }
+.trilha ol a { color: var(--texto-2); text-decoration: none; }
+@media (hover: hover) { .trilha ol a:hover { text-decoration: underline; } }
 
 /* Catálogo */
 .catalogo-cabecalho h1 { margin: 8px 0 6px; font-size: var(--t7); }
@@ -558,6 +576,12 @@ fieldset { border: 1px solid var(--borda); border-radius: var(--raio-p); backgro
 .mira { stroke: var(--texto-2); stroke-width: 1; }
 .serie-linha { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .serie-ponto { stroke: var(--superficie); stroke-width: 2; }
+.serie-1 .serie-ponto.em-curso { fill: var(--superficie); stroke: var(--serie-1); }
+.marca-nota { font-weight: 600; }
+.contagens-unidade { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.contagens-unidade li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--borda); padding: 6px 0; }
+.contagens-unidade strong { font-variant-numeric: tabular-nums; }
+.duas-contagens { display: grid; gap: 0 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
 .grafico-alvo { outline: none; }
 .grafico-alvo:focus-visible rect { stroke: var(--foco); stroke-width: 2; }
 .grafico-dica {
@@ -764,7 +788,7 @@ a.topo-nome { color: #fff; display: inline-block; padding: 11px 0; }
   border: 1px solid var(--borda); border-radius: var(--raio-p); font-size: var(--t2); color: var(--texto-2);
 }
 .faixa-paciente strong { color: var(--texto); font-size: var(--t3); }
-.pagina-escala:has(> .faixa-paciente) .painel { top: 60px; max-height: calc(100vh - 76px); }
+@media (min-width: 1000px) { .pagina-escala:has(> .faixa-paciente) .painel { top: 60px; max-height: calc(100vh - 76px); } }
 .atalhos-ficha .quem {
   position: sticky; left: 0; z-index: 1; flex: none; display: flex; align-items: center; gap: 5px; padding-right: 10px; white-space: nowrap;
   background: var(--fundo); border-right: 1px solid var(--borda-forte); font-weight: 700;
@@ -810,7 +834,8 @@ html:has(.janela-escala[open]) { overflow: hidden; }
 .janela-topo .botao { flex: none; }
 .janela-corpo { padding: 14px 18px 100px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .janela-corpo > * { min-width: 0; margin-block: 0; }
-.janela-escala .painel { top: 84px; max-height: calc(100dvh - 150px); }
+/* Só com o painel ao lado: embaixo, a altura máxima fazia o resultado passar por cima da citação. */
+@media (min-width: 1000px) { .janela-escala .painel { top: 84px; max-height: calc(100dvh - 150px); } }
 .lista-escolha { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
 .lista-escolha button { width: 100%; height: 100%; min-height: 52px; display: grid; align-content: center; text-align: left; padding: 8px 14px; border: 1px solid var(--borda-forte); border-radius: var(--raio-p); background: var(--superficie); cursor: pointer; }
 .lista-escolha button:hover { border-color: var(--primaria); }
@@ -902,7 +927,8 @@ html:has(.janela-escala[open]) { overflow: hidden; }
 
 /* Ficha no formato do papel: sempre claro, igual na tela e na impressão */
 .pagina-impressao { max-width: 1240px; }
-.ficha-impressa { background: #fff; color: #000; border: 1px solid #999; margin: 20px 0; padding: 10px; font-size: 12px; line-height: 1.35; overflow-x: auto; }
+.ficha-impressa { color-scheme: light; background: #fff; color: #000; border: 1px solid #999; margin: 20px 0; padding: 10px; font-size: 12px; line-height: 1.35; overflow-x: auto; }
+.ficha-impressa h2, .ficha-impressa h3 { color: inherit; }
 .ficha-impressa h2 { font-size: 14px; margin: 0 0 6px; text-align: center; }
 .ficha-impressa h3 { font-size: 11px; margin: 0 0 6px; text-transform: uppercase; text-align: center; border-bottom: 1px solid #000; padding: 3px 0; }
 .imp-colunas { display: grid; grid-template-columns: 1.05fr 1fr 0.8fr 1.4fr 1.3fr; border: 1px solid #000; min-width: 940px; }
@@ -936,7 +962,8 @@ a.botao-topo { display: inline-flex; align-items: center; }
   summary { min-height: 44px !important; align-content: center; }
   .botao-topo, .faixa-demo .botao-topo { min-height: 44px; }
   .citacao li a, .tabela-referencias td a { display: inline-block; padding: 12px 6px; margin: -6px 0; }
-  .deslizante { min-height: 44px; }
+  /* Rolar a tela com o dedo sobre o deslizante trocava o valor medido. No toque ficam o campo e os botões − / +. */
+  .deslizante { display: none; }
 }
 
 @media (max-width: 720px) {
