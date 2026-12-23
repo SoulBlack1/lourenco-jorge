@@ -193,6 +193,8 @@ Depois da fase 1:
 
 `20261222233134_equipe.sql`, aplicada em 22/12/2026: aba Equipe e registro `mudancas_equipe`. Ela anda junto com a Edge Function `supabase/functions/equipe`, publicada com `verify_jwt = false`, porque quem confere o acesso é o banco. A chave secreta só existe dentro da função e só gera links. O link é pessoal, de uso único, e só sai para quem ainda não criou a senha.
 
+`20261223121000_painel_rapido.sql`, ainda não aplicada: a tela Unidade responde rápido com muitas avaliações, com o mesmo resultado. O site funciona sem ela.
+
 Antes da fase 1, os dados foram copiados para o schema `copia_antes_fase1`, que a API não expõe; apague-o quando a fase 1 estiver estável.
 
 **Ainda não aplicada**, para alguns dias depois, com backup feito: `supabase/pendentes/etapa2_remover_colunas_antigas.sql`.
