@@ -1,3 +1,5 @@
+import { validarEdicao, type Edicao } from '../escalas/edicao';
+import { escalaOriginal } from '../escalas/registro';
 import { isAuthSessionMissingError, type SupabaseClient } from '@supabase/supabase-js';
 import { normalizarBusca } from '../escalas/apresentacao';
 import { mesmoConteudo } from './avaliacoes';
@@ -465,6 +467,32 @@ export function criarBackendSupabase(cliente: SupabaseClient, conferirSenha: Con
         fonte: c.fonte,
         observacao: c.observacao,
       });
+      if (error) throw daCoordenacao(error);
+    },
+
+    async listarEdicoes() {
+      const { data, error } = await cliente
+        .from('edicoes_escala')
+        .select('ordem, escala_id, item_id, textos, motivo, editado_em, profissionais (nome)')
+        .order('ordem')
+        .limit(10_000);
+      // O site pode ser publicado antes da migration: sem a tabela, valem os textos do app.
+      if (error && faltaNoBanco(error)) return [];
+      if (error) throw traduzirErro(error);
+      return data.map((l): Edicao => ({
+        ordem: Number(l.ordem),
+        escalaId: l.escala_id as string,
+        itemId: l.item_id as string,
+        textos: l.textos as Edicao['textos'],
+        motivo: l.motivo as string,
+        editadoPor: (l.profissionais as unknown as { nome: string } | null)?.nome ?? 'coordenação',
+        editadoEm: l.editado_em as string,
+      }));
+    },
+
+    async editarItem(nova) {
+      const e = validarEdicao(escalaOriginal(nova.escalaId), nova);
+      const { error } = await cliente.from('edicoes_escala').insert({ escala_id: e.escalaId, item_id: e.itemId, textos: e.textos, motivo: e.motivo });
       if (error) throw daCoordenacao(error);
     },
 

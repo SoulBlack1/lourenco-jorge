@@ -33,6 +33,8 @@ interface ItemBase {
   textoConferido: boolean;
   /** Item que pode ficar em branco sem deixar a avaliação incompleta. */
   opcional?: boolean;
+  /** Número da edição, quando a coordenação trocou o texto (ver `edicao.ts`). */
+  edicao?: number;
 }
 
 /** Item respondido escolhendo uma opção com pontos. */
@@ -131,6 +133,8 @@ export interface DefinicaoEscala {
   /** Nome do total, quando ele não é um escore (ex.: "Cuidados realizados"). */
   rotuloResultado?: string;
   /** Textos do item opcional sem resposta, quando "não foi possível testar" não serve. */
+  /** Aviso no editor de textos, quando a licença não deixa mudar a redação. */
+  edicaoRestrita?: string;
   rotuloSemResposta?: { botao: string; pendente: string; um: string; varios: string };
 }
 

@@ -1,3 +1,5 @@
+import { validarEdicao, type Edicao } from '../escalas/edicao';
+import { escalaOriginal } from '../escalas/registro';
 import { diaDeInternacao } from '../escalas/evolucao';
 import { mesmoConteudo } from './avaliacoes';
 import { validarFaixa, type FaixaUnidade } from '../formularios/alertas';
@@ -53,6 +55,7 @@ interface DadosDemo {
   codigos: Record<string, string>;
   exportacoes: Exportacao[];
   equipe?: MembroEquipe[];
+  edicoes?: Edicao[];
   fichas: (FichaPlantao & { internacaoId: string; anteriorId: string | null })[];
 }
 
@@ -360,6 +363,20 @@ export function criarBackendDemo({ armazenamento, semRede = () => typeof navigat
         ...dados.conferencias.filter((x) => x.escalaId !== c.escalaId || x.escalaVersao !== c.escalaVersao || x.itemId !== c.itemId),
         c,
       ];
+      gravar(dados);
+    },
+
+    async listarEdicoes() {
+      const dados = ler();
+      exigirSessao(dados);
+      return dados.edicoes ?? [];
+    },
+
+    async editarItem(nova) {
+      const dados = ler();
+      const profissional = exigirSessao(dados);
+      const e = validarEdicao(escalaOriginal(nova.escalaId), nova);
+      dados.edicoes = [...(dados.edicoes ?? []), { ...e, ordem: (dados.edicoes?.length ?? 0) + 1, editadoPor: profissional.nome, editadoEm: agora().toISOString() }];
       gravar(dados);
     },
 

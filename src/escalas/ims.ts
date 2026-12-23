@@ -17,6 +17,7 @@ export const ims: DefinicaoEscala = {
   descricao:
     'Registra o maior nível de mobilidade atingido pelo paciente na UTI, de 0 (nada, deitado no leito) a 10 ' +
     '(deambulação independente sem dispositivo de marcha).',
+  edicaoRestrita: 'A licença da IMS (CC BY-NC-ND 4.0) não permite distribuir versão com o texto alterado. Antes de editar, peça autorização aos autores.',
   direitos:
     'Criada por Hodgson e colaboradores. O formulário publicado pela Monash University está sob a licença Creative ' +
     'Commons BY-NC-ND 4.0: uso com citação, sem alterações e sem fins comerciais; uso comercial exige autorização dos ' +

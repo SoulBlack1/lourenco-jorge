@@ -30,6 +30,7 @@ function CartaoEscala({ escala }: { escala: DefinicaoEscala }) {
 export function ListaEscalas() {
   const [parametros, setParametros] = useSearchParams();
   const [busca, setBusca] = useState('');
+  const { edicoes } = useConferencias();
   const filtro = parametros.get('categoria') ?? '';
 
   const grupos = useMemo(
@@ -38,7 +39,7 @@ export function ListaEscalas() {
         .filter((g) => !filtro || g.categoria.id === filtro)
         .map((g) => ({ ...g, escalas: g.escalas.filter((e) => escalaCombinaComBusca(e, busca)) }))
         .filter((g) => g.escalas.length > 0),
-    [filtro, busca],
+    [filtro, busca, edicoes],
   );
   const encontradas = grupos.reduce((n, g) => n + g.escalas.length, 0);
 

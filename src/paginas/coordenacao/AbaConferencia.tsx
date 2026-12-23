@@ -1,15 +1,17 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { ErroCarregar } from '../../componentes/ErroCarregar';
 import { itensAConferir } from '../../escalas/apresentacao';
+import { versaoDoItem } from '../../escalas/edicao';
 import { ehNumerico } from '../../escalas/pontuacao';
-import { escalas } from '../../escalas/registro';
+import { escalasEmUso } from '../../escalas/registro';
 import type { DefinicaoEscala, ItemEscala } from '../../escalas/tipos';
 import { useConferencias } from '../../lib/conferencias';
 import { mensagemDe } from '../../lib/erros';
 import { useBackendAtivo } from '../../lib/sessao';
 import { Botao, Progresso } from '../../componentes/ui';
 
-const PENDENTES = escalas.filter((e) => itensAConferir(e).length > 0);
+const aConferir = () => escalasEmUso().filter((e) => itensAConferir(e).length > 0);
 
 function CartaoItem({ escala, item, fonte, onFonte }: { escala: DefinicaoEscala; item: ItemEscala; fonte: string; onFonte: (f: string) => void }) {
   const backend = useBackendAtivo();
@@ -26,7 +28,7 @@ function CartaoItem({ escala, item, fonte, onFonte }: { escala: DefinicaoEscala;
     setSalvando(true);
     setErro(null);
     try {
-      await backend.registrarConferencia({ escalaId: escala.id, escalaVersao: escala.versao, itemId: item.id, situacao, fonte, observacao: divergencia });
+      await backend.registrarConferencia({ escalaId: escala.id, escalaVersao: versaoDoItem(escala, item.id), itemId: item.id, situacao, fonte, observacao: divergencia });
       setDivergencia(null);
       setAberto(false);
       atualizar();
@@ -110,16 +112,17 @@ function CartaoItem({ escala, item, fonte, onFonte }: { escala: DefinicaoEscala;
 /** Conferir os textos com a ficha oficial, item a item, com registro de quem conferiu e em que fonte. */
 export function AbaConferencia() {
   const { pendentes, erro, atualizar } = useConferencias();
+  const PENDENTES = aConferir();
   const [id, setId] = useState(PENDENTES[0]!.id);
   const [fontes, setFontes] = useState<Record<string, string>>({});
-  const escala = PENDENTES.find((e) => e.id === id)!;
+  const escala = PENDENTES.find((e) => e.id === id) ?? PENDENTES[0]!;
   const total = PENDENTES.reduce((n, e) => n + itensAConferir(e).length, 0);
   const faltam = PENDENTES.reduce((n, e) => n + pendentes(e).length, 0);
   return (
     <>
       <p>
         Abra a ficha oficial ao lado e compare o texto, as opções e os pontos de cada item. O registro guarda seu nome, a data e a fonte. Item
-        com divergência continua marcado “a conferir” para a equipe até o texto ser corrigido no código.
+        com divergência continua marcado “a conferir” para a equipe até o texto ser corrigido em <Link to="/coordenacao?aba=textos">Editar textos</Link>.
       </p>
       <p role="status">
         <strong>
@@ -147,7 +150,7 @@ export function AbaConferencia() {
       </div>
       <ul className="lista-conferir">
         {itensAConferir(escala).map((i) => (
-          <CartaoItem key={`${escala.id}-${i.id}`} escala={escala} item={i} fonte={fontes[id] ?? ''} onFonte={() => document.querySelector<HTMLInputElement>('.salvar input')?.focus()} />
+          <CartaoItem key={`${escala.id}-${versaoDoItem(escala, i.id)}-${i.id}`} escala={escala} item={i} fonte={fontes[id] ?? ''} onFonte={() => document.querySelector<HTMLInputElement>('.salvar input')?.focus()} />
         ))}
       </ul>
     </>

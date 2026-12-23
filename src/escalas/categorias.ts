@@ -1,4 +1,4 @@
-import { escalas } from './registro';
+import { escalasEmUso } from './registro';
 import type { DefinicaoEscala } from './tipos';
 
 /**
@@ -76,7 +76,7 @@ export interface GrupoCatalogo {
 }
 
 /** Escalas registradas agrupadas por categoria, na ordem do catálogo. */
-export function catalogo(lista: DefinicaoEscala[] = escalas): GrupoCatalogo[] {
+export function catalogo(lista: DefinicaoEscala[] = escalasEmUso()): GrupoCatalogo[] {
   const porId = new Map(lista.map((e) => [e.id, e]));
   return categorias
     .map((categoria) => ({

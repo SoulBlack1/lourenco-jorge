@@ -1,3 +1,4 @@
+import type { Edicao, NovaEdicao } from '../escalas/edicao';
 import type { Respostas } from '../escalas/tipos';
 import type { LinkDeAcesso, PessoaNova } from '../formularios/equipe';
 import type { FaixaUnidade, NovaFaixa } from '../formularios/alertas';
@@ -292,6 +293,11 @@ export interface Backend {
   /** A conferência mais recente de cada item. */
   listarConferencias(): Promise<Conferencia[]>;
   registrarConferencia(nova: NovaConferencia): Promise<void>;
+
+  /** Todas as edições dos textos das escalas, da mais antiga para a mais nova. Vazio se o banco ainda não tem a tabela. */
+  listarEdicoes(): Promise<Edicao[]>;
+  /** Só a coordenação. A edição anterior continua no histórico. */
+  editarItem(nova: NovaEdicao): Promise<void>;
 
   listarPacotes(): Promise<Pacote[]>;
   /** Sem `id`, cria. */

@@ -58,7 +58,7 @@ select teste.nenhum(array(
 
 -- Registro clínico e trilha de auditoria: ninguém do app edita nem apaga, nem por coluna.
 select teste.nenhum(array(
-  select t || ' (' || p || ')' from unnest(array['avaliacoes', 'anulacoes', 'fichas_plantao', 'conferencias_texto', 'faixas_referencia', 'exportacoes_pesquisa', 'exportacoes_paciente', 'mudancas_equipe']) t, unnest(array['UPDATE', 'DELETE', 'TRUNCATE']) p
+  select t || ' (' || p || ')' from unnest(array['avaliacoes', 'anulacoes', 'fichas_plantao', 'conferencias_texto', 'faixas_referencia', 'exportacoes_pesquisa', 'exportacoes_paciente', 'mudancas_equipe', 'edicoes_escala']) t, unnest(array['UPDATE', 'DELETE', 'TRUNCATE']) p
   where has_table_privilege('authenticated', 'public.' || t, p) or (p = 'UPDATE' and has_any_column_privilege('authenticated', 'public.' || t, p))
 ), 'registro que deveria ser só inserção');
 

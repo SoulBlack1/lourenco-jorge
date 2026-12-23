@@ -81,7 +81,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
   const resultado = useMemo(() => resultadoNaTela(escala, respostas, naoTestados), [escala, respostas, naoTestados]);
   const progresso = useMemo(() => progressoGeral(escala, respostas, naoTestados), [escala, respostas, naoTestados]);
   const porDominio = useMemo(() => new Map(progressoPorDominio(escala, respostas, naoTestados).map((p) => [p.id, p])), [escala, respostas, naoTestados]);
-  const { conferenciaDe, pendentes: textosPendentes } = useConferencias();
+  const { conferenciaDe, pendentes: textosPendentes, erroEdicoes } = useConferencias();
   const aConferir = textosPendentes(escala).length;
   const pendentes = useMemo(() => new Set(resultado.itensPendentes), [resultado.itensPendentes]);
   const comSinal = pontuacaoMinima(escala) < 0;
@@ -344,6 +344,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
   return (
     <div className="lancamento">
       <form ref={formulario} className="formulario" onSubmit={(e) => e.preventDefault()} noValidate>
+        {erroEdicoes && <Aviso>Não deu para ler os textos editados pela coordenação. Aparecem os textos originais do app.</Aviso>}
         {antigo && (
           <Aviso className="aviso-acao aviso-rascunho" role="status">
             <span>
