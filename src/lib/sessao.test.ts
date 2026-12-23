@@ -5,7 +5,7 @@ import { criarBackendSupabase, traduzirErro } from './backend-supabase';
 import { buscarComPrazo, PRAZO_REDE_MS } from './conexao';
 import { ehFalhaDeRede, ErroSemConexao } from './erros';
 import { apagarRascunhosDeOutros, apagarTodosRascunhos, chaveRascunho, gravarRascunho, lerRascunho, type Rascunho } from './rascunho';
-import { estadoAposFalha } from './sessao';
+import { estadoAposFalha, proximoAcesso } from './sessao';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -29,6 +29,20 @@ describe('sem conexão não é sem sessão', () => {
     expect(estadoAposFalha(ativo)).toBe(ativo);
     expect(estadoAposFalha({ tipo: 'carregando' })).toEqual({ tipo: 'indisponivel' });
     expect(estadoAposFalha({ tipo: 'anonimo' })).toEqual({ tipo: 'anonimo' });
+  });
+
+  it('sessão perdida cobre a tela sem fechar; sair, acesso desligado ou outra pessoa fecham', () => {
+    const ativo = { tipo: 'ativo', profissional: { id: 'u', nome: 'A', email: 'a@h.test', papel: 'fisioterapeuta' } } as const;
+    const dentro = { estado: ativo, tranca: null };
+    const anonimo = { tipo: 'anonimo' } as const;
+    const coberta = proximoAcesso(dentro, anonimo, false);
+    expect(coberta).toEqual({ estado: ativo, tranca: 'senha' });
+    expect(proximoAcesso(coberta, { tipo: 'segundo-fator', email: 'A@h.test' }, false)).toEqual({ estado: ativo, tranca: 'codigo' });
+    expect(proximoAcesso(coberta, ativo, false)).toEqual(dentro);
+    expect(proximoAcesso(dentro, anonimo, true)).toEqual({ estado: anonimo, tranca: null });
+    expect(proximoAcesso({ estado: { tipo: 'carregando' }, tranca: null }, anonimo, false)).toEqual({ estado: anonimo, tranca: null });
+    for (const fecha of [{ tipo: 'pendente', email: 'a@h.test' }, { tipo: 'segundo-fator', email: 'b@h.test' }] as const)
+      expect(proximoAcesso(coberta, fecha, false)).toEqual({ estado: fecha, tranca: null });
   });
 
   it('distingue falha de rede de erro do banco', () => {

@@ -107,7 +107,7 @@ Respostas de uma avaliação anterior não são copiadas para a nova. Regra nova
 
 ## Ficha sem internet
 
-Se salvar a ficha falhar por falta de rede, a pessoa pode guardá-la no aparelho (`src/lib/fila-fichas.ts`). O envio é automático quando a rede volta, **com o app aberto**. O conteúdo fica cifrado no IndexedDB e some ao enviar, ao sair e depois de 48 horas. Se outra pessoa salvou antes, a fila não envia: quem escreveu decide na ficha.
+Se salvar a ficha falhar por falta de rede, a pessoa pode guardá-la no aparelho (`src/lib/fila-fichas.ts`). O envio é automático quando a rede volta, **com o app aberto**. O conteúdo fica cifrado no IndexedDB e some ao enviar, ao sair e depois de 48 horas; da vencida fica só uma marca sem conteúdo, para o app avisar que ela não foi enviada. Se outra pessoa salvou antes, a fila não envia: quem escreveu decide na ficha.
 
 Limites: abrir ou recarregar o app sem rede ainda não funciona, e as avaliações por escala não entram na fila. A cifra não protege um aparelho desbloqueado com a sessão aberta.
 
@@ -162,6 +162,7 @@ Itens cujo texto ainda não foi conferido na fonte levam `textoConferido: false`
 ### Rede instável
 
 - Falha ao verificar a sessão não tira ninguém da tela: o app avisa e tenta de novo quando a rede volta. Só vai para o login quem está mesmo sem sessão.
+- Se a sessão for encerrada com o app aberto, a tela fica coberta e o app pede a senha (ou o código) da mesma pessoa; o que estava preenchido continua. Nada disso é gravado no aparelho. Sair em uma aba fecha as outras.
 - As respostas ainda não salvas ficam num rascunho em `sessionStorage`, por profissional, paciente e escala, sem as observações. Some ao salvar, ao sair e quando outra pessoa entra na mesma aba.
 - Cada avaliação nasce com um id no aparelho. Reenviar com o mesmo id confirma a gravação em vez de duplicar; se as respostas mudaram depois da primeira tentativa, o app avisa.
 

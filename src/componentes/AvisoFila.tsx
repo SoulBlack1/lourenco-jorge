@@ -2,8 +2,40 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useFila } from '../lib/fila';
 
+const dataCurta = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+
+/** Fichas guardadas que passaram do prazo: o texto já foi apagado, e a pessoa precisa saber que não chegou ao plantão. */
+function AvisoVencidas() {
+  const { vencidas, dispensarVencidas } = useFila();
+  if (vencidas.length === 0) return null;
+  return (
+    <div className="faixa-demo" role="status">
+      <span>
+        {vencidas.map((v) => (
+          <span key={v.id}>
+            <strong>A ficha guardada neste aparelho em {dataCurta(v.guardadaEm)} venceu e não foi enviada.</strong> O texto foi apagado depois de 48 horas.{' '}
+            {v.pacienteId && <Link to={`/plantao/${v.pacienteId}`}>Conferir o plantão deste paciente</Link>}{' '}
+          </span>
+        ))}
+      </span>
+      <button type="button" className="botao-topo" onClick={() => void dispensarVencidas()}>
+        Entendi
+      </button>
+    </div>
+  );
+}
+
 /** Faixa no topo de todas as telas enquanto houver ficha guardada no aparelho. */
 export function AvisoFila() {
+  return (
+    <>
+      <AvisoVencidas />
+      <AvisoGuardadas />
+    </>
+  );
+}
+
+function AvisoGuardadas() {
   const { itens, tentar } = useFila();
   const [tentando, setTentando] = useState(false);
   if (itens.length === 0) return null;
@@ -23,7 +55,7 @@ export function AvisoFila() {
             <strong>
               <Link to={`/plantao/${i.ficha.pacienteId}`}>{i.rotulo}</Link>:
             </strong>{' '}
-            {i.situacao === 'conflito' ? 'outra pessoa salvou uma ficha antes da sua. Abra para decidir.' : `o banco recusou a ficha guardada. ${i.motivo ?? ''}`}{' '}
+            {i.situacao === 'conflito' ? 'há no banco uma versão mais nova que a sua. Abra para decidir.' : `o banco recusou a ficha guardada. ${i.motivo ?? ''}`}{' '}
           </span>
         ))}
       </span>
