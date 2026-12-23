@@ -2,7 +2,6 @@
 import { Children, isValidElement, type ComponentProps, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
-import { BreadcrumbItem, Breadcrumbs } from '@astryxdesign/core/Breadcrumbs';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { InternationalizationProvider } from '@astryxdesign/core/i18n';
@@ -18,7 +17,6 @@ const TEXTOS = {
   '@astryx.banner.dismiss': { defaultMessage: "Dispensar" },
   '@astryx.banner.dismissTitled': { defaultMessage: "{dismiss} {title}" },
   '@astryx.tabList.label': { defaultMessage: "Guias" },
-  '@astryx.breadcrumbs.label': { defaultMessage: "Trilha de navegação" },
   '@astryx.link.newTab': { defaultMessage: "(abre em uma nova guia)" },
   '@astryx.banner.collapse': { defaultMessage: "Recolher" },
   '@astryx.banner.expand': { defaultMessage: "Expandir" },
@@ -106,11 +104,18 @@ export function Filtro({ ligado, onLigar, contagem, children }: { ligado: boolea
   );
 }
 
+/** Própria, e não a do Astryx: a de lá traz menus e janelas que o app não usa (quase 30 kB a mais para baixar ao abrir). */
 export function Trilha({ itens }: { itens: ({ para: string; nome: string } | false | null | undefined)[] }) {
   return (
-    <Breadcrumbs label="Trilha" className="trilha">
-      {itens.map((i) => i && <BreadcrumbItem key={i.para} href={i.para}>{i.nome}</BreadcrumbItem>)}
-    </Breadcrumbs>
+    <nav className="trilha" aria-label="Trilha">
+      <ol>
+        {itens.map((i) => i && (
+          <li key={i.para}>
+            <Link to={i.para}>{i.nome}</Link>
+          </li>
+        ))}
+      </ol>
+    </nav>
   );
 }
 

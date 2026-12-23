@@ -601,5 +601,5 @@ export function criarBackendDemo({ armazenamento, semRede = () => typeof navigat
 export type BackendDemo = ReturnType<typeof criarBackendDemo>;
 
 export function ehBackendDemo(b: Backend | null): b is BackendDemo {
-  return b?.modo === 'demonstracao' && 'importarExemplo' in b;
+  return !import.meta.env.PROD && b?.modo === 'demonstracao' && 'importarExemplo' in b;
 }
