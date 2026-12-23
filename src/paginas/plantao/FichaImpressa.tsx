@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { formatarNumero } from '../../escalas/apresentacao';
 import { formatarData, formatarDataHora } from '../../escalas/evolucao';
 import {
@@ -37,8 +37,13 @@ function valorImpresso(c: CampoPlantao, v: string, dia: string): string {
   return c.tipo === 'numero' && c.unidade ? `${v} ${c.unidade}` : v;
 }
 
-/** A ficha no formato do papel: A4 deitado, cinco colunas. O nome é uma linha em branco, para preencher à mão. */
-export function FichaImpressa({ ficha, paciente, escalas, faixas = [] }: { ficha: FichaPlantao; paciente: Identificacao; escalas: Record<string, EscalaNoPlantao>; faixas?: FaixaUnidade[] }) {
+const SEM_BORDA: CSSProperties = { border: 0, padding: 0, textAlign: 'left', verticalAlign: 'top', fontWeight: 400 };
+
+/**
+ * A ficha no formato do papel: A4 deitado, cinco colunas. O nome é uma linha em branco, para preencher à mão.
+ * Fica dentro de uma tabela só pelo cabeçalho: o navegador repete o `thead` em cada folha, e nenhuma sai sem leito e prontuário.
+ */
+export function FichaImpressa({ ficha, paciente, escalas, faixas = [], impressaEm }: { ficha: FichaPlantao; paciente: Identificacao; escalas: Record<string, EscalaNoPlantao>; faixas?: FaixaUnidade[]; /** Dia da impressão: com ele, a ficha de outro dia sai marcada. */ impressaEm?: string }) {
   const v = ficha.dados.valores;
   const resumo = resumirAlertas(ficha.dados, ficha.dia, faixas);
   /** Seta ao lado do número: ↑ acima, ↓ abaixo da referência; "!" quando crítico. */
@@ -108,9 +113,23 @@ export function FichaImpressa({ ficha, paciente, escalas, faixas = [] }: { ficha
 
   return (
     <article className="ficha-impressa" aria-label={`Ficha de plantão do prontuário ${paciente.prontuario}`}>
-      <h2>
-        Passagem de plantão · {dataBR(ficha.dia)} · {TURNOS[ficha.turno]}
-      </h2>
+      <table role="presentation" style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <thead>
+          <tr>
+            <td style={SEM_BORDA}>
+              <h2>
+                {paciente.leito ?? 'Sem leito'} · {paciente.prontuario}
+                {paciente.iniciais && ` · ${paciente.iniciais}`} · Passagem de plantão · {dataBR(ficha.dia)} · {TURNOS[ficha.turno]}
+                {impressaEm && impressaEm !== ficha.dia && (
+                  <span style={{ border: '2px solid #000', padding: '0 4px', marginLeft: 6 }}>Ficha de outro dia, impressa em {dataBR(impressaEm)}</span>
+                )}
+              </h2>
+            </td>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style={SEM_BORDA}>
       <div className="imp-colunas">
         <section>
           <h3>Paciente</h3>
@@ -184,6 +203,10 @@ export function FichaImpressa({ ficha, paciente, escalas, faixas = [] }: { ficha
           {['despertar', 'secrecao', 'secrecaoAspecto', 'hd', 'evolucao', 'pendencias'].map((id) => linha(id, id !== 'secrecaoAspecto'))}
         </section>
       </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
       <p className="imp-rodape">
         Salva por {ficha.autor ?? 'profissional'} em {formatarDataHora(Date.parse(ficha.criadoEm))}. {resumo.alertas.length > 0 && '↑ acima e ↓ abaixo da referência; ! crítico. '}Contém dados de saúde: não deixe exposta e descarte com segurança.
       </p>

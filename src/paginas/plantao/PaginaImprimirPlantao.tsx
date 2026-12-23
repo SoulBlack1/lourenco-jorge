@@ -1,6 +1,8 @@
 import { useSearchParams } from 'react-router-dom';
 import { ErroCarregar } from '../../componentes/ErroCarregar';
+import { formatarData } from '../../escalas/evolucao';
 import { AVISO_FAIXAS, carregarFaixas } from '../../lib/faixas';
+import { useHoje } from '../../lib/hoje';
 import { useCarregar } from '../../lib/sessao';
 import { FichaImpressa } from './FichaImpressa';
 import { Aviso, Botao, Trilha } from '../../componentes/ui';
@@ -22,6 +24,9 @@ export function PaginaImprimirPlantao() {
     [pacienteId ?? undefined, versao ?? undefined],
   );
   const comFicha = plantao.dados?.filter((p) => p.ficha) ?? [];
+  const hoje = useHoje();
+  /** Fora de quem pediu uma versão antiga de propósito. */
+  const deOutroDia = versao ? [] : comFicha.filter((p) => p.ficha!.dia !== hoje);
   const semFicha = plantao.dados?.filter((p) => !p.ficha) ?? [];
   return (
     <main id="conteudo" className="pagina-impressao">
@@ -34,11 +39,16 @@ export function PaginaImprimirPlantao() {
         {plantao.dados && (
           <>
             <p>
-              {comFicha.length === 1 ? '1 ficha' : `${comFicha.length} fichas`}, uma por folha, em A4 deitado. O nome sai em branco para preencher à
+              {comFicha.length === 1 ? '1 ficha' : `${comFicha.length} fichas`}, em A4 deitado, cada uma começando em folha nova. Ficha longa segue na folha seguinte, com leito e prontuário no alto. O nome sai em branco para preencher à
               mão, porque o app não guarda nome.
             </p>
             {semFicha.length > 0 && (
               <Aviso>Sem ficha, fora da impressão: {semFicha.map((p) => p.leito ?? p.prontuario).join(', ')}.</Aviso>
+            )}
+            {deOutroDia.length > 0 && (
+              <Aviso>
+                Ficha de outro dia: {deOutroDia.map((p) => `${p.leito ?? p.prontuario} (${formatarData(new Date(`${p.ficha!.dia}T12:00`).getTime())})`).join(', ')}. A data sai destacada na folha.
+              </Aviso>
             )}
             <Botao tom="primario" disabled={comFicha.length === 0 || !unidade.dados} onClick={() => window.print()}>
               Imprimir ou salvar em PDF
@@ -47,7 +57,7 @@ export function PaginaImprimirPlantao() {
         )}
       </div>
       {unidade.dados && comFicha.map((p) => (
-        <FichaImpressa key={p.internacaoId} ficha={p.ficha!} paciente={p} escalas={p.escalas} faixas={unidade.dados!.faixas} />
+        <FichaImpressa key={p.internacaoId} ficha={p.ficha!} paciente={p} escalas={p.escalas} faixas={unidade.dados!.faixas} impressaEm={versao ? undefined : hoje} />
       ))}
     </main>
   );
