@@ -22,11 +22,11 @@ for m in migrations/*.sql; do
 done
 sql -f testes/10_regras_de_acesso.sql
 sql -f testes/20_fase1.sql
+sql -f testes/34_painel_rapido.sql
 sql -f testes/25_sugestoes.sql
 sql -f testes/26_fichas_plantao.sql
 sql -f testes/27_faixas_e_exportacao.sql
 sql -f testes/28_equipe.sql
-sql -f testes/34_painel_rapido.sql
 sql -f testes/90_varredura.sql
 
 # 2. Banco com dados anteriores à fase 1: nada pode se perder. Depois, a etapa 2 (colunas antigas).
