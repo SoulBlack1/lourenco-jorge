@@ -17,7 +17,8 @@
       "bundle-pav": false,
       "editor-escalas": false,
       "desfechos": false,
-      "letreiro-pacientes": false
+      "letreiro-pacientes": false,
+      "letreiro-automatico": false
     }
   },
   "framework": "vite",

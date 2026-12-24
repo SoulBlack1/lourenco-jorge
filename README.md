@@ -253,7 +253,7 @@ Fica preso a todo paciente em ventilação mecânica invasiva, sem botão para l
 
 ## Letreiro dos internados
 
-Abaixo do topo, em todas as telas, passa uma fita com cada leito: dia de internação, suporte, RASS, IMS, valores críticos da última ficha e o que falta hoje. Tocar no leito abre a ficha. Para com o mouse, com o teclado e no botão (o aparelho lembra), e já começa parado para quem pede menos movimento no sistema. Atualiza a cada minuto e ao trocar de tela. Não leva iniciais, diagnóstico nem texto livre (`src/lib/letreiro.ts`), porque a tela fica à vista de quem passa.
+Abaixo do topo, em todas as telas, passa uma fita com cada leito: dia de internação, suporte, RASS, IMS, valores críticos da última ficha e o que falta hoje. Tocar no leito abre a ficha. Roda sempre sozinho, mesmo com um paciente só ou com as animações desligadas no aparelho. Para com o mouse, com o teclado e no botão, e volta a andar ao recarregar. Atualiza a cada minuto e ao trocar de tela. Não leva iniciais, diagnóstico nem texto livre (`src/lib/letreiro.ts`), porque a tela fica à vista de quem passa.
 
 ## Demonstração no site
 
