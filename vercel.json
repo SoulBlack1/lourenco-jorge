@@ -18,7 +18,8 @@
       "editor-escalas": false,
       "desfechos": false,
       "letreiro-pacientes": false,
-      "letreiro-automatico": false
+      "letreiro-automatico": false,
+      "cartoes-plantao": false
     }
   },
   "framework": "vite",

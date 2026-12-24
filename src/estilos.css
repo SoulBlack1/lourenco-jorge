@@ -504,6 +504,25 @@ fieldset { border: 1px solid var(--borda); border-radius: var(--raio-p); backgro
 .cartao-paciente:hover { border-color: var(--primaria); box-shadow: var(--sombra-alta); }
 /* Só o que pede ação ganha cor no cartão. */
 .cartao-paciente.com-critico { border-left: 4px solid var(--perigo); padding-left: 13px; }
+.grade-plantao { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.contagem-plantao { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 0; margin: 14px 0 12px; padding: 0; color: var(--texto-2); }
+.contagem-plantao li + li { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--borda-forte); }
+.contagem-plantao strong { color: var(--texto); }
+.contagem-plantao ~ .chips { margin-top: 12px; }
+.cartao-suporte { font-weight: 650; }
+.numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+/* O número nunca quebra ao meio: sem espaço, desce inteiro para a linha de baixo. */
+.numero { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; padding: 6px 10px; border-radius: var(--raio-p); background: var(--superficie-2); }
+.numero-rotulo { color: var(--texto-2); font-size: var(--t2); white-space: nowrap; }
+.numero-rotulo small { font-size: var(--t1); }
+.numero-valor { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; margin-left: auto; white-space: nowrap; }
+.numero-vazio { color: var(--texto-2); font-weight: 400; }
+.numero-dia { font-size: var(--t1); font-weight: 500; white-space: nowrap; }
+.numero.fora { background: var(--atencao-suave); }
+.numero.fora .numero-valor { color: var(--atencao); }
+.numero.critico { background: var(--perigo-suave); box-shadow: inset 0 0 0 1px var(--perigo); }
+.numero.critico .numero-valor { color: var(--perigo); }
+@media (max-width: 480px) { .contagem-plantao { display: grid; } .contagem-plantao li + li { margin-left: 0; padding-left: 0; border-left: 0; } }
 .cartao-situacao { font-size: var(--t2); color: var(--texto-2); }
 .prontuario { font-weight: 700; font-size: var(--t4); font-variant-numeric: tabular-nums; }
 .cartao-meta-linha { display: flex; gap: 10px; color: var(--texto-2); font-size: var(--t2); flex-wrap: wrap; }
