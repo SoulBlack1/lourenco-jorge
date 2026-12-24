@@ -251,6 +251,10 @@ O app usa o [Astryx](https://astryx.atmeta.com), o design system aberto da Meta 
 
 Fica preso a todo paciente em ventilação mecânica invasiva, sem botão para ligar ou desligar (`src/formularios/pav.ts`). Entra pela Ventilação da ficha (ou pelo tubo com data) e pelo cadastro; com tubo, só sai com a Data da EOT e a ventilação fora da VM; com traqueostomia, sai quando a ficha registra a ventilação fora da VM. A situação é calculada das fichas e gravada em `dados.pav`, sem migration. Vale um checklist por dia.
 
+## Cartões do Plantão
+
+Cada leito mostra oito números sempre na mesma posição (FR, FiO₂, PEEP, P/F, pH, lactato, RASS, IMS), da última ficha. Amarelo é fora da faixa, vermelho é crítico, e a seta repete isso sem depender da cor. Outros críticos aparecem abaixo. Valor de outro dia leva a data. As cores saem da mesma conta dos alertas da ficha (`src/lib/cartao-plantao.ts`). Não é monitor em tempo real.
+
 ## Letreiro dos internados
 
 Abaixo do topo, em todas as telas, passa uma fita com cada leito: dia de internação, suporte, RASS, IMS, valores críticos da última ficha e o que falta hoje. Tocar no leito abre a ficha. Roda sempre sozinho, mesmo com um paciente só ou com as animações desligadas no aparelho. Para com o mouse, com o teclado e no botão, e volta a andar ao recarregar. Atualiza a cada minuto e ao trocar de tela. Não leva iniciais, diagnóstico nem texto livre (`src/lib/letreiro.ts`), porque a tela fica à vista de quem passa.
