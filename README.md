@@ -255,6 +255,10 @@ Fica preso a todo paciente em ventilação mecânica invasiva, sem botão para l
 
 Cada leito mostra oito números sempre na mesma posição (FR, FiO₂, PEEP, P/F, pH, lactato, RASS, IMS), da última ficha. Amarelo é fora da faixa, vermelho é crítico, e a seta repete isso sem depender da cor. Outros críticos aparecem abaixo. Valor de outro dia leva a data. As cores saem da mesma conta dos alertas da ficha (`src/lib/cartao-plantao.ts`). Não é monitor em tempo real.
 
+## Gráficos: tudo junto
+
+A aba **Tudo junto** cruza ventilação e exames na mesma linha do tempo, com combinações prontas (oxigenação, ácido-base, mecânica, perfusão e rim) ou medidas à escolha. Tocar num dia mostra todos os valores dele. Só dividem um quadro medidas de mesma unidade (PEEP, platô e DP; PCO₂ e PO₂): dois eixos no mesmo quadro criariam cruzamentos sem significado.
+
 ## Letreiro dos internados
 
 Abaixo do topo, em todas as telas, passa uma fita com cada leito: dia de internação, suporte, RASS, IMS, valores críticos da última ficha e o que falta hoje. Tocar no leito abre a ficha. Roda sempre sozinho, mesmo com um paciente só ou com as animações desligadas no aparelho. Para com o mouse, com o teclado e no botão, e volta a andar ao recarregar. Atualiza a cada minuto e ao trocar de tela. Não leva iniciais, diagnóstico nem texto livre (`src/lib/letreiro.ts`), porque a tela fica à vista de quem passa.

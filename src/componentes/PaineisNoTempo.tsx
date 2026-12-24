@@ -1,11 +1,12 @@
 import { useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { formatarNumero } from '../escalas/apresentacao';
 import { formatarData } from '../escalas/evolucao';
-import { dominioDaSerie, type EvolucaoPlantao, type SerieNoTempo } from '../formularios/evolucao-plantao';
+import { dominioDoQuadro, montarQuadros, type EvolucaoPlantao, type PontoNoTempo, type SerieNoTempo } from '../formularios/evolucao-plantao';
 import { useLargura } from './GraficoEvolucao';
 
 /*
  * Um painel por medida, todos na mesma linha do tempo, para comparar sem misturar unidades num eixo só.
+ * Com `juntar`, medidas de mesma unidade dividem o painel; cor e formato do ponto dizem qual é qual.
  * O dedo, o mouse ou as setas escolhem um dia, e a caixa mostra todos os valores dele.
  */
 
@@ -21,7 +22,22 @@ const curto = (texto: string, largura: number) => {
   return texto.length <= max ? texto : max < 3 ? '' : `${texto.slice(0, max - 1).trimEnd()}…`;
 };
 
+const FORMAS = ['●', '■', '◆'];
+function Ponto({ forma, x, y, r }: { forma: number; x: number; y: number; r: number }) {
+  if (forma === 0) return <circle cx={x} cy={y} r={r} className="serie-ponto" />;
+  return <rect x={x - r} y={y - r} width={2 * r} height={2 * r} transform={forma === 2 ? `rotate(45 ${x} ${y})` : undefined} className="serie-ponto" />;
+}
+
+/** Só diz se passou da faixa desenhada; quanto, a ficha mostra. */
+function foraDaFaixa(s: SerieNoTempo, p: PontoNoTempo | undefined): ['↑' | '↓', string] | null {
+  if (!s.faixa || p?.y == null) return null;
+  const [min, max] = s.faixa;
+  return min !== null && p.y < min ? ['↓', 'abaixo da faixa'] : max !== null && p.y > max ? ['↑', 'acima da faixa'] : null;
+}
+
 interface Props {
+  /** Põe no mesmo quadro as medidas de mesma unidade. */
+  juntar?: boolean;
   titulo: string;
   idTabela: string;
   dias: string[];
@@ -30,7 +46,7 @@ interface Props {
   eventos?: EvolucaoPlantao['eventos'];
 }
 
-export function PaineisNoTempo({ titulo, idTabela, dias, series, suportes = [], eventos = [] }: Props) {
+export function PaineisNoTempo({ titulo, idTabela, dias, series, juntar = false, suportes = [], eventos = [] }: Props) {
   const [ref, largura] = useLargura(640);
   const [ativo, setAtivo] = useState<number | null>(null);
   const plot = Math.max(largura - ESQ - DIR, 80);
@@ -59,7 +75,8 @@ export function PaineisNoTempo({ titulo, idTabela, dias, series, suportes = [], 
 
   const topoSuporte = linhas * 16 + (linhas ? 4 : 0);
   const topo = topoSuporte + (suportes.length ? 40 : 0);
-  const altura = topo + series.length * PAINEL + 22;
+  const quadros = montarQuadros(series, juntar);
+  const altura = topo + quadros.length * PAINEL + 22;
   const fundo = altura - 22;
   const passo = Math.max(1, Math.ceil(46 / porDia));
 
@@ -112,28 +129,35 @@ export function PaineisNoTempo({ titulo, idTabela, dias, series, suportes = [], 
             );
           })}
           {ativo !== null && <line x1={xAtivo} x2={xAtivo} y1={topoSuporte} y2={fundo} className="mira" />}
-          {series.map((s, i) => {
+          {quadros.map((q, i) => {
             const t = topo + i * PAINEL + TITULO;
-            const [y0, y1] = dominioDaSerie(s);
+            const [y0, y1] = dominioDoQuadro(q);
             const py = (y: number) => t + (1 - (y - y0) / (y1 - y0)) * PLOT;
+            const faixa = q.series[0]!.faixa;
             const casas = y1 - y0 < 1 ? 2 : y1 - y0 < 10 ? 1 : 0;
-            const pontos = s.pontos.filter((p) => p.y !== null);
             return (
-              <g key={s.id} className="serie-1">
-                {s.faixa && (
+              <g key={q.series[0]!.id}>
+                {q.series.length === 1 && faixa && (
                   <rect
                     x={ESQ}
                     width={plot}
-                    y={py(Math.min(s.faixa[1] ?? y1, y1))}
-                    height={Math.max(py(Math.max(s.faixa[0] ?? y0, y0)) - py(Math.min(s.faixa[1] ?? y1, y1)), 0)}
+                    y={py(Math.min(faixa[1] ?? y1, y1))}
+                    height={Math.max(py(Math.max(faixa[0] ?? y0, y0)) - py(Math.min(faixa[1] ?? y1, y1)), 0)}
                     className="faixa-referencia"
                   />
                 )}
                 <text x={ESQ} y={t - 7} className="painel-titulo">
-                  {s.nome}
+                  {q.nome}
                   <tspan className="marca" dx={6}>
-                    {s.unidade}
+                    {q.unidade}
                   </tspan>
+                  {q.series.length > 1 &&
+                    q.series.map((s, k) => (
+                      <tspan key={s.id} className="legenda-quadro">
+                        <tspan dx={12} className={`legenda-forma serie-${k + 1}`}>{FORMAS[k]}</tspan>
+                        <tspan dx={4}>{s.nome}</tspan>
+                      </tspan>
+                    ))}
                 </text>
                 {[y0, y1].map((v) => (
                   <g key={v}>
@@ -143,10 +167,17 @@ export function PaineisNoTempo({ titulo, idTabela, dias, series, suportes = [], 
                     </text>
                   </g>
                 ))}
-                <path className="serie-linha" d={pontos.map((p, j) => `${j === 0 || p.quebra ? 'M' : 'L'}${px(p.x).toFixed(1)},${py(p.y!).toFixed(1)}`).join(' ')} />
-                {pontos.map((p) => (
-                  <circle key={p.x} cx={px(p.x)} cy={py(p.y!)} r={Math.floor(p.x) === ativo ? 6 : 4} className="serie-ponto" />
-                ))}
+                {q.series.map((s, k) => {
+                  const pontos = s.pontos.filter((p) => p.y !== null);
+                  return (
+                    <g key={s.id} className={`serie-${k + 1}`}>
+                      <path className="serie-linha" d={pontos.map((p, j) => `${j === 0 || p.quebra ? 'M' : 'L'}${px(p.x).toFixed(1)},${py(p.y!).toFixed(1)}`).join(' ')} />
+                      {pontos.map((p) => (
+                        <Ponto key={p.x} forma={k} x={px(p.x)} y={py(p.y!)} r={Math.floor(p.x) === ativo ? 6 : 4} />
+                      ))}
+                    </g>
+                  );
+                })}
               </g>
             );
           })}
@@ -177,11 +208,22 @@ export function PaineisNoTempo({ titulo, idTabela, dias, series, suportes = [], 
             {suporteAtivo.length > 0 && ` · ${[...new Set(suporteAtivo)].join(' → ')}`}
           </div>
           {series.map((s) => {
-            const doDia = s.pontos.filter((p) => Math.floor(p.x) === ativo).map((p) => p.texto);
+            const doDia = s.pontos.filter((p) => Math.floor(p.x) === ativo);
+            const fora = foraDaFaixa(s, doDia.at(-1));
             return doDia.length ? (
               <div key={s.id} className="grafico-dica-linha">
                 <span className="grafico-dica-nome">{s.nome}</span>
-                <strong>{doDia.join(' → ')}</strong>
+                <strong>
+                  {doDia.map((p) => p.texto).join(' → ')}
+                  {s.unidade && <small> {s.unidade}</small>}
+                  {fora && (
+                    <span className="dica-fora">
+                      {' '}
+                      <span aria-hidden="true">{fora[0]}</span>
+                      <span className="visualmente-oculto">{fora[1]}</span>
+                    </span>
+                  )}
+                </strong>
               </div>
             ) : null;
           })}

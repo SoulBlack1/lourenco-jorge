@@ -31,7 +31,7 @@ describe('cartão do plantão', () => {
   });
   it('crítico fora da grade aparece à parte e conta no total', () => {
     const r = resumoDoCartao(paciente({}, [[HOJE, { k: '6,8', lac: '8,4' }]]), [], HOJE);
-    expect(r.outrosCriticos).toEqual(['K 6,8 ↑']);
+    expect(r.outrosCriticos).toEqual(['K\u00a06,8\u00a0↑']);
     expect(r.criticos).toBe(2);
   });
   it('escala de outro dia leva a data', () => {

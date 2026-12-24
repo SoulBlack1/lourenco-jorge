@@ -65,7 +65,7 @@ export function resumoDoCartao(p: PacienteNoPlantao, faixas: FaixaUnidade[], hoj
   const naGrade = new Set(numeros.map((n) => n.id));
   return {
     numeros,
-    outrosCriticos: (resumo?.alertas ?? []).filter((a) => a.avaliacao.critico && !naGrade.has(a.id)).map((a) => `${a.rotulo} ${a.texto} ${a.avaliacao.situacao === 'alto' ? '↑' : '↓'}`),
+    outrosCriticos: (resumo?.alertas ?? []).filter((a) => a.avaliacao.critico && !naGrade.has(a.id)).map((a) => `${a.rotulo} ${a.texto} ${a.avaliacao.situacao === 'alto' ? '↑' : '↓'}`.replaceAll(' ', '\u00a0')),
     criticos: resumo?.criticos ?? 0,
   };
 }
