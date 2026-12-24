@@ -19,7 +19,8 @@
       "desfechos": false,
       "letreiro-pacientes": false,
       "letreiro-automatico": false,
-      "cartoes-plantao": false
+      "cartoes-plantao": false,
+      "grafico-conjunto": false
     }
   },
   "framework": "vite",

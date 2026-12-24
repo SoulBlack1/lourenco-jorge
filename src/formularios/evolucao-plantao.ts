@@ -199,6 +199,48 @@ export function comFaixas(series: SerieNoTempo[], valores: Record<string, string
   });
 }
 
+/**
+ * Medidas que podem dividir o mesmo quadro: mesma unidade e mesma ordem de grandeza, num eixo só.
+ * Unidades diferentes ficam em quadros separados: com dois eixos, as linhas se cruzariam sem querer dizer nada.
+ */
+const NO_MESMO_QUADRO: { nome: string; ids: string[] }[] = [
+  { nome: 'Pressões', ids: ['peep', 'pplato', 'dp'] },
+  { nome: 'Gases', ids: ['pco2', 'po2'] },
+];
+
+export interface Quadro {
+  nome: string;
+  unidade: string;
+  series: SerieNoTempo[];
+}
+
+/** Junta as séries que cabem no mesmo quadro, na posição da primeira delas. */
+export function montarQuadros(series: SerieNoTempo[], juntar: boolean): Quadro[] {
+  const quadros = new Map<string, Quadro>();
+  for (const s of series) {
+    const grupo = juntar ? NO_MESMO_QUADRO.find((g) => g.ids.includes(s.id) && series.filter((x) => g.ids.includes(x.id)).length > 1) : undefined;
+    const chave = grupo?.nome ?? s.id;
+    const q = quadros.get(chave) ?? { nome: grupo?.nome ?? s.nome, unidade: s.unidade, series: [] };
+    q.series.push(s);
+    quadros.set(chave, q);
+  }
+  return [...quadros.values()];
+}
+
+/** Um eixo que serve a todas as séries do quadro. */
+export function dominioDoQuadro(q: Quadro): [number, number] {
+  const limites = q.series.map(dominioDaSerie);
+  return [Math.min(...limites.map((l) => l[0])), Math.max(...limites.map((l) => l[1]))];
+}
+
+/** Perguntas comuns à beira do leito, cada uma com as medidas que a respondem. */
+export const COMBINACOES: { id: string; nome: string; medidas: string[] }[] = [
+  { id: 'oxigenacao', nome: 'Oxigenação', medidas: ['fio2', 'peep', 'pf', 'po2', 'sao2'] },
+  { id: 'acido-base', nome: 'Ventilação e ácido-base', medidas: ['fr', 'pco2', 'ph', 'hco3'] },
+  { id: 'mecanica', nome: 'Mecânica', medidas: ['pplato', 'dp', 'peep', 'vt', 'cest'] },
+  { id: 'perfusao', nome: 'Perfusão e rim', medidas: ['lac', 'cr', 'ur', 'k'] },
+];
+
 /** Limites do eixo com folga; com um valor só, ele fica no meio. */
 export function dominioDaSerie(s: SerieNoTempo): [number, number] {
   if (s.dominio) return s.dominio;
