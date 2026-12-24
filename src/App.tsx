@@ -3,6 +3,7 @@ import { createBrowserRouter, createRoutesFromElements, Outlet, Route, RouterPro
 import { AvisoFila } from './componentes/AvisoFila';
 import { ProvedorVisual } from './componentes/ui';
 import { RotaProtegida } from './componentes/RotaProtegida';
+import { Letreiro } from './componentes/Letreiro';
 import { MenuGaveta, MenuLateral } from './componentes/MenuLateral';
 import { Topo } from './componentes/Topo';
 import { ProvedorFila } from './lib/fila';
@@ -60,6 +61,7 @@ function Estrutura() {
     <>
       <Topo onMenu={ativo ? alternar : undefined} menuAberto={!recolhido} />
       {ativo && <MenuGaveta coordena={coordena} aberto={gaveta} onFechar={() => setGaveta(false)} />}
+      {ativo && <Letreiro />}
       <div className={ativo && !recolhido ? 'corpo com-menu' : 'corpo'}>
         {ativo && !recolhido && <MenuLateral coordena={coordena} />}
         <div>

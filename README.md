@@ -251,6 +251,10 @@ O app usa o [Astryx](https://astryx.atmeta.com), o design system aberto da Meta 
 
 Fica preso a todo paciente em ventilação mecânica invasiva, sem botão para ligar ou desligar (`src/formularios/pav.ts`). Entra pela Ventilação da ficha (ou pelo tubo com data) e pelo cadastro; com tubo, só sai com a Data da EOT e a ventilação fora da VM; com traqueostomia, sai quando a ficha registra a ventilação fora da VM. A situação é calculada das fichas e gravada em `dados.pav`, sem migration. Vale um checklist por dia.
 
+## Letreiro dos internados
+
+Abaixo do topo, em todas as telas, passa uma fita com cada leito: dia de internação, suporte, RASS, IMS, valores críticos da última ficha e o que falta hoje. Tocar no leito abre a ficha. Para com o mouse, com o teclado e no botão (o aparelho lembra), e já começa parado para quem pede menos movimento no sistema. Atualiza a cada minuto e ao trocar de tela. Não leva iniciais, diagnóstico nem texto livre (`src/lib/letreiro.ts`), porque a tela fica à vista de quem passa.
+
 ## Demonstração no site
 
 `/demonstracao` abre o mesmo app com pacientes inventados, em outra aba e sem banco: usa o back-end de demonstração, guarda só na aba (`sessionStorage`) e tem chaves próprias de rascunho e de saída. É decidido uma vez, ao abrir a página (`src/lib/simulacao.ts`), então uma página real nunca vira simulada. A moldura amarela e a tarja na impressão evitam confusão com pacientes reais.
