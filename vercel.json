@@ -16,7 +16,8 @@
       "topo-medio": false,
       "bundle-pav": false,
       "editor-escalas": false,
-      "desfechos": false
+      "desfechos": false,
+      "letreiro-pacientes": false
     }
   },
   "framework": "vite",
