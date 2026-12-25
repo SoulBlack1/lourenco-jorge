@@ -378,7 +378,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 20px 120px; }
   text-transform: uppercase; color: var(--texto-2); display: flex; align-items: center;
 }
 .painel-valor { margin: 0; font-variant-numeric: tabular-nums; }
-.painel-valor strong { font-size: var(--t8); line-height: 1.05; font-weight: 750; color: var(--texto); }
+.painel-valor strong { display: inline-block; transform-origin: left center; font-size: var(--t8); line-height: 1.05; font-weight: 750; color: var(--texto); }
 .painel-valor.completo strong { color: var(--primaria); }
 .painel-valor.texto strong { font-size: var(--t5); line-height: 1.3; }
 .painel-complemento { font-size: var(--t3); color: var(--texto-2); font-weight: 600; }
@@ -512,16 +512,16 @@ fieldset { border: 1px solid var(--borda); border-radius: var(--raio-p); backgro
 .cartao-suporte { font-weight: 650; }
 .numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 /* O número nunca quebra ao meio: sem espaço, desce inteiro para a linha de baixo. */
-.numero { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; padding: 6px 10px; border-radius: var(--raio-p); background: var(--superficie-2); }
+span.numero { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; padding: 6px 10px; border-radius: var(--raio-p); background: var(--superficie-2); }
 .numero-rotulo { color: var(--texto-2); font-size: var(--t2); white-space: nowrap; }
 .numero-rotulo small { font-size: var(--t1); }
 .numero-valor { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; margin-left: auto; white-space: nowrap; }
 .numero-vazio { color: var(--texto-2); font-weight: 400; }
 .numero-dia { font-size: var(--t1); font-weight: 500; white-space: nowrap; }
-.numero.fora { background: var(--atencao-suave); }
-.numero.fora .numero-valor { color: var(--atencao); }
-.numero.critico { background: var(--perigo-suave); box-shadow: inset 0 0 0 1px var(--perigo); }
-.numero.critico .numero-valor { color: var(--perigo); }
+span.numero.fora { background: var(--atencao-suave); }
+span.numero.fora .numero-valor { color: var(--atencao); }
+span.numero.critico { background: var(--perigo-suave); box-shadow: inset 0 0 0 1px var(--perigo); }
+span.numero.critico .numero-valor { color: var(--perigo); }
 @media (max-width: 480px) { .contagem-plantao { display: grid; } .contagem-plantao li + li { margin-left: 0; padding-left: 0; border-left: 0; } }
 .cartao-situacao { font-size: var(--t2); color: var(--texto-2); }
 .prontuario { font-weight: 700; font-size: var(--t4); font-variant-numeric: tabular-nums; }

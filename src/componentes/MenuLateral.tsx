@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { abrirGaveta } from '../lib/movimento';
 import { filhoAtual, secoesDoMenu, type IconeMenu } from './menu';
 
 const TRACOS: Record<IconeMenu, ReactNode> = {
@@ -64,8 +65,10 @@ export function MenuLateral({ coordena }: { coordena: boolean }) {
 export function MenuGaveta({ coordena, aberto, onFechar }: { coordena: boolean; aberto: boolean; onFechar: () => void }) {
   const janela = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (aberto) janela.current?.showModal();
-    else janela.current?.close();
+    if (aberto && janela.current) {
+      janela.current.showModal();
+      abrirGaveta(janela.current);
+    } else janela.current?.close();
   }, [aberto]);
   return (
     <dialog

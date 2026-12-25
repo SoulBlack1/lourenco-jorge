@@ -8,6 +8,7 @@ import { MenuGaveta, MenuLateral } from './componentes/MenuLateral';
 import { Topo } from './componentes/Topo';
 import { ProvedorFila } from './lib/fila';
 import { useFocoNaRota } from './lib/foco-rota';
+import { useMovimentoNaRota } from './lib/movimento';
 import { ProvedorSessao, useSessao } from './lib/sessao';
 import { BASE_SIMULACAO, simulacao } from './lib/simulacao';
 import type { Backend } from './lib/tipos-dados';
@@ -75,6 +76,7 @@ function Estrutura() {
 
 function Casca({ backend }: { backend: Backend }) {
   useFocoNaRota();
+  useMovimentoNaRota();
   return (
     <ProvedorSessao backend={backend}>
       <ProvedorFila>
