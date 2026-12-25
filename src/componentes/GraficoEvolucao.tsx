@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { formatarNumero } from '../escalas/apresentacao';
 import { dominioDatas, formatarData, formatarDataHora, ticksDatas, ticksNumericos, type BandaFaixa } from '../escalas/evolucao';
+import { useDesenharLinhas } from '../lib/movimento';
 
 /*
  * Gráfico de linha da evolução ao longo do tempo, em SVG, sem biblioteca.
@@ -76,6 +77,7 @@ function caber(texto: string, larguraPx: number): string {
 
 export function GraficoEvolucao({ titulo, series, dominioY, formatarY = formatarNumero, bandas = [], altura = 280, idTabela, datasDosPontos = false }: Props) {
   const [ref, largura] = useLargura(640);
+  useDesenharLinhas(ref);
   const [ativo, setAtivo] = useState<number | null>(null);
   const idDica = useId();
 

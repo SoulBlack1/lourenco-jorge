@@ -8,6 +8,7 @@ import { mensagemDe } from '../lib/erros';
 import { useBackendAtivo, useCarregar, useEspera } from '../lib/sessao';
 import type { FiltroPacientes, ResumoPaciente } from '../lib/tipos-dados';
 import { Botao, Filtro, Selo, Vazio } from '../componentes/ui';
+import { useItensNovos } from '../lib/movimento';
 
 const POR_PAGINA = 50;
 const ROTULOS: Record<FiltroPacientes, string> = {
@@ -36,6 +37,7 @@ interface PropsConteudo {
 }
 
 export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFiltro, busca, onBusca, onMais, carregando = false, hoje = new Date(), porMes }: PropsConteudo) {
+  const cartoes = useItensNovos<HTMLUListElement>();
   const contagem = (f: FiltroPacientes) => (!contagens ? '' : f === 'todos' ? contagens.internados + contagens.alta : f === 'semhoje' || f === 'nunca' ? '' : contagens[f]);
   return (
     <>
@@ -72,7 +74,7 @@ export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFilt
               : 'Nenhum paciente encontrado com esse filtro.'}
         </Vazio>
       ) : (
-        <ul className="grade-pacientes">
+        <ul ref={cartoes} className="grade-pacientes">
           {itens.map(({ paciente: p, ultima, escalas, avaliacoes: n, atrasadas }) => {
             const dia = diaDeInternacao(p.dataInternacao, hoje, p.dataAlta);
             return (

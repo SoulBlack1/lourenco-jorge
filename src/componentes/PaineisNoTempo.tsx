@@ -2,6 +2,7 @@ import { useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { formatarNumero } from '../escalas/apresentacao';
 import { formatarData } from '../escalas/evolucao';
 import { dominioDoQuadro, montarQuadros, type EvolucaoPlantao, type PontoNoTempo, type SerieNoTempo } from '../formularios/evolucao-plantao';
+import { useDesenharLinhas } from '../lib/movimento';
 import { useLargura } from './GraficoEvolucao';
 
 /*
@@ -48,6 +49,7 @@ interface Props {
 
 export function PaineisNoTempo({ titulo, idTabela, dias, series, juntar = false, suportes = [], eventos = [] }: Props) {
   const [ref, largura] = useLargura(640);
+  useDesenharLinhas(ref);
   const [ativo, setAtivo] = useState<number | null>(null);
   const plot = Math.max(largura - ESQ - DIR, 80);
   const porDia = plot / dias.length;

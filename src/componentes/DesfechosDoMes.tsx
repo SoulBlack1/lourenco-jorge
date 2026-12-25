@@ -8,6 +8,7 @@ import { useCarregar } from '../lib/sessao';
 import { ErroCarregar } from './ErroCarregar';
 import { SeloDesfecho } from './SeloDesfecho';
 import { Botao, Filtro, Vazio } from './ui';
+import { useItensNovos } from '../lib/movimento';
 
 const MESES_NA_LISTA = 24;
 type Escolha = Desfecho | 'todos' | 'sem';
@@ -23,6 +24,7 @@ function Numero({ rotulo, valor, detalhe }: { rotulo: string; valor: string | nu
 }
 
 export function ConteudoDesfechos({ lista, mes }: { lista: InternacaoDoMes[]; mes: string }) {
+  const cartoes = useItensNovos<HTMLUListElement>();
   const [escolha, setEscolha] = useState<Escolha>('todos');
   const r = resumirMes(lista, mes);
   const visiveis = r.saidas.filter((i) => escolha === 'todos' || (escolha === 'sem' ? !i.desfecho : i.desfecho === escolha));
@@ -64,7 +66,7 @@ export function ConteudoDesfechos({ lista, mes }: { lista: InternacaoDoMes[]; me
           {visiveis.length === 0 ? (
             <Vazio role="status">Nenhum desfecho deste tipo no mês.</Vazio>
           ) : (
-            <ul className="grade-pacientes">
+            <ul ref={cartoes} className="grade-pacientes">
               {visiveis.map((i) => {
                 const dias = diaDeInternacao(i.entrada, undefined, i.alta);
                 return (

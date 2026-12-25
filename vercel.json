@@ -21,7 +21,8 @@
       "letreiro-automatico": false,
       "cartoes-plantao": false,
       "grafico-conjunto": false,
-      "backup-diario": false
+      "backup-diario": false,
+      "movimento": false
     }
   },
   "framework": "vite",

@@ -13,6 +13,7 @@ import { useCarregar } from '../../lib/sessao';
 import type { PacienteNoPlantao } from '../../lib/tipos-dados';
 import { diaLocal } from '../../lib/validacao';
 import { Aviso, Botao, Filtro, Selo, Vazio } from '../../componentes/ui';
+import { useItensNovos } from '../../lib/movimento';
 
 const curta = (dia: string) => `${dia.slice(8)}/${dia.slice(5, 7)}`;
 const LEITURA = { alto: ['↑', 'acima da faixa'], baixo: ['↓', 'abaixo da faixa'], conferir: ['?', 'conferir a digitação'] } as const;
@@ -38,6 +39,7 @@ function Numero({ n }: { n: NumeroDoCartao }) {
 type FiltroPlantao = 'todos' | 'falta' | 'critico' | 'pav';
 
 export function ConteudoPlantao({ lista, faixas = [], hoje = new Date(), inicial = 'todos' }: { lista: PacienteNoPlantao[]; faixas?: FaixaUnidade[]; hoje?: Date; inicial?: FiltroPlantao }) {
+  const cartoes = useItensNovos<HTMLUListElement>();
   const dia = diaLocal(hoje);
   const [filtro, setFiltro] = useState<FiltroPlantao>(inicial);
   const [busca, setBusca] = useState('');
@@ -92,7 +94,7 @@ export function ConteudoPlantao({ lista, faixas = [], hoje = new Date(), inicial
       </div>
       {doFiltro.length > 0 && visiveis.length === 0 && <Vazio role="status">Nenhum leito com essa busca neste filtro.</Vazio>}
       {doFiltro.length === 0 && <Vazio>{filtro === 'falta' ? 'Todos os leitos têm ficha de hoje.' : filtro === 'pav' ? 'Todos os pacientes em ventilação mecânica têm o checklist de hoje.' : 'Nenhum valor crítico nas últimas fichas.'}</Vazio>}
-      <ul className="grade-pacientes grade-plantao">
+      <ul ref={cartoes} className="grade-pacientes grade-plantao">
         {visiveis.map(({ p, feita, criticos, numeros, outrosCriticos, pav }) => {
           const f = p.ficha;
           const internado = diaDeInternacao(p.entrada, hoje);

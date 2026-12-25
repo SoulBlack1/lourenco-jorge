@@ -6,6 +6,7 @@ import { catalogo } from '../../escalas/categorias';
 import { buscarEscala } from '../../escalas/registro';
 import type { EscalaNoPlantao } from '../../formularios/plantao';
 import type { FonteEscala } from '../../formularios/reaproveitar';
+import { abrirJanela } from '../../lib/movimento';
 import { useConferencias } from '../../lib/conferencias';
 import { quandoFoi, textoEscala } from './EscalasDoPlantao';
 import { Aviso, Botao } from '../../componentes/ui';
@@ -35,6 +36,7 @@ export function JanelaEscala({ aberta, paciente, escalas, hoje, onEscolher, onFe
   useLayoutEffect(() => {
     const d = janela.current;
     d?.showModal();
+    if (d) abrirJanela(d);
     return () => d?.close();
   }, []);
   useLayoutEffect(() => {

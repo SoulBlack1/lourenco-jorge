@@ -8,6 +8,7 @@ import {
 import type { ResultadoPontuacao } from '../escalas/pontuacao';
 import { pontuacaoMinima } from '../escalas/pontuacao';
 import type { DefinicaoEscala } from '../escalas/tipos';
+import { useRealce } from '../lib/movimento';
 import { Botao, Selo } from './ui';
 
 interface Props {
@@ -77,6 +78,7 @@ export function PainelResultado({
   const modo = escala.pontuacao?.modo ?? 'soma';
   const rotulo = rotuloDoResultado(escala);
   const valor = valorResultado(escala, resultado);
+  const numero = useRealce<HTMLElement>(valor.principal);
   const parcial = !resultado.completa && modo !== 'regra';
   const regua = reguaDeFaixas(escala);
   const posicao = temRespostas ? posicaoNaRegua(escala, resultado.total) : null;
@@ -99,7 +101,7 @@ export function PainelResultado({
           {parcial && <Selo className="selo-parcial">parcial</Selo>}
         </h2>
         <p className={`painel-valor${valor.texto ? ' texto' : ''}${resultado.completa ? ' completo' : ''}`}>
-          <strong>{valor.principal}</strong>
+          <strong ref={numero}>{valor.principal}</strong>
           {valor.complemento && <span className="painel-complemento"> {valor.complemento}</span>}
         </p>
         {resultado.completa && resultado.faixa && modo !== 'regra' && (
