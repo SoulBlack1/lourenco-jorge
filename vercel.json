@@ -20,7 +20,8 @@
       "letreiro-pacientes": false,
       "letreiro-automatico": false,
       "cartoes-plantao": false,
-      "grafico-conjunto": false
+      "grafico-conjunto": false,
+      "backup-diario": false
     }
   },
   "framework": "vite",
