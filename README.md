@@ -218,8 +218,10 @@ PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres POSTGREST=/caminho/postgrest supaba
 O plano gratuito do Supabase não tem backup automático. Em `supabase/backup/`:
 
 - `fazer_backup.sh`: copia os dados para um arquivo cifrado. Não leva senhas nem segredos do autenticador.
-- `testar_restauracao.sh`: restaura o arquivo num Postgres vazio e confere se está tudo lá.
-- `backup.yml.modelo`: rotina diária do GitHub Actions que faz os dois. Use só em repositório **privado**, com os segredos `BANCO_URL` e `BACKUP_SENHA`.
+- `testar_restauracao.sh`: restaura o arquivo num Postgres vazio e confere, tabela por tabela, se voltou tudo.
+- `backup.yml.modelo`: rotina diária do GitHub Actions que faz os dois, guarda a cópia por 90 dias e abre um aviso se falhar.
+- `LEIA-ME-repositorio.md`: passo a passo para ligar, acompanhar e abrir uma cópia.
+- `montar_repositorio.sh <pasta>`: junta tudo na forma do repositório **privado** onde a rotina roda. Não use neste, que é público.
 
 Para mudanças futuras no banco, crie uma migration nova em `supabase/migrations/` e aplique com `supabase db push` (a CLI reconhece as já aplicadas pelo número de versão).
 

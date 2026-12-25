@@ -1,6 +1,6 @@
-# MODELO. Copie para .github/workflows/backup.yml de um repositório PRIVADO, junto com as pastas
-# supabase/backup e supabase/testes. Não use neste repositório: ele é público, e o arquivo, mesmo cifrado,
-# ficaria disponível para qualquer pessoa.
+# MODELO. Vai em .github/workflows/backup.yml de um repositório PRIVADO, junto com as pastas supabase/backup e
+# supabase/testes. Não use no repositório do app: ele é público, e o arquivo, mesmo cifrado, ficaria disponível
+# para qualquer pessoa.
 # Segredos (Settings > Secrets and variables > Actions): BANCO_URL e BACKUP_SENHA.
 name: Backup do banco
 on:
@@ -9,9 +9,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  issues: write # para avisar quando falhar
+concurrency:
+  group: backup
 jobs:
   backup:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17
@@ -21,18 +25,41 @@ jobs:
     steps:
       - name: Parar se o repositório for público
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: test "$(gh api repos/${{ github.repository }} --jq .private)" = true
-      - uses: actions/checkout@v4
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true || { echo "ERRO - este repositório precisa ser privado"; exit 1; }
+      - uses: actions/checkout@v7
       - name: Instalar o cliente do Postgres 17
         run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-          sudo apt-get install -y postgresql-client-17
+          sudo apt-get install -y -q postgresql-client-17
           echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
       - name: Copiar e cifrar
+        id: copiar
         env: { BANCO_URL: '${{ secrets.BANCO_URL }}', BACKUP_SENHA: '${{ secrets.BACKUP_SENHA }}' }
         run: bash supabase/backup/fazer_backup.sh copia
       - name: Restaurar num banco vazio e conferir
+        id: conferir
         env: { BACKUP_SENHA: '${{ secrets.BACKUP_SENHA }}', PGHOST: localhost, PGPORT: '5432', PGUSER: postgres }
         run: bash supabase/backup/testar_restauracao.sh copia/*.tar.gpg
-      - uses: actions/upload-artifact@v4
-        with: { name: backup, path: copia/*.tar.gpg, retention-days: 30, if-no-files-found: error }
+      # Se a conferência falhar, guarda assim mesmo, com o nome avisando: melhor que nenhuma cópia.
+      - name: Guardar por 90 dias
+        if: ${{ !cancelled() && steps.copiar.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: backup${{ steps.conferir.outcome != 'success' && '-NAO-CONFERIDO' || '' }}
+          path: copia/*.tar.gpg
+          retention-days: 90
+          if-no-files-found: error
+      - name: Avisar se falhou
+        if: failure()
+        env: { GH_TOKEN: '${{ github.token }}', EXECUCAO: '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}' }
+        run: |
+          TITULO='O backup do UTIfast falhou'
+          ABERTO=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --json number,title --jq "[.[] | select(.title == \"$TITULO\")][0].number // empty")
+          if [ -n "$ABERTO" ]; then
+            gh issue comment "$ABERTO" -R "$GITHUB_REPOSITORY" --body "Falhou de novo: $EXECUCAO"
+          else
+            gh issue create -R "$GITHUB_REPOSITORY" --assignee "$GITHUB_REPOSITORY_OWNER" --title "$TITULO" \
+              --body "Abra a execução e procure a linha que começa com ERRO: $EXECUCAO. Quando voltar a funcionar, feche este aviso."
+          fi
