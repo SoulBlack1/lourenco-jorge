@@ -29,7 +29,7 @@ describe('filtros de quem falta avaliar', () => {
   const lista = [r('hoje', '2026-12-23T04:00:00.000Z'), r('ontem', '2026-12-23T02:59:00.000Z'), r('nunca', null), r('alta', null, '2026-12-20')];
   const nomes = (f: 'semhoje' | 'nunca') => filtrarPacientes(lista, f, '', new Date('2026-12-23T15:00:00Z')).map((x) => x.paciente.prontuario);
   it('vale a meia-noite de Brasília, e alta não entra', () => {
-    expect(nomes('semhoje')).toEqual(['ontem', 'nunca']);
+    expect(nomes('semhoje')).toEqual(['nunca', 'ontem']);
     expect(nomes('nunca')).toEqual(['nunca']);
   });
 });

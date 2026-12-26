@@ -1011,8 +1011,8 @@ function FichaDoPaciente({ pacienteId, onAviso }: { pacienteId: string; onAviso:
         <>
           <header className="cabecalho-paciente">
             <div>
-              <p className="rotulo-secao">Passagem de plantão</p>
               <h1 ref={titulo} tabIndex={-1}>
+                <span className="visualmente-oculto">Passagem de plantão, </span>
                 {p.leito ? `Leito ${p.leito.replace(/^leito\s+/i, '')}` : 'Sem leito'}
                 <span className="iniciais">
                   {' '}

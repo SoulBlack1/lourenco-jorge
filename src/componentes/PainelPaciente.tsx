@@ -75,11 +75,12 @@ function CartaoResumo({ r, selecionada, onEscolher }: { r: ResumoEscala; selecio
         <span className="resumo-rodape">
           <span className="resumo-variacao">
             {r.variacaoUltima === null ? (
-              '1 avaliação'
+              <span>1 avaliação</span>
             ) : (
               <>
-                <Variacao escala={r.escala} valor={r.variacaoUltima} comparavel={r.ultimaComparavel} /> desde a anterior · <Variacao escala={r.escala} valor={r.variacaoTotal ?? 0} comparavel={r.totalComparavel} />{' '}
-                desde a 1ª · {n} avaliações
+                <span><Variacao escala={r.escala} valor={r.variacaoUltima} comparavel={r.ultimaComparavel} /> desde a anterior</span>{' '}
+                <span><Variacao escala={r.escala} valor={r.variacaoTotal ?? 0} comparavel={r.totalComparavel} /> desde a 1ª</span>{' '}
+                <span>{n} avaliações</span>
               </>
             )}
           </span>

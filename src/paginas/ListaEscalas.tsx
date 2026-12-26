@@ -68,7 +68,7 @@ export function ListaEscalas() {
             onChange={(e) => setBusca(e.target.value)}
           />
         </label>
-        <div className="chips" role="group" aria-label="Filtrar por categoria">
+        <div className="chips chips-quebra-largo" role="group" aria-label="Filtrar por categoria">
           <Filtro ligado={!filtro} onLigar={() => escolherCategoria('')}>Todas</Filtro>
           {categorias.map((c) => (
             <Filtro key={c.id} ligado={filtro === c.id} onLigar={() => escolherCategoria(c.id)}>

@@ -22,6 +22,16 @@ export function resumirPacientes(pacientes: Paciente[], avaliacoes: AvaliacaoSal
   });
 }
 
+/** Quem está internado aparece na ordem dos leitos, como na passagem de plantão. Desfechos e a lista completa, do mais recente. */
+export const listaPorLeito = (filtro: FiltroPacientes): boolean => filtro !== 'todos' && filtro !== 'alta';
+
+/** Ordem natural ("UTI 2" antes de "UTI 10"); sem leito, no fim. */
+export function porLeito(a: ResumoPaciente, b: ResumoPaciente): number {
+  const [x, y] = [a.paciente.leito, b.paciente.leito];
+  if (!x !== !y) return x ? -1 : 1;
+  return (x ?? '').localeCompare(y ?? '', 'pt-BR', { numeric: true }) || a.paciente.prontuario.localeCompare(b.paciente.prontuario, 'pt-BR', { numeric: true });
+}
+
 export function filtrarPacientes(resumos: ResumoPaciente[], filtro: FiltroPacientes, busca: string, agora = new Date()): ResumoPaciente[] {
   const alvo = normalizarBusca(busca);
   const meiaNoite = inicioDoDia(agora);
@@ -38,5 +48,5 @@ export function filtrarPacientes(resumos: ResumoPaciente[], filtro: FiltroPacien
     .filter((r) =>
       !alvo ? true : [r.paciente.prontuario, r.paciente.leito, r.paciente.iniciais].some((t) => t && normalizarBusca(t).includes(alvo)),
     )
-    .sort((a, b) => (b.ultima ?? '').localeCompare(a.ultima ?? '') || a.paciente.prontuario.localeCompare(b.paciente.prontuario));
+    .sort((a, b) => (listaPorLeito(filtro) ? porLeito(a, b) : (b.ultima ?? '').localeCompare(a.ultima ?? '') || a.paciente.prontuario.localeCompare(b.paciente.prontuario)));
 }

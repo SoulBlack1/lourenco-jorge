@@ -62,7 +62,7 @@ describe('lista de pacientes', () => {
   });
 
   it('filtra internados, alta e busca por leito', () => {
-    expect(filtrarPacientes(resumos, 'internados', '').map((r) => r.paciente.prontuario)).toEqual(['DEMO-0002', 'DEMO-0001']);
+    expect(filtrarPacientes(resumos, 'internados', '').map((r) => r.paciente.prontuario)).toEqual(['DEMO-0001', 'DEMO-0002']);
     expect(filtrarPacientes(resumos, 'alta', '').map((r) => r.paciente.prontuario)).toEqual(['DEMO-0003']);
     expect(filtrarPacientes(resumos, 'todos', 'uti 07').map((r) => r.paciente.prontuario)).toEqual(['DEMO-0002']);
   });

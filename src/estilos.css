@@ -235,6 +235,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 20px 120px; }
 .vazio { margin: var(--e4) 0; border: 1px dashed var(--borda-forte); border-radius: var(--raio); background: var(--superficie); }
 
 .chips-quebra { flex-wrap: wrap; overflow: visible; }
+@media (min-width: 721px) { .chips-quebra-largo { flex-wrap: wrap; overflow: visible; } }
 
 /* Página da escala */
 .cabecalho-escala h1 { margin: 8px 0 4px; font-size: var(--t7); }
@@ -245,6 +246,9 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 20px 120px; }
   border-radius: var(--raio-p); padding: 12px 16px; margin: 16px 0; font-size: var(--t2);
 }
 .citacao h2 { font-size: var(--t3); margin: 0 0 6px; }
+.citacao summary { cursor: pointer; font-weight: 600; color: var(--primaria); min-height: 32px; display: flex; align-items: center; }
+.aviso-texto p { margin: 0; }
+.aviso-texto p + p { margin-top: 6px; }
 .citacao ul { padding-left: 18px; margin: 6px 0 0; }
 .citacao li { margin-bottom: 6px; }
 .direitos { margin: 0; color: var(--texto-2); }
@@ -561,8 +565,10 @@ span.numero.critico .numero-valor { color: var(--perigo); }
 .resumo-valor strong { font-size: var(--t7); font-weight: 700; line-height: 1.15; }
 .resumo-de { color: var(--texto-2); font-weight: 600; }
 .resumo-faixa { font-size: var(--t2); font-weight: 600; color: var(--texto-2); }
-.resumo-rodape { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin-top: auto; padding-top: 6px; }
-.resumo-variacao { font-size: var(--t1); color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.resumo-rodape { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px; margin-top: auto; padding-top: 6px; }
+.resumo-variacao > span { display: block; }
+.cartao-meta > span { display: block; }
+.resumo-variacao { flex: 1 1 auto; font-size: var(--t1); color: var(--texto-2); font-variant-numeric: tabular-nums; }
 .minigrafico { flex: none; }
 .minigrafico-linha { fill: none; stroke: var(--texto-2); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.6; }
 .minigrafico-ultimo { fill: var(--serie-1); stroke: var(--superficie-2); stroke-width: 2; }

@@ -13,6 +13,10 @@ export function Citacao({ escala }: { escala: DefinicaoEscala }) {
           <strong>Texto editado pela coordenação</strong> em {editados === 1 ? '1 item' : `${editados} itens`}. Pontos e faixas são os da escala original.
         </p>
       )}
+      <details>
+        <summary>
+          Ver {escala.referencias.length === 1 ? 'a referência completa' : `as ${escala.referencias.length} referências completas`}
+        </summary>
       <ul>
         {escala.referencias.map((r) => (
           <li key={r.doi ?? r.titulo}>
@@ -31,6 +35,7 @@ export function Citacao({ escala }: { escala: DefinicaoEscala }) {
           </li>
         ))}
       </ul>
+      </details>
     </section>
   );
 }

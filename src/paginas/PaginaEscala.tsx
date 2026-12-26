@@ -56,21 +56,19 @@ export function PaginaEscala() {
         {escala.nomeOriginal && <p className="nome-original">{escala.nomeOriginal}</p>}
         <p className="descricao-escala">{escala.descricao}</p>
       </header>
-      {/* A citação fica no topo para estar sempre visível na tela da escala. */}
+      {/* A autoria fica no topo, sempre visível; a lista completa abre num toque, para o primeiro item não ficar fora da tela. */}
       <Citacao escala={escala} />
       {(escala.avisos?.length || aConferir > 0) && (
         <div className="avisos" role="note" aria-label="Avisos da escala">
-          {aConferir > 0 && (
-            <Aviso className="aviso-conferir">
-              {aConferir === 1 ? '1 item tem' : `${aConferir} itens têm`} redação em português ainda não conferida na ficha
-              oficial. Esses itens estão marcados com “conferir na ficha oficial”.
-            </Aviso>
-          )}
-          {escala.avisos?.map((a) => (
-            <Aviso key={a}>
-              {a}
-            </Aviso>
-          ))}
+          <Aviso className={aConferir > 0 ? 'aviso-conferir' : ''}>
+            {aConferir > 0 && (
+              <p>
+                {aConferir === 1 ? '1 item tem' : `${aConferir} itens têm`} redação em português ainda não conferida na ficha
+                oficial. Esses itens estão marcados com “conferir na ficha oficial”.
+              </p>
+            )}
+            {escala.avisos?.map((a) => <p key={a}>{a}</p>)}
+          </Aviso>
         </div>
       )}
       <ErroCarregar erro={paciente.erro} onTentar={paciente.atualizar} />

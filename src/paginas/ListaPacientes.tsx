@@ -50,7 +50,7 @@ export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFilt
           </svg>
           <input type="search" placeholder="Buscar por prontuário, leito ou iniciais" value={busca} onChange={(e) => onBusca(e.target.value)} />
         </label>
-        <div className="chips" role="group" aria-label="Filtrar pacientes">
+        <div className="chips chips-quebra" role="group" aria-label="Filtrar pacientes">
           {(Object.keys(ROTULOS) as FiltroPacientes[]).map((f) => (
             <Filtro key={f} ligado={filtro === f} onLigar={() => onFiltro(f)} contagem={contagem(f)}>
               {ROTULOS[f]}
@@ -94,9 +94,16 @@ export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFilt
                   </span>
                   {atrasadas > 0 && <Selo tom="atraso" className="selo-solto">{atrasadas === 1 ? '1 reavaliação atrasada' : `${atrasadas} reavaliações atrasadas`}</Selo>}
                   <span className="cartao-meta">
-                    {ultima
-                      ? `Última avaliação ${formatarData(new Date(ultima).getTime())} · ${escalas === 1 ? '1 escala' : `${escalas} escalas`} · ${n === 1 ? '1 avaliação' : `${n} avaliações`}`
-                      : 'Sem avaliações'}
+                    {ultima ? (
+                      <>
+                        <span>Última avaliação {formatarData(new Date(ultima).getTime())}</span>{' '}
+                        <span>
+                          {escalas === 1 ? '1 escala' : `${escalas} escalas`}, {n === 1 ? '1 avaliação' : `${n} avaliações`}
+                        </span>
+                      </>
+                    ) : (
+                      'Sem avaliações'
+                    )}
                   </span>
                 </Link>
               </li>

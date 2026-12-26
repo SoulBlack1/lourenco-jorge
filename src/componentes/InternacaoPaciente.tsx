@@ -146,8 +146,8 @@ export function CabecalhoPaciente({ paciente, internacao, ehUltima, hoje, acoes 
   return (
     <header className="cabecalho-paciente">
       <div>
-        <p className="rotulo-secao">Paciente</p>
         <h1>
+          <span className="visualmente-oculto">Paciente </span>
           {paciente.prontuario}
           {paciente.iniciais && <span className="iniciais"> · {paciente.iniciais}</span>}
         </h1>
