@@ -1,3 +1,4 @@
+import { listaPorLeito, porLeito } from './resumo';
 import { somarMeses, validarDesfecho, validarMes, type Desfecho } from './desfechos';
 import { validarEdicao, type Edicao } from '../escalas/edicao';
 import { escalaOriginal } from '../escalas/registro';
@@ -328,13 +329,17 @@ export function criarBackendSupabase(cliente: SupabaseClient, conferirSenha: Con
       if (filtro === 'reavaliar') consulta = consulta.gt('atrasadas', 0);
       if (filtro === 'alta') consulta = consulta.not('data_alta', 'is', null);
       if (normalizarBusca(busca)) consulta = consulta.ilike('busca', padraoBusca(busca));
-      const { data, error, count } = await consulta
-        .order('ultima_avaliacao', { ascending: false, nullsFirst: false })
+      const ordenada = listaPorLeito(filtro)
+        ? consulta.order('leito', { ascending: true, nullsFirst: false })
+        : consulta.order('ultima_avaliacao', { ascending: false, nullsFirst: false });
+      const { data, error, count } = await ordenada
         .order('prontuario')
         .order('id')
         .range(deslocamento, deslocamento + limite - 1);
       if (error) throw traduzirErro(error);
-      return { itens: (data as unknown as LinhaResumo[]).map(resumoDaLinha), total: count ?? data.length };
+      const itens = (data as unknown as LinhaResumo[]).map(resumoDaLinha);
+      // O banco ordena o leito como texto; aqui "UTI 2" vem antes de "UTI 10".
+      return { itens: listaPorLeito(filtro) ? itens.sort(porLeito) : itens, total: count ?? data.length };
     },
 
     async contarPacientes() {
