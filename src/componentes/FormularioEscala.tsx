@@ -533,7 +533,7 @@ export function FormularioEscala({ escala, pacienteFixo, pacote, onSalvo, fonte 
       {!recemSalva && <div className="resumo-fixo" aria-hidden="true">
         <div className="resumo-fixo-valor">
           <span className="resumo-fixo-rotulo">{rotuloDoResultado(escala)}</span>
-          <strong>{resumo.principal}</strong>
+          <strong className={/^[−+-]?\d+([.,]\d+)?$/.test(resumo.principal) ? 'so-numero' : undefined}>{resumo.principal}</strong>
           {resumo.complemento && <span> {resumo.complemento}</span>}
         </div>
         <div className="barra-progresso">

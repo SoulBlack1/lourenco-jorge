@@ -79,16 +79,14 @@ export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFilt
             const dia = diaDeInternacao(p.dataInternacao, hoje, p.dataAlta);
             return (
               <li key={p.id}>
-                <Link to={`/pacientes/${p.id}`} className="cartao-paciente">
+                <Link to={`/pacientes/${p.id}`} className={p.dataAlta ? 'cartao-paciente sem-leito' : 'cartao-paciente'}>
                   <span className="cartao-topo">
-                    <span className="prontuario">{p.prontuario}</span>
-                    {p.dataAlta ? (
-                      <SeloDesfecho alta={p.dataAlta} desfecho={p.desfecho} />
-                    ) : (
-                      p.leito && <Selo tom="leito">{p.leito}</Selo>
-                    )}
+                    {/* Internado: a placa traz o leito, como no Plantão. Quem saiu não tem mais leito. */}
+                    <span className="prontuario">{(!p.dataAlta && p.leito) || p.prontuario}</span>
+                    {p.dataAlta && <SeloDesfecho alta={p.dataAlta} desfecho={p.desfecho} />}
                   </span>
                   <span className="cartao-meta-linha">
+                    {!p.dataAlta && p.leito && <span>{p.prontuario}</span>}
                     {p.iniciais && <span>{p.iniciais}</span>}
                     {dia !== null && <span>{p.dataAlta ? textoDias(dia) : `D${dia} de internação`}</span>}
                   </span>

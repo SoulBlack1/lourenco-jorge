@@ -14,7 +14,7 @@ Nenhum destes projetos foi embutido no app. A coluna do meio diz o que foi aprov
 
 Os botões, selos, avisos, filtros, abas, trilhas, listas vazias e a barra de progresso são do [Astryx](https://astryx.atmeta.com) (`@astryxdesign/core` 0.7.33, MIT, © Meta Platforms, com `@stylexjs/stylex`, MIT). O tema com as cores do hospital está em `src/tema`, e as telas usam as peças por `src/componentes/ui.tsx`.
 
-As ideias abaixo vieram de outros projetos. Nenhum código deles, fonte, ícone ou cor foi copiado; as cores são as do hospital e a letra é a Inter.
+As ideias abaixo vieram de outros projetos. Nenhum código deles, fonte, ícone ou cor foi copiado; as cores são as do hospital e a letra é a Atkinson Hyperlegible Next (Braille Institute, licença OFL).
 
 | Projeto | O que foi aproveitado | Licença |
 |---|---|---|

@@ -71,7 +71,7 @@ export function ConteudoDesfechos({ lista, mes }: { lista: InternacaoDoMes[]; me
                 const dias = diaDeInternacao(i.entrada, undefined, i.alta);
                 return (
                   <li key={i.id}>
-                    <Link to={`/pacientes/${i.pacienteId}`} className="cartao-paciente">
+                    <Link to={`/pacientes/${i.pacienteId}`} className="cartao-paciente sem-leito">
                       <span className="cartao-topo">
                         <span className="prontuario">{i.prontuario}</span>
                         {i.iniciais && <span>{i.iniciais}</span>}
