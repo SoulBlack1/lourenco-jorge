@@ -1,5 +1,5 @@
 /*
- * Estilos do app. Cores em variáveis, com tema escuro automático (prefers-color-scheme).
+ * Estilos do app. Cores em variáveis, com tema escuro em :root[data-tema='escuro'] (public/tema.js e src/lib/aparencia.ts).
  * Contraste mínimo AA nos textos; alvos de toque de 44 px ou mais para uso em tablet à beira do leito.
  */
 /*
@@ -75,8 +75,9 @@
   -webkit-text-size-adjust: 100%;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+/* Só na tela: o papel sai sempre claro. */
+@media screen {
+  :root[data-tema='escuro'] {
     --fundo: #071211;
     --superficie: #0e1d1b;
     --superficie-2: #0a1716;
@@ -162,7 +163,7 @@ html:has(.barra-salvar) { scroll-padding: 76px 0 120px; }
 /* Topo */
 .topo { background: var(--topo); color: var(--topo-texto); padding: 10px 20px; border-bottom: 1px solid var(--topo); }
 .topo :focus-visible { outline-color: var(--topo-texto); }
-@media (prefers-color-scheme: dark) { .topo { border-bottom-color: var(--borda); } }
+@media screen { [data-tema='escuro'] .topo { border-bottom-color: var(--borda); } }
 .topo-marca { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 650; min-height: 44px; }
 .topo-logo {
   display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px;
@@ -620,7 +621,7 @@ span.numero.critico .numero-valor { color: var(--perigo); }
 .amostra.tom-2 { background: var(--tom-2); }
 .amostra.tom-3 { background: var(--tom-3); }
 .faixa-referencia { fill: var(--sucesso); opacity: 0.15; }
-@media (prefers-color-scheme: dark) { .faixa-referencia { opacity: 0.26; } }
+@media screen { [data-tema='escuro'] .faixa-referencia { opacity: 0.26; } }
 .mira { stroke: var(--texto-2); stroke-width: 1; }
 .serie-linha { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .serie-ponto { stroke: var(--superficie); stroke-width: 2; }
@@ -1100,6 +1101,7 @@ a.botao-topo { display: inline-flex; align-items: center; }
 @media print {
   .topo, .faixa-demo, .nao-imprimir, .pular { display: none !important; }
   :root, body { background: #fff; }
+  [data-astryx-theme] { color-scheme: light !important; }
   .pagina-impressao { max-width: none; padding: 0; }
   .ficha-impressa { page: ficha; border: 0; margin: 0; padding: 0; overflow: visible; font-size: 9.5pt; break-after: page; }
   .ficha-impressa:last-child { break-after: auto; }

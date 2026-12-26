@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { abrirGaveta } from '../lib/movimento';
 import { filhoAtual, secoesDoMenu, type IconeMenu } from './menu';
+import { SeletorTema } from './SeletorTema';
 
 const TRACOS: Record<IconeMenu, ReactNode> = {
   pacientes: <><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.6-4 3.4-6 7-6s6.4 2 7 6" /></>,
@@ -57,6 +58,7 @@ export function MenuLateral({ coordena }: { coordena: boolean }) {
   return (
     <nav className="menu-lateral" id="menu-lateral" aria-label="Menu lateral">
       <Itens coordena={coordena} />
+      <SeletorTema />
     </nav>
   );
 }
@@ -85,6 +87,8 @@ export function MenuGaveta({ coordena, aberto, onFechar }: { coordena: boolean; 
           <button type="button" className="menu-fechar" onClick={onFechar}>
             Fechar menu
           </button>
+          {/* Antes dos itens: a lista é comprida, e embaixo ficaria escondido. */}
+          <SeletorTema />
           <nav aria-label="Menu">
             <Itens coordena={coordena} tudo />
           </nav>

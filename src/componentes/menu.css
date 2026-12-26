@@ -21,6 +21,23 @@ dialog { --lateral: 0px; }
 .menu-gaveta .menu-filhos a { min-height: 44px; }
 .menu-fechar { min-height: 44px; padding: 6px 12px; margin-bottom: 8px; border: 1px solid var(--borda-campo); border-radius: var(--raio-p); background: transparent; color: var(--texto); font-weight: 600; cursor: pointer; }
 
+/* Claro, escuro ou automático. */
+.seletor-tema { border: 0; margin: 0; padding: 0; min-width: 0; max-width: 340px; }
+/* Solta da borda: a legenda comum corta a linha de cima. */
+.seletor-tema legend:not(.visualmente-oculto) { float: left; width: 100%; padding: 0 0 6px; font-size: var(--t2); font-weight: 600; color: var(--texto-2); }
+.secao .seletor-tema { margin: 12px 0; }
+.seletor-tema-opcoes { clear: both; display: grid; grid-template-columns: auto auto auto; border: 1px solid var(--borda-campo); border-radius: var(--raio-p); }
+.seletor-tema label { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 56px; padding: 6px 4px; font-size: var(--t2); font-weight: 600; cursor: pointer; }
+.seletor-tema label + label { border-left: 1px solid var(--borda); }
+.seletor-tema label:first-child { border-radius: 9px 0 0 9px; }
+.seletor-tema label:last-child { border-radius: 0 9px 9px 0; }
+.seletor-tema label:hover { background: var(--passar); }
+.seletor-tema label.marcada { background: var(--primaria); color: var(--primaria-texto); }
+.seletor-tema label:focus-within { outline: 3px solid var(--foco); outline-offset: 2px; z-index: 1; }
+.seletor-tema input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.menu-lateral .seletor-tema { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--borda); border-radius: 0; }
+.menu-gaveta .seletor-tema { margin: 4px 0 12px; }
+
 @media (min-width: 1200px) {
   .topo-linha { max-width: none; }
   .topo-nav { display: none; }

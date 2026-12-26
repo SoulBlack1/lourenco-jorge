@@ -10,6 +10,7 @@ import { Theme } from '@astryxdesign/core/theme';
 import { ToggleButton } from '@astryxdesign/core/ToggleButton';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { Link } from 'react-router-dom';
+import { useTema } from '../lib/aparencia';
 import { lourencoJorgeTheme } from '../tema/lourenco-jorge';
 
 /** Só os textos das peças usadas aqui (de locales/pt-BR.json do pacote); o arquivo inteiro pesa 180 kB. Peça nova: trazer os dela. */
@@ -29,9 +30,10 @@ function LinkDoApp({ href, ...resto }: ComponentProps<'a'>) {
 }
 
 export function ProvedorVisual({ children }: { children: ReactNode }) {
+  const tema = useTema();
   return (
     <InternationalizationProvider locale="pt-BR" messages={{ 'pt-BR': TEXTOS }}>
-      <Theme theme={lourencoJorgeTheme}>
+      <Theme theme={lourencoJorgeTheme} mode={tema === 'escuro' ? 'dark' : 'light'}>
         <LinkProvider component={LinkDoApp}>{children}</LinkProvider>
       </Theme>
     </InternationalizationProvider>

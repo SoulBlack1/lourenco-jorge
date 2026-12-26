@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ErroCarregar } from '../componentes/ErroCarregar';
 import { mensagemDe } from '../lib/erros';
 import { useCarregar, useSessao } from '../lib/sessao';
+import { SeletorTema } from '../componentes/SeletorTema';
 import { SenhaEAparelhos } from '../componentes/SenhaEAparelhos';
 import { Botao } from '../componentes/ui';
 
@@ -104,6 +105,11 @@ export function PaginaConta() {
           {ativo.profissional.nome} · {ativo.profissional.email} · {ativo.profissional.papel === 'coordenador' ? 'coordenação' : 'fisioterapeuta'}
         </p>
       )}
+      <section className="secao" aria-labelledby="titulo-tema">
+        <h2 id="titulo-tema">Tema</h2>
+        <SeletorTema semTitulo />
+        <p className="dica">Vale só neste aparelho. No automático, o app acompanha o tema do celular ou do computador. A impressão sai sempre clara.</p>
+      </section>
       <section className="secao" aria-labelledby="titulo-mfa">
         <h2 id="titulo-mfa">Verificação em duas etapas</h2>
         <p>
