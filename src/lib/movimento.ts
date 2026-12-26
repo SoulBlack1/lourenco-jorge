@@ -29,7 +29,12 @@ function mover(el: Element, quadros: Quadros, duracao = RAPIDO, atraso = 0, aoFi
     for (const p of Object.keys(quadros)) (el as HTMLElement).style[p as 'opacity'] = '';
     aoFim?.();
   };
-  animate(el, quadros, { duration: duracao, delay: atraso, ease: [...SAIDA] }).finished.then(limpar, limpar);
+  // Animação é enfeite: se o navegador recusar (elemento que saiu da tela no meio de outra), a tela segue sem ela.
+  try {
+    animate(el, quadros, { duration: duracao, delay: atraso, ease: [...SAIDA] }).finished.then(limpar, limpar);
+  } catch {
+    limpar();
+  }
 }
 
 /** Tela nova aparece com um esmaecer curto. Só opacidade: `transform` no conteúdo quebraria as barras fixas dentro dele. */

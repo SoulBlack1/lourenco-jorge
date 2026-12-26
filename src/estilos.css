@@ -9,27 +9,28 @@
  */
 @layer reset, astryx-base, astryx-theme;
 
-/* Inter vem junto com o app (licença em src/fontes), sem pedir nada a outro site. */
+/* Atkinson Hyperlegible Next: desenhada pelo Braille Institute para não confundir letras e números parecidos (0 e O, 1 e l).
+   Vem junto com o app (licença em src/fontes), sem pedir nada a outro site. */
 @font-face {
-  font-family: Inter; font-style: normal; font-weight: 100 900; font-display: swap;
-  src: url('./fontes/inter-latin-wght-normal.woff2') format('woff2');
+  font-family: 'Atkinson Hyperlegible Next'; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url('./fontes/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2');
 }
 
 :root {
-  --fundo: #f3f5fb;
+  --fundo: #e9f1f0;
   --superficie: #ffffff;
-  --superficie-2: #f5f5f5;
-  --borda: #e3e3e3;
-  --borda-forte: #b3b8c6;
+  --superficie-2: #f1f7f6;
+  --borda: #d3e2e0;
+  --borda-forte: #a9c0bd;
   /* Contorno do que se preenche ou se toca: 3:1 com o fundo (WCAG 1.4.11). */
-  --borda-campo: #7f879b;
-  --passar: #edf0f8;
-  --texto: #010101;
-  --texto-2: #454545;
-  --primaria: #19398d;
-  --primaria-forte: #122a69;
-  --primaria-suave: #e6ebf8;
-  --primaria-texto: #f3f5f9;
+  --borda-campo: #6f8a87;
+  --passar: #e3f0ee;
+  --texto: #10262a;
+  --texto-2: #45595c;
+  --primaria: #0b5f5a;
+  --primaria-forte: #074440;
+  --primaria-suave: #d8eeeb;
+  --primaria-texto: #ffffff;
   --sucesso: #17703a;
   --sucesso-suave: #e3f4e9;
   --atencao: #7a5200;
@@ -37,32 +38,36 @@
   --atencao-borda: #e8c66a;
   --perigo: #9b0033;
   --perigo-suave: #fbe9ef;
-  --foco: #324f9a;
-  --neutro: #e2e7f3;
+  --foco: #0b5f5a;
+  --neutro: #d5e6e3;
   --perigo-texto: #ffffff;
-  --tom-0: #e4e9f6;
-  --tom-1: #ced7ef;
-  --tom-2: #b6c3e6;
-  --tom-3: #9eafdc;
-  --sombra: 0 1px 2px rgba(26, 33, 55, 0.06), 0 1px 1px rgba(26, 33, 55, 0.04);
-  --sombra-alta: 0 2px 4px rgba(26, 33, 55, 0.08), 0 6px 16px rgba(26, 33, 55, 0.08);
+  --tom-0: #e0eeec;
+  --tom-1: #c5dedb;
+  --tom-2: #a6ccc8;
+  --tom-3: #85b8b3;
+  --sombra: none;
+  --sombra-alta: 0 6px 20px -8px rgba(7, 68, 64, 0.35);
   /* Cores das linhas dos gráficos: paleta categórica em ordem fixa (validada para daltonismo nos pares vizinhos). */
   --serie-1: #0159b7; --serie-2: #f47230; --serie-3: #00b894; --serie-4: #f2a600;
   --serie-5: #ee7fac; --serie-6: #008a17; --serie-7: #6a4ce2; --serie-8: #ec4647;
-  --topo: #001b3c;
-  --topo-texto: #f4f5fc;
-  --topo-ativo: #19398d;
-  --primaria-marca: #6a8dd8;
-  --grade: #e3e3e3;
-  --eixo: #b3b8c6;
-  --raio: 8px;
+  --topo: #0b5f5a;
+  --topo-texto: #ffffff;
+  --topo-ativo: #074440;
+  --primaria-marca: #8fe0cf;
+  --grade: #d3e2e0;
+  --eixo: #a9c0bd;
+  /* Placa do leito, no alto do cartão. Vermelha só quando a ficha tem valor crítico. */
+  --placa: #0b5f5a;
+  --placa-critica: #9b0033;
+  --placa-texto: #ffffff;
+  --raio: 12px;
   /* Letra: oito tamanhos, e só estes. t1 apoio · t2 secundário · t3 corpo · t4 seção · t5 e t6 título · t7 página e resultado · t8 escore. */
-  --t1: 0.75rem; --t2: 0.875rem; --t3: 1rem; --t4: 1.125rem; --t5: 1.25rem; --t6: 1.5rem; --t7: 1.75rem; --t8: 2.75rem;
+  --t1: 0.75rem; --t2: 0.875rem; --t3: 1rem; --t4: 1.125rem; --t5: 1.25rem; --t6: 1.5rem; --t7: 1.75rem; --t8: 3rem;
   /* Espaço entre blocos: passos de 4 px, menores no celular. */
   --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px; --e6: 32px;
-  --raio-p: 6px;
+  --raio-p: 10px;
 
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--texto);
   background: var(--fundo);
   line-height: 1.45;
@@ -72,42 +77,44 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --fundo: #050505;
-    --superficie: #0a0a0a;
-    --superficie-2: #171717;
-    --borda: #282828;
-    --borda-forte: #4a4a4a;
-    --borda-campo: #757575;
-    --passar: #1c1c1c;
-    --texto: #fafafa;
-    --texto-2: #a1a1a1;
-    --primaria: #6a8dd8;
-    --primaria-forte: #8ca8e3;
-    --primaria-suave: #18213a;
-    --primaria-texto: #0a0a0a;
+    --fundo: #071211;
+    --superficie: #0e1d1b;
+    --superficie-2: #0a1716;
+    --borda: #223936;
+    --borda-forte: #42605c;
+    --borda-campo: #6d8a86;
+    --passar: #16302d;
+    --texto: #eaf4f2;
+    --texto-2: #a5bab7;
+    --primaria: #74d3c4;
+    --primaria-forte: #9be5d9;
+    --primaria-suave: #143431;
+    --primaria-texto: #04201d;
     --sucesso: #6fd496;
     --sucesso-suave: #143323;
     --atencao: #f2cf72;
     --atencao-suave: #3a2f12;
     --atencao-borda: #6b5520;
-    --perigo: #cd6e7b;
-    --perigo-suave: #2b1418;
-    --foco: #6a8dd8;
-    --neutro: #262b38;
-    --perigo-texto: #1a0408;
-    --tom-0: #151b2c;
-    --tom-1: #1b243d;
-    --tom-2: #222e50;
-    --tom-3: #293964;
+    --perigo: #ff93a5;
+    --perigo-suave: #3a131f;
+    --foco: #74d3c4;
+    --neutro: #1c3532;
+    --perigo-texto: #2a050d;
+    --tom-0: #122725;
+    --tom-1: #173532;
+    --tom-2: #1d4541;
+    --tom-3: #255751;
     --sombra: none;
     --sombra-alta: none;
     --serie-1: #6a8dd8; --serie-2: #e76624; --serie-3: #00a888; --serie-4: #d28e05;
     --serie-5: #e24d8b; --serie-6: #0aac23; --serie-7: #9887ef; --serie-8: #eb6263;
-    --topo: #0a0a0a;
-    --topo-texto: #fafafa;
-    --topo-ativo: #262626;
-    --grade: #282828;
-    --eixo: #4a4a4a;
+    --topo: #0a2e2b;
+    --topo-texto: #eaf4f2;
+    --topo-ativo: #14504a;
+    --placa: #0e5a54;
+    --placa-critica: #a11640;
+    --grade: #223936;
+    --eixo: #42605c;
     color-scheme: dark;
   }
 }
@@ -117,7 +124,7 @@
   body { margin: 0; }
   a { color: var(--primaria); }
   h1, h2, h3 { line-height: 1.25; text-wrap: balance; }
-  h1 { font-size: var(--t7); letter-spacing: -0.01em; }
+  h1 { font-size: 2rem; letter-spacing: -0.015em; }
   /* O tema do Astryx fixa letra e cor de todo parágrafo; aqui ele segue o bloco em que está. */
   p { font-size: inherit; line-height: inherit; color: inherit; margin: 1em 0; text-wrap: pretty; }
   small { font-size: max(var(--t1), 0.8333em); line-height: inherit; color: inherit; font-weight: inherit; }
@@ -201,7 +208,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 20px 120px; }
 @media (hover: hover) { .trilha ol a:hover { text-decoration: underline; } }
 
 /* Catálogo */
-.catalogo-cabecalho h1 { margin: 8px 0 6px; font-size: var(--t7); }
+.catalogo-cabecalho h1 { margin: 8px 0 6px; }
 .catalogo-cabecalho p { margin: 0; color: var(--texto-2); max-width: 62ch; }
 .catalogo-filtros {
   position: sticky; top: 0; z-index: 5; background: var(--fundo);
@@ -238,7 +245,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 20px 120px; }
 @media (min-width: 721px) { .chips-quebra-largo { flex-wrap: wrap; overflow: visible; } }
 
 /* Página da escala */
-.cabecalho-escala h1 { margin: 8px 0 4px; font-size: var(--t7); }
+.cabecalho-escala h1 { margin: 8px 0 4px; }
 .nome-original { color: var(--texto-2); margin: 0 0 6px; font-style: italic; }
 .descricao-escala { margin: 0; max-width: 75ch; }
 .citacao {
@@ -292,7 +299,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 20px 120px; }
 
 /* Opções: controle segmentado (curtas) ou cartões (com descrição) */
 .opcoes { display: grid; gap: 8px; }
-.opcoes.cartoes { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.opcoes.cartoes { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
 .opcoes.compacto { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
 .opcoes.compacto .opcao { justify-content: center; }
 .opcoes.regua { grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 6px; }
@@ -310,8 +317,8 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 20px 120px; }
 }
 .opcao {
   position: relative; display: flex; flex-direction: column; gap: 4px; cursor: pointer;
-  min-height: 48px; padding: 10px 12px; background: var(--superficie-2);
-  border: 1px solid var(--borda); border-radius: var(--raio-p);
+  min-height: 48px; padding: 10px 12px; background: var(--superficie);
+  border: 1px solid var(--borda-forte); border-radius: var(--raio-p);
   transition: background 0.12s, border-color 0.12s;
 }
 .opcoes.segmentado .opcao { border: 0; border-radius: 0; justify-content: center; text-align: center; }
@@ -330,6 +337,13 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 20px 120px; }
   border-radius: 6px; padding: 0 6px;
 }
 .opcao.marcada .pontos { color: var(--primaria); border-color: var(--primaria); }
+/* Nos cartões, os pontos ficam numa coluna própria, para achar o número antes de ler o texto. */
+.opcoes.cartoes .opcao:has(.pontos) { padding-left: 64px; min-height: 60px; justify-content: center; }
+.opcoes.cartoes .pontos {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 50px; display: grid; place-items: center; padding: 0;
+  border: 0; border-right: 1px solid var(--borda); border-radius: 9px 0 0 9px; background: var(--superficie-2); color: var(--primaria); font-size: var(--t5);
+}
+.opcoes.cartoes .opcao.marcada .pontos { background: var(--primaria); color: var(--primaria-texto); }
 .opcoes.segmentado .opcao.marcada .pontos { background: transparent; color: inherit; border-color: currentColor; }
 .descricao { font-size: var(--t2); color: var(--texto-2); }
 
@@ -433,7 +447,9 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 20px 120px; }
   border-top: 1px solid var(--borda-forte); box-shadow: 0 -4px 16px rgba(16, 34, 52, 0.1);
 }
 .resumo-fixo-valor { display: flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; max-width: 50vw; overflow: hidden; }
-.resumo-fixo-valor strong { font-size: var(--t5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.resumo-fixo-valor strong { font-size: var(--t5); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* O número grande é só para o número: "Aguardando respostas" fica no tamanho de texto. */
+.resumo-fixo-valor strong.so-numero { font-size: var(--t7); }
 .resumo-fixo-rotulo { font-size: var(--t1); text-transform: uppercase; letter-spacing: 0.06em; color: var(--texto-2); font-weight: 700; }
 .resumo-fixo-ok { color: var(--sucesso); font-weight: 700; }
 
@@ -500,31 +516,38 @@ fieldset { border: 1px solid var(--borda); border-radius: var(--raio-p); backgro
 /* Pacientes */
 .cabecalho-com-acao { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
 .chip-contagem { font-variant-numeric: tabular-nums; opacity: 0.85; margin-left: 4px; }
-.grade-pacientes { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.grade-pacientes { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .cartao-paciente {
-  display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 14px 16px; text-decoration: none; color: var(--texto);
-  background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra); min-height: 44px;
+  display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 0 0 14px; overflow: hidden; text-decoration: none; color: var(--texto);
+  background: var(--superficie); border: 1.5px solid var(--borda); border-radius: var(--raio); min-height: 44px;
 }
+.cartao-paciente > * { margin-inline: 16px; }
 .cartao-paciente:hover { border-color: var(--primaria); box-shadow: var(--sombra-alta); }
-/* Só o que pede ação ganha cor no cartão. */
-.cartao-paciente.com-critico { border-left: 4px solid var(--perigo); padding-left: 13px; }
+/* A placa do leito: o que se procura primeiro. */
+.cartao-paciente > .cartao-topo { margin: 0 0 4px; padding: 10px 16px; min-height: 56px; background: var(--placa); color: var(--placa-texto); }
+.cartao-paciente > .cartao-topo .prontuario { font-size: var(--t7); font-weight: 750; line-height: 1.1; letter-spacing: -0.01em; }
+.cartao-paciente > .cartao-topo .cartao-situacao { color: inherit; }
+.cartao-paciente.com-critico { border-color: var(--placa-critica); }
+.cartao-paciente.com-critico > .cartao-topo { background: var(--placa-critica); }
+/* Quem já saiu não ocupa leito: placa apagada. */
+.cartao-paciente.sem-leito > .cartao-topo { background: var(--neutro); color: var(--texto); }
 .grade-plantao { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
 .contagem-plantao { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 0; margin: 14px 0 12px; padding: 0; color: var(--texto-2); }
 .contagem-plantao li + li { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--borda-forte); }
 .contagem-plantao strong { color: var(--texto); }
 .contagem-plantao ~ .chips { margin-top: 12px; }
-.cartao-suporte { font-weight: 650; }
-.numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cartao-suporte { font-weight: 700; font-size: 1.0625rem; }
+.numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; background: var(--borda); }
 /* O número nunca quebra ao meio: sem espaço, desce inteiro para a linha de baixo. */
-span.numero { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; padding: 6px 10px; border-radius: var(--raio-p); background: var(--superficie-2); }
+span.numero { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; padding: 8px 10px; background: var(--superficie); }
 .numero-rotulo { color: var(--texto-2); font-size: var(--t2); white-space: nowrap; }
 .numero-rotulo small { font-size: var(--t1); }
-.numero-valor { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; margin-left: auto; white-space: nowrap; }
+.numero-valor { font-weight: 700; font-size: var(--t4); font-variant-numeric: tabular-nums; text-align: right; margin-left: auto; white-space: nowrap; }
 .numero-vazio { color: var(--texto-2); font-weight: 400; }
 .numero-dia { font-size: var(--t1); font-weight: 500; white-space: nowrap; }
 span.numero.fora { background: var(--atencao-suave); }
 span.numero.fora .numero-valor { color: var(--atencao); }
-span.numero.critico { background: var(--perigo-suave); box-shadow: inset 0 0 0 1px var(--perigo); }
+span.numero.critico { background: var(--perigo-suave); }
 span.numero.critico .numero-valor { color: var(--perigo); }
 @media (max-width: 480px) { .contagem-plantao { display: grid; } .contagem-plantao li + li { margin-left: 0; padding-left: 0; border-left: 0; } }
 .cartao-situacao { font-size: var(--t2); color: var(--texto-2); }
@@ -571,7 +594,7 @@ span.numero.critico .numero-valor { color: var(--perigo); }
 .resumo-variacao { flex: 1 1 auto; font-size: var(--t1); color: var(--texto-2); font-variant-numeric: tabular-nums; }
 .minigrafico { flex: none; }
 .minigrafico-linha { fill: none; stroke: var(--texto-2); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.6; }
-.minigrafico-ultimo { fill: var(--serie-1); stroke: var(--superficie-2); stroke-width: 2; }
+.minigrafico-ultimo { fill: var(--primaria); stroke: var(--superficie-2); stroke-width: 2; }
 
 /* Gráficos */
 .grafico { position: relative; width: 100%; margin-top: 8px; }
@@ -1017,7 +1040,7 @@ a.botao-topo { display: inline-flex; align-items: center; }
 
   /* Ações do paciente em duas colunas iguais, a principal na largura toda. */
   .acoes-paciente { width: 100%; }
-  .acoes-paciente:not(:has(form)) { display: grid; grid-template-columns: 1fr 1fr; }
+  .acoes-paciente:not(:has(form)) { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }
   .acoes-paciente:not(:has(form)) > .botao-primario, .acoes-paciente:not(:has(form)) > :nth-child(2):nth-last-child(odd) { grid-column: 1 / -1; }
   .acoes-paciente > .botao { padding-inline: 8px; text-align: center; }
   .cabecalho-com-acao > .botao { width: 100%; }
