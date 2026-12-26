@@ -25,7 +25,8 @@
       "movimento": false,
       "revisao-visual": false,
       "auditoria": false,
-      "visual-placa": false
+      "visual-placa": false,
+      "tema-claro-escuro": false
     }
   },
   "framework": "vite",
