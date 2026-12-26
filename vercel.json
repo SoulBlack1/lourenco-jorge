@@ -23,7 +23,8 @@
       "grafico-conjunto": false,
       "backup-diario": false,
       "movimento": false,
-      "revisao-visual": false
+      "revisao-visual": false,
+      "auditoria": false
     }
   },
   "framework": "vite",
