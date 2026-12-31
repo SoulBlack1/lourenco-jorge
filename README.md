@@ -271,10 +271,10 @@ Abaixo do topo, em todas as telas, passa uma fita com cada leito: dia de interna
 
 ## Ensino
 
-Área de estudo em `/ensino`: fichas, aulas, perguntas, casos fictícios e simulador. O conteúdo fica em `src/ensino/`, e todo item tem código (F01, A1, P01, C1) e fonte.
+Área de estudo em `/ensino`: fichas, aulas, perguntas, casos fictícios e uma prática por trilha (simulador do ventilador, treinador de gasometria). O conteúdo fica em `src/ensino/`, e todo item tem código (F01, GP12) e fonte. O progresso é guardado pelo código: ele não pode se repetir entre trilhas.
 
 - **Liberação:** a trilha só aparece para a equipe depois que a coordenação confere o conteúdo e o id dela entra em `src/ensino/liberado.ts`. Antes disso, só quem coordena vê, com a marca "em revisão". Não libere por conta própria.
-- **Contas:** curvas e simulador usam o modelo de `pulmao.ts` (um compartimento, paciente passivo). `conteudo.test.ts` confere os números citados no texto; ao mudar um exemplo, mude o teste.
+- **Contas:** curvas e simulador usam o modelo de `pulmao.ts` (um compartimento, paciente passivo). O treinador (`gasometria.ts`) sorteia os valores e só aceita os que combinam com o alerta da ficha de plantão. `conteudo.test.ts` confere os números citados no texto; ao mudar um exemplo, mude o teste.
 - **Progresso:** só no aparelho, por pessoa. Nada vai para o banco.
 
 ## Demonstração no site

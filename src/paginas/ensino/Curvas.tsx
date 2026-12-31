@@ -7,7 +7,7 @@ const ALTURA = 116;
 const M = { e: 40, d: 8, t: 20, b: 6 };
 const br = (n: number, casas = 0) => n.toLocaleString('pt-BR', { maximumFractionDigits: casas }).replace('-', '−');
 
-function useLargura() {
+export function useLargura() {
   const caixa = useRef<HTMLDivElement>(null);
   const [largura, setLargura] = useState(600);
   useEffect(() => {
@@ -84,7 +84,7 @@ export function ReguaReferencia({ regua }: { regua: Regua }) {
         {b !== null && <span style={{ left: `${pct(b)}%` }}>{br(b, 1)}</span>}
       </div>
       <figcaption>
-        {regua.legenda}: {a === null ? `até ${br(b!, 1)}` : `${br(a, 1)} a ${br(b!, 1)}`} {regua.unidade}
+        {regua.legenda}: {a === null ? `até ${br(b!, 1)}` : b === null ? `acima de ${br(a, 1)}` : `${br(a, 1)} a ${br(b, 1)}`} {regua.unidade}
       </figcaption>
     </figure>
   );

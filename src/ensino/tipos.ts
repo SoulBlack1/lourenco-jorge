@@ -14,6 +14,12 @@ export interface Curva {
   legenda: string;
 }
 
+/** Pontos no mapa de PCO₂ por HCO₃, com a faixa de pH normal desenhada. */
+export interface Mapa {
+  pontos: { nome: string; pco2: number; hco3: number }[];
+  legenda: string;
+}
+
 /** Régua com a faixa de referência. */
 export interface Regua {
   de: number;
@@ -43,6 +49,9 @@ export interface Ficha extends Item {
   exemplo?: string;
   saibaMais: string[];
   curva?: Curva;
+  mapa?: Mapa;
+  /** Desenha a curva de dissociação da hemoglobina. */
+  dissociacao?: boolean;
   regua?: Regua;
   tabela?: { titulo: string; cabeca: string[]; linhas: string[][] };
 }
@@ -51,7 +60,7 @@ export interface Aula extends Item {
   id: string;
   titulo: string;
   resumo: string;
-  partes: { titulo: string; texto: string[]; destaque?: string; curva?: Curva; lista?: string[] }[];
+  partes: { titulo: string; texto: string[]; destaque?: string; curva?: Curva; mapa?: Mapa; lista?: string[] }[];
   paraLevar: string[];
 }
 
@@ -71,6 +80,7 @@ export interface Caso extends Item {
     texto: string;
     dados?: [string, string][];
     curva?: Curva;
+    mapa?: Mapa;
     pergunta: string;
     opcoes: { texto: string; comentario: string }[];
     certa: number;
@@ -86,4 +96,6 @@ export interface Trilha {
   aulas: Aula[];
   perguntas: Pergunta[];
   casos: Caso[];
+  /** Parte interativa da trilha e os códigos que contam no progresso. */
+  pratica: { id: 'simulador' | 'treinador'; nome: string; itens: string[] };
 }

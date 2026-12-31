@@ -1,5 +1,10 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Curvas, ReguaReferencia } from '../paginas/ensino/Curvas';
+import { MapaAcidoBase } from '../paginas/ensino/Mapas';
 import { describe, expect, it } from 'vitest';
 import { conferirMetas, DESAFIOS } from './desafios';
+import { gradienteAa, phDe, saturacao, sortear, TIPOS } from './gasometria';
 import { FONTES_ENSINO } from './fontes';
 import { ajuste, calcular, curvas, pesoPredito } from './pulmao';
 import { lerProgresso } from './progresso';
@@ -91,6 +96,53 @@ describe('desafios do simulador', () => {
       expect(conferirMetas(d, { ...d.comeco, ...solucoes[d.codigo as keyof typeof solucoes] })).toEqual(d.metas.map(() => true));
     });
   }
+});
+
+describe('gasometria', () => {
+  const gaso = TRILHAS.find((t) => t.id === 'gasometria')!;
+  const num = (x: string) => Number(x.replace(',', '.'));
+  it('toda gasometria escrita fecha pela equação de Henderson-Hasselbalch', () => {
+    const texto = JSON.stringify(gaso);
+    const achadas = [...texto.matchAll(/pH (\d,\d\d), PCO₂ (\d+), HCO₃ (\d+)/g)].map((m) => [m[0], num(m[1]!), num(m[2]!), num(m[3]!)] as const);
+    expect(achadas.length).toBeGreaterThan(25);
+    for (const c of gaso.casos) for (const e of c.etapas) {
+      const d = Object.fromEntries(e.dados ?? []);
+      if (d['pH'] && d['HCO₃']) achadas.push([c.codigo, num(d['pH']), num(d['PCO₂']!), num(d['HCO₃'])]);
+    }
+    for (const [onde, ph, pco2, hco3] of achadas) expect(Math.abs(phDe(pco2, hco3) - ph), onde).toBeLessThanOrEqual(0.021);
+  });
+  it('curva da hemoglobina e gradiente citados no texto', () => {
+    for (const [p, s] of [[100, 98], [80, 96], [60, 90], [40, 75]] as const) perto(saturacao(p), s, 0.8);
+    perto(gradienteAa(0.21, 68, 58), 7, 0.6);
+    perto(gradienteAa(0.21, 30, 62), 50, 0.6);
+  });
+  for (const t of TIPOS) {
+    it(`treinador: ${t.nome} sempre combina com o alerta da ficha`, () => {
+      for (let i = 0; i < 60; i++) {
+        const x = sortear(t);
+        expect(x).not.toBeNull();
+        expect(Math.abs(phDe(x!.pco2, x!.hco3) - x!.ph)).toBeLessThan(0.006);
+      }
+    });
+  }
+});
+
+it('toda régua, curva e mapa das trilhas desenha sem erro', () => {
+  for (const t of TRILHAS) {
+    for (const f of t.fichas) {
+      if (f.regua) expect(renderToStaticMarkup(createElement(ReguaReferencia, { regua: f.regua })), f.codigo).toContain(f.regua.legenda);
+    }
+    const partes = [...t.fichas, ...t.aulas.flatMap((a) => a.partes), ...t.casos.flatMap((c) => c.etapas)];
+    for (const p of partes) {
+      if (p.curva) renderToStaticMarkup(createElement(Curvas, { curva: p.curva }));
+      if (p.mapa) expect(renderToStaticMarkup(createElement(MapaAcidoBase, { mapa: p.mapa }))).not.toContain('NaN');
+    }
+  }
+});
+
+it('códigos não se repetem entre as trilhas: o progresso usa o código', () => {
+  const todos = TRILHAS.flatMap((t) => [...t.fichas, ...t.aulas, ...t.perguntas, ...t.casos].map((x) => x.codigo).concat(t.pratica.itens));
+  expect(new Set(todos).size).toBe(todos.length);
 });
 
 describe('progresso no aparelho', () => {

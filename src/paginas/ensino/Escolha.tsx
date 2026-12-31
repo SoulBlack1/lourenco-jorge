@@ -13,7 +13,7 @@ export function Escolha({ nome, opcoes, certa, escolhida, onEscolher }: { nome: 
           const estado = !respondida ? '' : i === certa ? 'certa' : i === escolhida ? 'errada' : 'outra';
           return (
             <li key={o.texto} className={estado}>
-              <button type="button" onClick={() => onEscolher(i)} disabled={respondida} aria-describedby={respondida ? `${id}-${i}` : undefined}>
+              <button type="button" onClick={() => onEscolher(i)} disabled={respondida} aria-describedby={respondida && o.porque ? `${id}-${i}` : undefined}>
                 <span className="alternativa-letra" aria-hidden="true">{estado === 'certa' ? '✓' : estado === 'errada' ? '✕' : LETRAS[i]}</span>
                 <span>
                   {o.texto}
@@ -21,7 +21,7 @@ export function Escolha({ nome, opcoes, certa, escolhida, onEscolher }: { nome: 
                   {respondida && i === escolhida && i !== certa && <span className="visualmente-oculto"> (sua resposta, errada)</span>}
                 </span>
               </button>
-              {respondida && <p id={`${id}-${i}`}>{o.porque}</p>}
+              {respondida && o.porque && <p id={`${id}-${i}`}>{o.porque}</p>}
             </li>
           );
         })}

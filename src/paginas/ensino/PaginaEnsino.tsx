@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Aviso, Botao, Filtro, Progresso, Selo, Trilha as Caminho, Vazio } from '../../componentes/ui';
-import { DESAFIOS } from '../../ensino/desafios';
 import { FONTES_ENSINO, type IdFonte } from '../../ensino/fontes';
 import { trilhaLiberada } from '../../ensino/liberado';
 import { useProgresso, type UsoProgresso } from '../../ensino/progresso';
@@ -10,7 +9,9 @@ import type { Aula, Caso, Ficha, Trilha } from '../../ensino/tipos';
 import { useSessao } from '../../lib/sessao';
 import { Curvas, ReguaReferencia } from './Curvas';
 import { Escolha } from './Escolha';
+import { Dissociacao, MapaAcidoBase } from './Mapas';
 import { Simulador } from './Simulador';
+import { Treinador } from './Treinador';
 import './ensino.css';
 
 const PARTES = [
@@ -18,12 +19,12 @@ const PARTES = [
   { id: 'aulas', nome: 'Aulas' },
   { id: 'perguntas', nome: 'Perguntas' },
   { id: 'casos', nome: 'Casos' },
-  { id: 'simulador', nome: 'Simulador' },
 ] as const;
+const partesDe = (t: Trilha) => [...PARTES, { id: t.pratica.id, nome: t.pratica.nome }];
 
 function EmRevisao({ trilha }: { trilha: Trilha }) {
   if (trilhaLiberada(trilha.id)) return null;
-  return <Aviso>Em revisão: só a coordenação vê. Para apontar uma correção, use o código do item, como F03 ou P12.</Aviso>;
+  return <Aviso>Em revisão: só a coordenação vê. Para apontar uma correção, use o código do item, como {trilha.fichas[2]!.codigo} ou {trilha.perguntas[11]!.codigo}.</Aviso>;
 }
 
 function Fontes({ ids }: { ids: string[] }) {
@@ -85,6 +86,8 @@ function TelaFicha({ trilha, ficha: f, uso }: { trilha: Trilha; ficha: Ficha; us
         {f.regua && <ReguaReferencia regua={f.regua} />}
       </section>
       {f.curva && <Curvas curva={f.curva} />}
+      {f.mapa && <MapaAcidoBase mapa={f.mapa} />}
+      {f.dissociacao && <Dissociacao />}
       <div className="dupla-ensino">
         <Lista titulo="Quando está alto" itens={f.alto} />
         <Lista titulo="Quando está baixo" itens={f.baixo} />
@@ -136,6 +139,7 @@ function TelaAula({ trilha, aula, uso }: { trilha: Trilha; aula: Aula; uso: UsoP
           {p.destaque && <p className="formula">{p.destaque}</p>}
           {p.lista && <ul>{p.lista.map((l) => <li key={l}>{l}</li>)}</ul>}
           {p.curva && <Curvas curva={p.curva} />}
+          {p.mapa && <MapaAcidoBase mapa={p.mapa} />}
         </section>
       ))}
       <Lista titulo="Para levar" itens={aula.paraLevar} tom="referencia" />
@@ -172,6 +176,7 @@ function TelaCaso({ trilha, caso, uso }: { trilha: Trilha; caso: Caso; uso: UsoP
             </dl>
           )}
           {e.curva && <Curvas curva={e.curva} />}
+          {e.mapa && <MapaAcidoBase mapa={e.mapa} />}
           <h2>{e.pergunta}</h2>
           <Escolha nome={e.pergunta} opcoes={e.opcoes.map((o) => ({ texto: o.texto, porque: o.comentario }))} certa={e.certa} escolhida={respostas[i] ?? null} onEscolher={(n) => setRespostas((r) => [...r, n])} />
           {i === etapa && respostas[i] !== undefined && !fim && (
@@ -285,9 +290,9 @@ function ListaDeItens({ trilha, parte, uso }: { trilha: Trilha; parte: 'fichas' 
   );
 }
 
-const total = (t: Trilha) => t.fichas.length + t.aulas.length + t.casos.length + t.perguntas.length + DESAFIOS.length;
+const total = (t: Trilha) => t.fichas.length + t.aulas.length + t.casos.length + t.perguntas.length + t.pratica.itens.length;
 const feitos = (t: Trilha, { progresso: p }: UsoProgresso) =>
-  [...t.fichas, ...t.aulas, ...t.casos].filter((x) => p.feitos.includes(x.codigo)).length + t.perguntas.filter((x) => p.respostas[x.codigo]).length + DESAFIOS.filter((d) => p.desafios.includes(d.codigo)).length;
+  [...t.fichas, ...t.aulas, ...t.casos].filter((x) => p.feitos.includes(x.codigo)).length + t.perguntas.filter((x) => p.respostas[x.codigo]).length + t.pratica.itens.filter((c) => p.desafios.includes(c)).length;
 
 function Inicio({ trilhas, coordena, uso }: { trilhas: Trilha[]; coordena: boolean; uso: UsoProgresso }) {
   const [apagando, setApagando] = useState(false);
@@ -304,7 +309,7 @@ function Inicio({ trilhas, coordena, uso }: { trilhas: Trilha[]; coordena: boole
           <li key={t.id} className="cartao-ensino">
             <h2><Link to={`/ensino/${t.id}`}>{t.nome}</Link> {!trilhaLiberada(t.id) && <Selo tom="atencao">Em revisão</Selo>}</h2>
             <p>{t.resumo}</p>
-            <p className="dica">{t.fichas.length} fichas · {t.aulas.length} aulas · {t.perguntas.length} perguntas · {t.casos.length} casos · simulador</p>
+            <p className="dica">{t.fichas.length} fichas · {t.aulas.length} aulas · {t.perguntas.length} perguntas · {t.casos.length} casos · {t.pratica.nome.toLowerCase()}</p>
             <Progresso nome="Seu progresso" valor={feitos(t, uso)} total={total(t)} />
           </li>
         ))}
@@ -332,7 +337,7 @@ function Tela({ pessoa, coordena }: { pessoa: string; coordena: boolean }) {
   const uso = useProgresso(pessoa);
   const visiveis = TRILHAS.filter((t) => coordena || trilhaLiberada(t.id));
   const trilha = buscarTrilha(idTrilha);
-  const parte = PARTES.find((p) => p.id === (idParte ?? 'fichas'));
+  const parte = trilha && partesDe(trilha).find((p) => p.id === (idParte ?? 'fichas'));
   const casca = (filho: ReactNode, largo = false) => <main id="conteudo" className={`ensino catalogo${largo ? '' : ' estreito'}`}>{filho}</main>;
 
   if (!idTrilha) return casca(<Inicio trilhas={visiveis} coordena={coordena} uso={uso} />);
@@ -359,9 +364,9 @@ function Tela({ pessoa, coordena }: { pessoa: string; coordena: boolean }) {
       </header>
       <EmRevisao trilha={trilha} />
       <nav className="partes-ensino" aria-label="Partes da trilha">
-        {PARTES.map((p) => <Link key={p.id} to={`/ensino/${trilha.id}/${p.id}`} aria-current={p.id === parte.id ? 'page' : undefined}>{p.nome}</Link>)}
+        {partesDe(trilha).map((p) => <Link key={p.id} to={`/ensino/${trilha.id}/${p.id}`} aria-current={p.id === parte.id ? 'page' : undefined}>{p.nome}</Link>)}
       </nav>
-      {parte.id === 'simulador' ? <Simulador uso={uso} /> : parte.id === 'perguntas' ? <TelaPerguntas trilha={trilha} uso={uso} /> : <ListaDeItens trilha={trilha} parte={parte.id} uso={uso} />}
+      {parte.id === 'simulador' ? <Simulador uso={uso} /> : parte.id === 'treinador' ? <Treinador uso={uso} /> : parte.id === 'perguntas' ? <TelaPerguntas trilha={trilha} uso={uso} /> : <ListaDeItens trilha={trilha} parte={parte.id} uso={uso} />}
     </>,
     parte.id === 'simulador',
   );
