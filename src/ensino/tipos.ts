@@ -1,3 +1,4 @@
+import type { Cena } from './modos';
 import type { Ajuste } from './pulmao';
 
 export interface FonteEnsino {
@@ -11,6 +12,16 @@ export interface Curva {
   depois?: Ajuste;
   nomes?: [string, string];
   mostra: ('pressao' | 'fluxo' | 'volume')[];
+  legenda: string;
+}
+
+/** Curvas com esforço do paciente. Com `depois`, os dois traçados aparecem um embaixo do outro. */
+export interface CurvaCena {
+  antes: Cena;
+  depois?: Cena;
+  nomes?: [string, string];
+  mostra: ('pressao' | 'fluxo' | 'volume' | 'esforco')[];
+  segundos?: number;
   legenda: string;
 }
 
@@ -40,6 +51,8 @@ export interface Ficha extends Item {
   sigla: string;
   nome: string;
   oQueE: string;
+  /** Troca os títulos dos blocos quando "referência, alto e baixo" não servem ao assunto. */
+  titulos?: { referencia: string; alto: string; baixo: string };
   referencia: string[];
   /** Quando está alto e quando está baixo, ou o que pesa na decisão. */
   alto?: string[];
@@ -49,6 +62,7 @@ export interface Ficha extends Item {
   exemplo?: string;
   saibaMais: string[];
   curva?: Curva;
+  cena?: CurvaCena;
   mapa?: Mapa;
   /** Desenha a curva de dissociação da hemoglobina. */
   dissociacao?: boolean;
@@ -60,7 +74,7 @@ export interface Aula extends Item {
   id: string;
   titulo: string;
   resumo: string;
-  partes: { titulo: string; texto: string[]; destaque?: string; curva?: Curva; mapa?: Mapa; lista?: string[] }[];
+  partes: { titulo: string; texto: string[]; destaque?: string; curva?: Curva; cena?: CurvaCena; mapa?: Mapa; lista?: string[] }[];
   paraLevar: string[];
 }
 
@@ -80,6 +94,7 @@ export interface Caso extends Item {
     texto: string;
     dados?: [string, string][];
     curva?: Curva;
+    cena?: CurvaCena;
     mapa?: Mapa;
     pergunta: string;
     opcoes: { texto: string; comentario: string }[];
@@ -97,5 +112,5 @@ export interface Trilha {
   perguntas: Pergunta[];
   casos: Caso[];
   /** Parte interativa da trilha e os códigos que contam no progresso. */
-  pratica: { id: 'simulador' | 'treinador'; nome: string; itens: string[] };
+  pratica: { id: 'simulador' | 'treinador' | 'leitor'; nome: string; itens: string[] };
 }

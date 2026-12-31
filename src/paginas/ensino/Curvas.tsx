@@ -5,7 +5,7 @@ import type { Curva, Regua } from '../../ensino/tipos';
 const NOMES = { pressao: 'Pressão (cmH₂O)', fluxo: 'Fluxo (L/min)', volume: 'Volume (mL)' } as const;
 const ALTURA = 116;
 const M = { e: 40, d: 8, t: 20, b: 6 };
-const br = (n: number, casas = 0) => n.toLocaleString('pt-BR', { maximumFractionDigits: casas }).replace('-', '−');
+export const br = (n: number, casas = 0) => n.toLocaleString('pt-BR', { maximumFractionDigits: casas }).replace('-', '−');
 
 export function useLargura() {
   const caixa = useRef<HTMLDivElement>(null);
@@ -18,7 +18,7 @@ export function useLargura() {
   return { caixa, largura };
 }
 
-const passoBom = (faixa: number) => [5, 10, 20, 50, 100, 200, 500, 1000].find((p) => faixa / p <= 4) ?? 2000;
+export const passoBom = (faixa: number) => [5, 10, 20, 50, 100, 200, 500, 1000].find((p) => faixa / p <= 4) ?? 2000;
 
 /** `teto`: escala mínima fixa, para a curva não "respirar" enquanto se mexe no simulador. */
 export function Curvas({ curva, teto, segundos = 8 }: { curva: Curva; teto?: Partial<Record<Curva['mostra'][number], [number, number]>>; segundos?: number }) {

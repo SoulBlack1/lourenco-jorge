@@ -6,6 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { conferirMetas, DESAFIOS } from './desafios';
 import { gradienteAa, phDe, saturacao, sortear, TIPOS } from './gasometria';
 import { FONTES_ENSINO } from './fontes';
+import { LEITURAS, monitor, sortearLeitura } from './leitor';
+import { cena, ciclosPorEsforco, simular } from './modos';
+import { CENAS } from './modos-cenas';
+import { CurvasCena } from '../paginas/ensino/CurvasCena';
 import { ajuste, calcular, curvas, pesoPredito } from './pulmao';
 import { lerProgresso } from './progresso';
 import { TRILHAS } from './trilhas';
@@ -127,6 +131,52 @@ describe('gasometria', () => {
   }
 });
 
+describe('modos', () => {
+  const t = (c: keyof typeof CENAS, s = 12) => simular(CENAS[c], s);
+  const media = (x: number[]) => x.reduce((a, b) => a + b, 0) / x.length;
+  const pico = (c: keyof typeof CENAS) => Math.max(...t(c).pontos.map((p) => p.pressao));
+  it('sem esforço, dá o mesmo que o modelo do simulador', () => {
+    const r = calcular(ajuste({ fr: 14 }))!;
+    perto(Math.max(...simular(cena({ pausa: 0.3 }), 10).pontos.map((p) => p.pressao)), r.ppico, 0.3);
+    const p = calcular(ajuste({ modo: 'PCV', pc: 10, fr: 14 }))!;
+    perto(simular(cena({ modo: 'PCV', pressao: 10, subida: 0 }), 10).ciclos.at(-1)!.vc, p.vc, 5);
+  });
+  it('números citados nas fichas', () => {
+    perto(pico('vcv'), 22);
+    perto(t('pcv').ciclos.at(-1)!.vc, 430, 8);
+    perto(t('pcvRigido').ciclos.at(-1)!.vc, 245, 8);
+    perto(t('precoce').ciclos.at(-1)!.tins, 0.2, 0.05);
+    perto(t('precoceCorrigida').ciclos.at(-1)!.tins, 0.7, 0.05);
+    const fim = t('duplo').pontos.reduce((m, p) => Math.max(m, p.volume), 0);
+    expect(fim).toBeGreaterThan(640);
+    expect(fim).toBeLessThan(780);
+  });
+  it('assincronias e correções fazem o que o texto diz', () => {
+    expect(media(ciclosPorEsforco(simular(CENAS.ineficaz, 35)).slice(0, 14))).toBe(0.5);
+    for (const c of ['ineficazCorrigido', 'duploCorrigido', 'fomeCorrigida', 'tardia', 'tardiaCorrigida', 'precoceCorrigida', 'psv', 'vcvAssistido'] as const) expect(ciclosPorEsforco(t(c)).every((n) => n === 1), c).toBe(true);
+    expect(ciclosPorEsforco(t('duplo')).every((n) => n === 2)).toBe(true);
+    expect(t('reverso').ciclos.map((c) => c.por).slice(0, 4)).toEqual(['tempo', 'paciente', 'tempo', 'paciente']);
+    // Fome: a pressão cai no meio da inspiração. Corrigida, ela só sobe.
+    const meio = (c: 'fome' | 'fomeCorrigida') => { const x = t(c); const k = x.ciclos[1]!; const p = x.pontos.filter((q) => q.t > k.inicio + 0.02 && q.t < k.inicio + k.tins); return p[0]!.pressao - Math.min(...p.map((q) => q.pressao)); };
+    expect(meio('fome')).toBeGreaterThan(2);
+    expect(meio('fomeCorrigida')).toBeLessThan(1.5);
+  });
+  for (const l of LEITURAS) {
+    it(`curvas ${l.codigo}: ${l.nome} sempre mostra o que a pergunta pede`, () => {
+      for (const p of l.passos) expect(p.opcoes[p.certa]!.porque.length).toBeGreaterThan(10);
+      for (let i = 0; i < 40; i++) {
+        const x = sortearLeitura(l);
+        expect(x).not.toBeNull();
+        expect(monitor(l, x!.tracado).length).toBeGreaterThan(0);
+        expect(x!.tracado.pontos.every((p) => Number.isFinite(p.pressao + p.fluxo + p.volume))).toBe(true);
+      }
+    });
+  }
+  it('gasometrias dos casos fecham', () => {
+    for (const [ph, a, b] of [[7.28, 70, 32], [7.22, 82, 33]] as const) expect(Math.abs(phDe(a, b) - ph)).toBeLessThanOrEqual(0.021);
+  });
+});
+
 it('toda régua, curva e mapa das trilhas desenha sem erro', () => {
   for (const t of TRILHAS) {
     for (const f of t.fichas) {
@@ -138,6 +188,7 @@ it('toda régua, curva e mapa das trilhas desenha sem erro', () => {
     const partes = [...t.fichas, ...t.aulas.flatMap((a) => a.partes), ...t.casos.flatMap((c) => c.etapas)];
     for (const p of partes) {
       if (p.curva) renderToStaticMarkup(createElement(Curvas, { curva: p.curva }));
+      if (p.cena) expect(renderToStaticMarkup(createElement(CurvasCena, { cena: p.cena }))).not.toContain('NaN');
       if (p.mapa) expect(renderToStaticMarkup(createElement(MapaAcidoBase, { mapa: p.mapa }))).not.toContain('NaN');
     }
   }
