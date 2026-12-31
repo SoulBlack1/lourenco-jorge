@@ -9,6 +9,8 @@ import type { Aula, Caso, Ficha, Trilha } from '../../ensino/tipos';
 import { useSessao } from '../../lib/sessao';
 import { Curvas, ReguaReferencia } from './Curvas';
 import { Escolha } from './Escolha';
+import { CurvasCena } from './CurvasCena';
+import { Leitor } from './Leitor';
 import { Dissociacao, MapaAcidoBase } from './Mapas';
 import { Simulador } from './Simulador';
 import { Treinador } from './Treinador';
@@ -81,16 +83,17 @@ function TelaFicha({ trilha, ficha: f, uso }: { trilha: Trilha; ficha: Ficha; us
         <p className="lead">{f.oQueE}</p>
       </header>
       <section className="bloco-ensino referencia">
-        <h2>Referência</h2>
+        <h2>{f.titulos?.referencia ?? 'Referência'}</h2>
         <ul>{f.referencia.map((r) => <li key={r}>{r}</li>)}</ul>
         {f.regua && <ReguaReferencia regua={f.regua} />}
       </section>
       {f.curva && <Curvas curva={f.curva} />}
+      {f.cena && <CurvasCena cena={f.cena} />}
       {f.mapa && <MapaAcidoBase mapa={f.mapa} />}
       {f.dissociacao && <Dissociacao />}
       <div className="dupla-ensino">
-        <Lista titulo="Quando está alto" itens={f.alto} />
-        <Lista titulo="Quando está baixo" itens={f.baixo} />
+        <Lista titulo={f.titulos?.alto ?? 'Quando está alto'} itens={f.alto} />
+        <Lista titulo={f.titulos?.baixo ?? 'Quando está baixo'} itens={f.baixo} />
       </div>
       <Lista titulo="No leito" itens={f.noLeito} />
       {f.exemplo && (
@@ -139,6 +142,7 @@ function TelaAula({ trilha, aula, uso }: { trilha: Trilha; aula: Aula; uso: UsoP
           {p.destaque && <p className="formula">{p.destaque}</p>}
           {p.lista && <ul>{p.lista.map((l) => <li key={l}>{l}</li>)}</ul>}
           {p.curva && <Curvas curva={p.curva} />}
+          {p.cena && <CurvasCena cena={p.cena} />}
           {p.mapa && <MapaAcidoBase mapa={p.mapa} />}
         </section>
       ))}
@@ -176,6 +180,7 @@ function TelaCaso({ trilha, caso, uso }: { trilha: Trilha; caso: Caso; uso: UsoP
             </dl>
           )}
           {e.curva && <Curvas curva={e.curva} />}
+          {e.cena && <CurvasCena cena={e.cena} />}
           {e.mapa && <MapaAcidoBase mapa={e.mapa} />}
           <h2>{e.pergunta}</h2>
           <Escolha nome={e.pergunta} opcoes={e.opcoes.map((o) => ({ texto: o.texto, porque: o.comentario }))} certa={e.certa} escolhida={respostas[i] ?? null} onEscolher={(n) => setRespostas((r) => [...r, n])} />
@@ -366,7 +371,7 @@ function Tela({ pessoa, coordena }: { pessoa: string; coordena: boolean }) {
       <nav className="partes-ensino" aria-label="Partes da trilha">
         {partesDe(trilha).map((p) => <Link key={p.id} to={`/ensino/${trilha.id}/${p.id}`} aria-current={p.id === parte.id ? 'page' : undefined}>{p.nome}</Link>)}
       </nav>
-      {parte.id === 'simulador' ? <Simulador uso={uso} /> : parte.id === 'treinador' ? <Treinador uso={uso} /> : parte.id === 'perguntas' ? <TelaPerguntas trilha={trilha} uso={uso} /> : <ListaDeItens trilha={trilha} parte={parte.id} uso={uso} />}
+      {parte.id === 'simulador' ? <Simulador uso={uso} /> : parte.id === 'treinador' ? <Treinador uso={uso} /> : parte.id === 'leitor' ? <Leitor uso={uso} /> : parte.id === 'perguntas' ? <TelaPerguntas trilha={trilha} uso={uso} /> : <ListaDeItens trilha={trilha} parte={parte.id} uso={uso} />}
     </>,
     parte.id === 'simulador',
   );
