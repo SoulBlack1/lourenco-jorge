@@ -114,7 +114,7 @@ export function FichaImpressa({ ficha, paciente, escalas, faixas = [], impressaE
   );
 
   return (
-    <article className="ficha-impressa" aria-label={`Ficha de plantão do prontuário ${paciente.prontuario}`}>
+    <article className="ficha-impressa" tabIndex={0} aria-label={`Ficha de plantão do prontuário ${paciente.prontuario}`}>
       <table role="presentation" style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr>

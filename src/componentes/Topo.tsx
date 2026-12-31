@@ -6,6 +6,7 @@ import { mensagemDe } from '../lib/erros';
 import { apagarTodosRascunhos } from '../lib/rascunho';
 import { useSessao } from '../lib/sessao';
 import { BASE_SIMULACAO, simulacao } from '../lib/simulacao';
+import { Icone } from './Icone';
 
 interface Props {
   /** Abre ou recolhe o menu lateral. Ausente para quem não entrou. */
@@ -59,13 +60,12 @@ export function Topo({ onMenu, menuAberto }: Props) {
           </Link>
           {ativo && (
             <nav className="topo-nav" aria-label="Principal">
-              <NavLink to="/pacientes">Pacientes</NavLink>
-              <NavLink to="/plantao">Plantão</NavLink>
-              <NavLink to="/unidade">Unidade</NavLink>
-              <NavLink to="/" end>
-                Escalas
-              </NavLink>
-              {ativo.papel === 'coordenador' && <NavLink to="/coordenacao">Coordenação</NavLink>}
+              {/* No celular, esta barra desce para o pé da tela, ao alcance do polegar. */}
+              <NavLink to="/pacientes"><Icone nome="pacientes" />Pacientes</NavLink>
+              <NavLink to="/plantao"><Icone nome="plantao" />Plantão</NavLink>
+              <NavLink to="/unidade"><Icone nome="unidade" />Unidade</NavLink>
+              <NavLink to="/" end><Icone nome="escalas" />Escalas</NavLink>
+              {ativo.papel === 'coordenador' && <NavLink to="/coordenacao"><Icone nome="coordenacao" />Coordenação</NavLink>}
             </nav>
           )}
           <div className="topo-usuario">
@@ -106,7 +106,7 @@ export function Topo({ onMenu, menuAberto }: Props) {
           <span>
             {simulacao ? (
               <>
-                <strong>Simulação.</strong> Pacientes e valores inventados. Pode mexer à vontade: nada vai para o banco e tudo some ao fechar a aba.
+                <strong>Simulação.</strong> Pacientes e valores inventados<span className="so-largo">, pode mexer à vontade</span>: nada vai para o banco<span className="so-largo"> e tudo some ao fechar a aba</span>.
               </>
             ) : (
               <>

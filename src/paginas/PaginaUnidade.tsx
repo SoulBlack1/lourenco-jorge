@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { Carregando } from '../componentes/Carregando';
 import { ErroCarregar } from '../componentes/ErroCarregar';
 import { GraficoEvolucao } from '../componentes/GraficoEvolucao';
 import { formatarNumero } from '../escalas/apresentacao';
@@ -32,6 +33,7 @@ function Numero({ rotulo, valor, detalhe, para, acao = 'Ver pacientes' }: { rotu
 }
 
 function Contagem({ titulo, itens }: { titulo: string; itens: { nome: string; n: number }[] }) {
+  const maior = Math.max(1, ...itens.map((i) => i.n));
   return (
     <div>
       <h3>{titulo}</h3>
@@ -40,6 +42,7 @@ function Contagem({ titulo, itens }: { titulo: string; itens: { nome: string; n:
           <li key={i.nome}>
             <span>{i.nome}</span>
             <strong>{i.n}</strong>
+            <span className="contagem-barra" aria-hidden="true" style={{ width: `${(i.n / maior) * 100}%` }} />
           </li>
         ))}
       </ul>
@@ -95,6 +98,13 @@ export function ConteudoUnidade({ painel, nunca = null, temPrazo = null, carga =
           )}
         </section>
       )}
+      <section className="medias-unidade" aria-labelledby="titulo-medias">
+        <h2 id="titulo-medias">Mobilidade: média da unidade por semana</h2>
+        <p className="dica">
+          Conta a última avaliação de cada internação na semana. A média muda também quando mudam os pacientes, então não mede sozinha o efeito do atendimento. Sob cada ponto, quantas
+          internações entraram na média: com poucas, ela oscila mais. A linha para onde não houve avaliação, e o ponto vazado é a semana em curso.
+        </p>
+        <div className="medias-unidade-graficos">
       {ESCALAS_DO_PAINEL.map((id) => {
         const escala = buscarEscala(id)!;
         const amp = amplitudeDaEscala(escala);
@@ -103,19 +113,11 @@ export function ConteudoUnidade({ painel, nunca = null, temPrazo = null, carga =
         const nome = escala.sigla ?? escala.nome;
         return (
           <section key={id} className="secao" aria-labelledby={`unidade-${id}`}>
-            <h2 id={`unidade-${id}`}>{nome}: média da unidade por semana</h2>
-            <p className="dica">
-              Conta a última avaliação de cada internação na semana. A média muda também quando mudam os pacientes, então não mede sozinha
-              o efeito do atendimento.
-            </p>
+            <h3 id={`unidade-${id}`} className="titulo-grafico">{nome}</h3>
             {semanas.length === 0 ? (
               <Vazio>Nenhuma avaliação de {nome} no período.</Vazio>
             ) : (
               <>
-                <p className="dica">
-                  Sob cada ponto, quantas internações entraram na média: com poucas, ela oscila mais. A linha para onde não houve avaliação.
-                  {semanas.some((s) => s.semana === semanaAtual) && ' O ponto vazado é a semana em curso.'}
-                </p>
                 <GraficoEvolucao
                   datasDosPontos
                   titulo={`${nome}: média semanal da unidade, ${semanas.length} semanas`}
@@ -126,7 +128,7 @@ export function ConteudoUnidade({ painel, nunca = null, temPrazo = null, carga =
                     {
                       id,
                       nome,
-                      cor: 1,
+                      cor: 0,
                       vaoMaximo: SEMANA_MS * 1.5,
                       pontos: semanas.map((s) => ({
                         x: meioDia(s.semana),
@@ -164,7 +166,7 @@ export function ConteudoUnidade({ painel, nunca = null, temPrazo = null, carga =
                 </details>
               </>
             )}
-            <h3>Mobilidade no desfecho</h3>
+            <h4>No desfecho</h4>
             {!alta || alta.n === 0 || alta.medianaPrimeira === null || alta.medianaUltima === null ? (
               <p className="dica">Nenhum desfecho do período tem {nome} registrado.</p>
             ) : (
@@ -176,6 +178,8 @@ export function ConteudoUnidade({ painel, nunca = null, temPrazo = null, carga =
           </section>
         );
       })}
+        </div>
+      </section>
     </>
   );
 }
@@ -210,7 +214,7 @@ export function PaginaUnidade() {
         <p>Últimas 12 semanas, sem identificar pacientes. Avaliações anuladas não contam.</p>
       </header>
       <ErroCarregar erro={painel.erro} onTentar={painel.atualizar} />
-      {painel.dados ? <ConteudoUnidade painel={painel.dados} {...extras.dados} coordenacao={estado.tipo === 'ativo' && estado.profissional.papel === 'coordenador'} hoje={hoje} /> : !painel.erro && <p className="dica" role="status">Carregando…</p>}
+      {painel.dados ? <ConteudoUnidade painel={painel.dados} {...extras.dados} coordenacao={estado.tipo === 'ativo' && estado.profissional.papel === 'coordenador'} hoje={hoje} /> : !painel.erro && <Carregando className="esqueleto" linhas={4} />}
     </main>
   );
 }

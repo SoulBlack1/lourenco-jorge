@@ -94,7 +94,7 @@ export function Aviso({ tipo = 'warning', className = '', children, ...resto }: 
 }
 
 export function Vazio({ children, role }: { children: ReactNode; role?: string }) {
-  return <EmptyState role={role} isCompact className="vazio" title={textoDe(children)} />;
+  return <EmptyState role={role} headingLevel={2} isCompact className="vazio" title={textoDe(children)} />;
 }
 
 export function Filtro({ ligado, onLigar, contagem, children }: { ligado: boolean; onLigar: () => void; contagem?: ReactNode; children: ReactNode }) {
