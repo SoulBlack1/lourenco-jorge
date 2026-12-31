@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { SeloPav } from '../../componentes/AvisoPav';
-import { Carregando } from '../../componentes/Carregando';
 import { ErroCarregar } from '../../componentes/ErroCarregar';
 import { diaDeInternacao, formatarDataHora } from '../../escalas/evolucao';
 import { emVmInvasiva, type FaixaUnidade } from '../../formularios/alertas';
@@ -17,12 +16,6 @@ import { Aviso, Botao, Filtro, Selo, Vazio } from '../../componentes/ui';
 import { useItensNovos } from '../../lib/movimento';
 
 const curta = (dia: string) => `${dia.slice(8)}/${dia.slice(5, 7)}`;
-/** "24 horas · 11:00 · Nome". A data só entra quando a ficha foi salva em outro dia: a do plantão já está na placa. */
-function rodapeDaFicha(f: NonNullable<PacienteNoPlantao['ficha']>): string {
-  const salva = new Date(f.criadoEm);
-  const quando = diaLocal(salva) === f.dia ? salva.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : formatarDataHora(salva.getTime());
-  return `${TURNOS[f.turno]} · ${quando} · ${f.autor ?? 'profissional'}`;
-}
 const LEITURA = { alto: ['↑', 'acima da faixa'], baixo: ['↓', 'abaixo da faixa'], conferir: ['?', 'conferir a digitação'] } as const;
 
 /** Um valor da ficha. Vermelho só para crítico, amarelo para fora da faixa; a seta diz o mesmo sem depender da cor. */
@@ -31,7 +24,7 @@ function Numero({ n }: { n: NumeroDoCartao }) {
   return (
     <span className={n.critico ? 'numero critico' : fora ? 'numero fora' : 'numero'}>
       <span className="numero-rotulo">
-        <b>{n.rotulo}</b> {n.unidade && <small>{n.unidade}</small>}
+        {n.rotulo} {n.unidade && <small>{n.unidade}</small>}
       </span>
       <span className="numero-valor">
         {n.texto ?? <span className="numero-vazio">—<span className="visualmente-oculto"> sem registro</span></span>}
@@ -105,8 +98,6 @@ export function ConteudoPlantao({ lista, faixas = [], hoje = new Date(), inicial
         {visiveis.map(({ p, feita, criticos, numeros, outrosCriticos, pav }) => {
           const f = p.ficha;
           const internado = diaDeInternacao(p.entrada, hoje);
-          // Sem ficha, só o que existe (RASS e IMS): oito traços não dizem nada.
-          const mostrados = f ? numeros : numeros.filter((n) => n.texto);
           return (
             <li key={p.internacaoId}>
               <Link to={`/plantao/${p.pacienteId}`} className={criticos > 0 ? 'cartao-paciente com-critico' : 'cartao-paciente'}>
@@ -114,25 +105,21 @@ export function ConteudoPlantao({ lista, faixas = [], hoje = new Date(), inicial
                   <span className="prontuario">{p.leito ?? 'Sem leito'}</span>
                   {feita ? <span className="cartao-situacao">Ficha de hoje</span> : <Selo tom="atencao">{f ? `Ficha de ${curta(f.dia)}` : 'Sem ficha'}</Selo>}
                 </span>
-                <span className="cartao-quem">
-                  <span className="cartao-meta-linha">
-                    <span>{p.prontuario}</span>
-                    {p.iniciais && <span>{p.iniciais}</span>}
-                    {internado !== null && <span>D{internado}</span>}
-                  </span>
-                  {f && <strong className="cartao-suporte">{f.dados.valores.suporte || 'Suporte não registrado'}</strong>}
+                <span className="cartao-meta-linha">
+                  <span>{p.prontuario}</span>
+                  {p.iniciais && <span>{p.iniciais}</span>}
+                  {internado !== null && <span>D{internado}</span>}
                 </span>
-                {mostrados.length > 0 && (
-                  <span className="numeros">
-                    {mostrados.map((n) => (
-                      <Numero key={n.id} n={n} />
-                    ))}
-                  </span>
-                )}
+                <strong className="cartao-suporte">{f?.dados.valores.suporte || 'Suporte não registrado'}</strong>
+                <span className="numeros">
+                  {numeros.map((n) => (
+                    <Numero key={n.id} n={n} />
+                  ))}
+                </span>
                 {outrosCriticos.length > 0 && <Selo tom="critico" className="selo-solto">Também crítico: {outrosCriticos.join(' · ')}</Selo>}
                 {pav && <SeloPav situacao={pav} escalas={p.escalas} hoje={dia} />}
                 {f?.dados.valores.pendencias && <span className="pendencia-plantao"><strong>Pendente:</strong> {f.dados.valores.pendencias}</span>}
-                <span className="cartao-meta">{f ? rodapeDaFicha(f) : 'Nenhuma ficha ainda. Abra para fazer a primeira.'}</span>
+                <span className="cartao-meta">{f ? `${TURNOS[f.turno]} · ${f.autor ?? 'profissional'}, ${formatarDataHora(Date.parse(f.criadoEm))}` : 'Nenhuma ficha ainda'}</span>
               </Link>
             </li>
           );
@@ -156,13 +143,13 @@ export function PaginaPlantao() {
           <h1>Passagem de plantão</h1>
           <p>Todos os internados, por leito.</p>
         </div>
-        <Botao para="/plantao/imprimir" aria-label="Imprimir todas as fichas">
-          Imprimir
+        <Botao para="/plantao/imprimir">
+          Imprimir todas
         </Botao>
       </header>
       <ErroCarregar erro={plantao.erro} onTentar={plantao.atualizar} />
       {plantao.dados?.unidade.falhou && <Aviso>{AVISO_FAIXAS}</Aviso>}
-      {plantao.dados ? <ConteudoPlantao inicial={parametros.get('filtro') === 'pav' ? 'pav' : 'todos'} lista={plantao.dados.lista} faixas={plantao.dados.unidade.faixas} hoje={new Date(`${hoje}T12:00`)} /> : !plantao.erro && <Carregando className="esqueleto esqueleto-cartoes" linhas={6} />}
+      {plantao.dados ? <ConteudoPlantao inicial={parametros.get('filtro') === 'pav' ? 'pav' : 'todos'} lista={plantao.dados.lista} faixas={plantao.dados.unidade.faixas} hoje={new Date(`${hoje}T12:00`)} /> : !plantao.erro && <p className="dica" role="status">Carregando…</p>}
     </main>
   );
 }

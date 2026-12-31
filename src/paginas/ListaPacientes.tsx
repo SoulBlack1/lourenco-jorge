@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom';
 import { DesfechosDoMes } from '../componentes/DesfechosDoMes';
 import { SeloDesfecho } from '../componentes/SeloDesfecho';
-import { Carregando } from '../componentes/Carregando';
 import { ErroCarregar } from '../componentes/ErroCarregar';
 import { diaDeInternacao, formatarData, textoDias } from '../escalas/evolucao';
 import { mensagemDe } from '../lib/erros';
@@ -63,8 +62,10 @@ export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFilt
       {filtro === 'alta' && porMes && !busca.trim() ? (
         porMes
       ) : itens.length === 0 ? (
-        carregando ? <Carregando texto="Carregando pacientes…" className="esqueleto esqueleto-linhas" linhas={8} /> : <Vazio role="status">
-          {filtro === 'reavaliar' && !busca
+        <Vazio role="status">
+          {carregando
+            ? 'Carregando pacientes…'
+            : filtro === 'reavaliar' && !busca
               ? 'Nenhuma reavaliação atrasada. Os prazos são definidos pela coordenação.'
               : filtro === 'semhoje' && !busca
               ? 'Todos os internados já têm avaliação hoje.'
@@ -78,18 +79,17 @@ export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFilt
             const dia = diaDeInternacao(p.dataInternacao, hoje, p.dataAlta);
             return (
               <li key={p.id}>
-                <Link to={`/pacientes/${p.id}`} className={p.dataAlta || !p.leito ? 'cartao-paciente linha sem-leito' : 'cartao-paciente linha'}>
+                <Link to={`/pacientes/${p.id}`} className={p.dataAlta ? 'cartao-paciente sem-leito' : 'cartao-paciente'}>
                   <span className="cartao-topo">
                     {/* Internado: a placa traz o leito, como no Plantão. Quem saiu não tem mais leito. */}
-                    <span className={/\S{8,}/.test(p.leito ?? '') ? 'prontuario longo' : 'prontuario'}>{(!p.dataAlta && p.leito) || p.prontuario}</span>
+                    <span className="prontuario">{(!p.dataAlta && p.leito) || p.prontuario}</span>
+                    {p.dataAlta && <SeloDesfecho alta={p.dataAlta} desfecho={p.desfecho} />}
                   </span>
-                  <span className="cartao-corpo">
                   <span className="cartao-meta-linha">
                     {!p.dataAlta && p.leito && <span>{p.prontuario}</span>}
                     {p.iniciais && <span>{p.iniciais}</span>}
-                    {dia !== null && <span>{p.dataAlta ? textoDias(dia) : `D${dia}`}</span>}
+                    {dia !== null && <span>{p.dataAlta ? textoDias(dia) : `D${dia} de internação`}</span>}
                   </span>
-                  {p.dataAlta && <span className="selo-solto"><SeloDesfecho alta={p.dataAlta} desfecho={p.desfecho} /></span>}
                   {atrasadas > 0 && <Selo tom="atraso" className="selo-solto">{atrasadas === 1 ? '1 reavaliação atrasada' : `${atrasadas} reavaliações atrasadas`}</Selo>}
                   <span className="cartao-meta">
                     {ultima ? (
@@ -102,7 +102,6 @@ export function ConteudoListaPacientes({ itens, total, contagens, filtro, onFilt
                     ) : (
                       'Sem avaliações'
                     )}
-                  </span>
                   </span>
                 </Link>
               </li>
@@ -175,10 +174,10 @@ export function ListaPacientes() {
       <header className="catalogo-cabecalho cabecalho-com-acao">
         <div>
           <h1>Pacientes</h1>
-          <p>Evolução nas escalas e novas avaliações.</p>
+          <p>Escolha o paciente para ver a evolução nas escalas ou lançar uma nova avaliação.</p>
         </div>
-        <Botao tom="primario" para="/pacientes/novo" aria-label="Cadastrar paciente">
-          Cadastrar
+        <Botao tom="primario" para="/pacientes/novo">
+          Cadastrar paciente
         </Botao>
       </header>
       <ErroCarregar

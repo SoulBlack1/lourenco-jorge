@@ -108,18 +108,18 @@ export function HistoricoAvaliacoes({ avaliacoes, profissional, onAnular }: Prop
         Histórico de avaliações
       </h2>
       <div className="tabela-rolagem">
-        <table className="tabela tabela-empilhada" role="table">
-          <thead role="rowgroup">
-            <tr role="row">
-              <th role="columnheader" scope="col">Data</th>
-              <th role="columnheader" scope="col">Escala</th>
-              <th role="columnheader" scope="col">Resultado</th>
-              <th role="columnheader" scope="col">Faixa</th>
-              <th role="columnheader" scope="col">Profissional</th>
-              <th role="columnheader" scope="col">Ação</th>
+        <table className="tabela">
+          <thead>
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">Escala</th>
+              <th scope="col">Resultado</th>
+              <th scope="col">Faixa</th>
+              <th scope="col">Profissional</th>
+              <th scope="col">Ação</th>
             </tr>
           </thead>
-          <tbody role="rowgroup">
+          <tbody>
             {linhas.slice(0, visiveis).flatMap((a) => {
               const escala = buscarEscala(a.escalaId);
               const nome = escala?.sigla ?? escala?.nome ?? a.escalaId;
@@ -128,24 +128,24 @@ export function HistoricoAvaliacoes({ avaliacoes, profissional, onAnular }: Prop
               const daEpoca = buscarEscalaNaVersao(a.escalaId, a.escalaVersao);
               const faltas = daEpoca ? itensSemResposta(daEpoca, a.respostas).length : 0;
               const linha = (
-                <tr key={a.id} role="row" className={a.anulacao ? 'anulada' : undefined}>
-                  <td role="cell" className="c-data">{quando}</td>
-                  <td role="cell" className="c-escala">
+                <tr key={a.id} className={a.anulacao ? 'anulada' : undefined}>
+                  <td>{quando}</td>
+                  <td>
                     {nome} {a.anulacao && <Selo tom="atraso">Anulada</Selo>}
                   </td>
-                  <td role="cell" className="numero c-resultado">
+                  <td className="numero">
                     <span className="valor-historico">{escala ? rotuloDoValor(escala, a.pontuacaoTotal, a.faixaTexto) : formatarNumero(a.pontuacaoTotal)}</span>
                     {faltas > 0 && <small> · {textoSemResposta(faltas)}</small>}
                   </td>
-                  <td role="cell" className={escala?.pontuacao?.modo === 'regra' || !a.faixaTexto ? 'c-faixa c-nada' : 'c-faixa'}>{escala?.pontuacao?.modo === 'regra' ? '—' : (a.faixaTexto ?? '—')}</td>
-                  <td role="cell" className="c-autor">{a.avaliadorNome ?? '—'}</td>
-                  <td role="cell" className="c-acao">
+                  <td>{escala?.pontuacao?.modo === 'regra' ? '—' : (a.faixaTexto ?? '—')}</td>
+                  <td>{a.avaliadorNome ?? '—'}</td>
+                  <td>
                     <div className="acoes-linha acoes-historico">
-                      <Botao tom="discreto" onClick={() => setAberta(aberta === a.id ? null : a.id)} aria-label={`${aberta === a.id ? 'Fechar' : 'Ver'} respostas de ${nome} de ${quando}`}>
+                      <Botao onClick={() => setAberta(aberta === a.id ? null : a.id)} aria-label={`${aberta === a.id ? 'Fechar' : 'Ver'} respostas de ${nome} de ${quando}`}>
                         {aberta === a.id ? 'Fechar' : 'Respostas'}
                       </Botao>
                       {onAnular && podeAnular(a, profissional) && anulando !== a.id && (
-                        <Botao tom="discreto" onClick={() => setAnulando(a.id)} aria-label={`Anular ${nome} de ${quando}`}>
+                        <Botao onClick={() => setAnulando(a.id)} aria-label={`Anular ${nome} de ${quando}`}>
                           Anular
                         </Botao>
                       )}
@@ -154,8 +154,8 @@ export function HistoricoAvaliacoes({ avaliacoes, profissional, onAnular }: Prop
                 </tr>
               );
               const respostas = aberta === a.id && (
-                <tr role="row" key={`${a.id}-respostas`}>
-                  <td role="cell" colSpan={colunas}>
+                <tr key={`${a.id}-respostas`}>
+                  <td colSpan={colunas}>
                     <RespostasGravadas a={a} />
                   </td>
                 </tr>
@@ -164,8 +164,8 @@ export function HistoricoAvaliacoes({ avaliacoes, profissional, onAnular }: Prop
                 return [
                   linha,
                   respostas,
-                  <tr role="row" key={`${a.id}-motivo`} className="linha-motivo">
-                    <td role="cell" colSpan={colunas}>
+                  <tr key={`${a.id}-motivo`} className="linha-motivo">
+                    <td colSpan={colunas}>
                       <div className="largura-visivel">
                         Anulada por {a.anulacao.autorNome ?? 'profissional'} em {formatarDataHora(new Date(a.anulacao.anuladaEm).getTime())}. Motivo:{' '}
                         {a.anulacao.motivo}
@@ -178,8 +178,8 @@ export function HistoricoAvaliacoes({ avaliacoes, profissional, onAnular }: Prop
                 return [
                   linha,
                   respostas,
-                  <tr role="row" key={`${a.id}-anular`}>
-                    <td role="cell" colSpan={colunas}>
+                  <tr key={`${a.id}-anular`}>
+                    <td colSpan={colunas}>
                       <FormularioAnular
                         descricao={`${nome} de ${quando}`}
                         onCancelar={fechar}
