@@ -18,7 +18,7 @@ function CartaoEscala({ escala }: { escala: DefinicaoEscala }) {
           <span className="cartao-nome">{escala.nome}</span>
           <span className="cartao-meta">
             {itens === 1 ? '1 item' : `${itens} itens`} · {resumoResultado(escala)}
-            {aConferir > 0 && <span className="a-conferir"> · {aConferir} a conferir</span>}
+            {aConferir > 0 && <> <span className="a-conferir">{aConferir} a conferir</span></>}
           </span>
         </span>
       </Link>

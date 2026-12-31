@@ -254,6 +254,9 @@ summary::before {
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 @media (hover: hover) { .cartao-escala:hover { border-color: var(--primaria); box-shadow: var(--sombra-alta); } }
+/* Quantos itens ainda não foram conferidos: ao lado, no computador; embaixo, no celular. */
+.cartao-meta > .a-conferir { display: inline; white-space: nowrap; color: var(--atencao); font-weight: 600; }
+.cartao-meta > .a-conferir::before { content: '· '; font-weight: 400; }
 /* Lista de escalas: a sigla à esquerda, sempre na mesma coluna, para achar correndo o olho. */
 .lista-escalas { list-style: none; margin: 0; padding: 0; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); overflow: hidden; }
 .lista-escalas li + li { border-top: 1px solid var(--borda); }
@@ -261,13 +264,14 @@ summary::before {
 .apelido { font-weight: 700; color: var(--primaria); overflow-wrap: anywhere; }
 .linha-escala-texto { display: grid; gap: 1px; min-width: 0; }
 .linha-escala .cartao-meta { padding: 0; margin: 0; }
-.cartao-meta > .a-conferir { display: inline; white-space: nowrap; color: var(--atencao); font-weight: 600; }
 @media (hover: hover) { .linha-escala:hover { background: var(--passar); } }
 .linha-escala:active { background: var(--passar); }
 .linha-escala:focus-visible { outline-offset: -3px; border-radius: var(--raio-p); }
 @media (max-width: 640px) {
   .linha-escala { grid-template-columns: 96px minmax(0, 1fr); padding: 9px 12px; gap: 4px 10px; }
   .apelido { font-size: var(--t2); }
+  .cartao-meta > .a-conferir { display: block; }
+  .cartao-meta > .a-conferir::before { content: none; }
 }
 .cartao-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cartao-nome { font-weight: 650; font-size: var(--t3); }
