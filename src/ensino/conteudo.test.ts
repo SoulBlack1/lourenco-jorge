@@ -130,7 +130,10 @@ describe('gasometria', () => {
 it('toda régua, curva e mapa das trilhas desenha sem erro', () => {
   for (const t of TRILHAS) {
     for (const f of t.fichas) {
-      if (f.regua) expect(renderToStaticMarkup(createElement(ReguaReferencia, { regua: f.regua })), f.codigo).toContain(f.regua.legenda);
+      if (!f.regua) continue;
+      const html = renderToStaticMarkup(createElement(ReguaReferencia, { regua: f.regua }));
+      // O limite aparece como foi escrito: 7,35 não pode virar 7,4.
+      for (const v of f.regua.faixa) if (v !== null) expect(html, f.codigo).toContain(`>${String(v).replace('.', ',').replace('-', '−')}<`);
     }
     const partes = [...t.fichas, ...t.aulas.flatMap((a) => a.partes), ...t.casos.flatMap((c) => c.etapas)];
     for (const p of partes) {

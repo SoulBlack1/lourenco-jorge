@@ -80,11 +80,11 @@ export function ReguaReferencia({ regua }: { regua: Regua }) {
         <span style={{ left: `${pct(de)}%`, width: `${pct(ate) - pct(de)}%` }} />
       </div>
       <div className="regua-numeros" aria-hidden="true">
-        {a !== null && <span style={{ left: `${pct(a)}%` }}>{br(a, 1)}</span>}
-        {b !== null && <span style={{ left: `${pct(b)}%` }}>{br(b, 1)}</span>}
+        {a !== null && <span style={{ left: `${pct(a)}%` }}>{br(a, 2)}</span>}
+        {b !== null && <span style={{ left: `${pct(b)}%` }}>{br(b, 2)}</span>}
       </div>
       <figcaption>
-        {regua.legenda}: {a === null ? `até ${br(b!, 1)}` : b === null ? `acima de ${br(a, 1)}` : `${br(a, 1)} a ${br(b, 1)}`} {regua.unidade}
+        {regua.legenda}: {a === null ? `até ${br(b!, 2)}` : b === null ? `acima de ${br(a, 2)}` : `${br(a, 2)} a ${br(b, 2)}`} {regua.unidade}
       </figcaption>
     </figure>
   );
