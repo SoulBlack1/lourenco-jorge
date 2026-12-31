@@ -1,5 +1,6 @@
 import { useParams, useSearchParams } from 'react-router-dom';
 import { AvisoPav } from '../componentes/AvisoPav';
+import { Carregando } from '../componentes/Carregando';
 import { ErroCarregar } from '../componentes/ErroCarregar';
 import { EvolucaoPlantao } from '../componentes/EvolucaoPlantao';
 import { ExportarFhir } from '../componentes/ExportarFhir';
@@ -64,7 +65,7 @@ export function PaginaPaciente() {
       <Trilha itens={[{ para: '/pacientes', nome: 'Pacientes' }]} />
       <ErroCarregar erro={erro} onTentar={recarregarTudo} />
       {paciente.carregando || internacoes.carregando || avaliacoes.carregando ? (
-        !erro && <p className="dica" role="status">Carregando paciente…</p>
+        !erro && <Carregando texto="Carregando paciente…" linhas={5} />
       ) : paciente.dados === null ? (
         !erro && <p>Paciente não encontrado.</p>
       ) : (
