@@ -50,7 +50,7 @@ const VENTILACAO: [string, string, string][] = [
   ['fio2', 'FiO₂', '%'],
   ['ps', 'PS / PC', 'cmH₂O'],
   ['fr', 'FR', 'irpm'],
-  ['vt', 'VT', 'mL'],
+  ['vt', 'VC', 'mL'],
   ['vm', 'VM', 'L/min'],
   ['fluxo', 'Fluxo O₂', 'L/min'],
   ['pplato', 'P platô', 'cmH₂O'],

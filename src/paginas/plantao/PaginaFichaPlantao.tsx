@@ -819,7 +819,7 @@ function Formulario({ paciente, fichas: fichasLidas, internacaoAnterior, faixas,
                           {nome} <span className="unidade-rotulo">calculada</span>
                         </span>
                         <output>{k?.valor ?? '—'}</output>
-                        <small>{nome === 'DP' ? 'P platô − PEEP' : 'VT ÷ (P platô − PEEP)'}</small>
+                        <small>{nome === 'DP' ? 'P platô − PEEP' : 'VC ÷ (P platô − PEEP)'}</small>
                         {nome === 'DP' && adulto && <NotaReferencia referencia={referencia('dp')!} avaliacao={avaliar('dp', k?.valor.replace(' cmH₂O', '')) ?? null} />}
                       </div>
                     );

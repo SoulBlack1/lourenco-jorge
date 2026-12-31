@@ -79,7 +79,7 @@ export const secoesPlantao: SecaoPlantao[] = [
       num('fr', 'FR', 'irpm', 0, 80),
       num('fio2', 'FiO₂', '%', 21, 100),
       num('tins', 'T ins', 's', 0, 10),
-      num('vt', 'VT', 'mL', 0, 2000),
+      num('vt', 'VC', 'mL', 0, 2000),
       num('vm', 'VM', 'L/min', 0, 60),
       num('pplato', 'P platô', 'cmH₂O', 0, 80, { grupo: 'Mecânica' }),
       num('po1', 'P0.1', 'cmH₂O', -30, 30),
@@ -346,7 +346,7 @@ export function calcularMecanica(valores: Record<string, string>): Calculo[] {
   const { dp, cest } = mecanica(valores);
   if (dp === null) return [];
   const contas: Calculo[] = [{ rotulo: 'DP', valor: `${arredondar(dp, 1)} cmH₂O`, conta: 'P platô − PEEP' }];
-  if (cest !== null) contas.push({ rotulo: 'Cest', valor: `${arredondar(cest, 1)} mL/cmH₂O`, conta: 'VT ÷ (P platô − PEEP)' });
+  if (cest !== null) contas.push({ rotulo: 'Cest', valor: `${arredondar(cest, 1)} mL/cmH₂O`, conta: 'VC ÷ (P platô − PEEP)' });
   return contas;
 }
 
