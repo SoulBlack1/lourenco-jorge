@@ -75,7 +75,7 @@ describe('lista de pacientes', () => {
         })),
     );
     expect(html).toContain('/pacientes/exemplo-p1"');
-    expect(html).toContain('<span>D13</span>');
+    expect(html).toContain('D13 de internação');
     expect(html).not.toContain('/pacientes/exemplo-p3"');
     expect(html).toContain('Mostrando 2 de 70 pacientes.');
     expect(html).toContain('Mostrar mais');

@@ -1,25 +1,26 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { apelidoDaEscala, escalaCombinaComBusca, resumoResultado } from '../escalas/apresentacao';
+import { escalaCombinaComBusca, resumoResultado } from '../escalas/apresentacao';
 import { catalogo, categorias } from '../escalas/categorias';
 import { todosOsItens } from '../escalas/pontuacao';
 import type { DefinicaoEscala } from '../escalas/tipos';
 import { useConferencias } from '../lib/conferencias';
-import { Filtro, Vazio } from '../componentes/ui';
+import { Filtro, Selo, Vazio } from '../componentes/ui';
 
 function CartaoEscala({ escala }: { escala: DefinicaoEscala }) {
   const itens = todosOsItens(escala).length;
   const aConferir = useConferencias().pendentes(escala).length;
   return (
     <li>
-      <Link to={`/escalas/${escala.id}`} className="linha-escala">
-        <span className="apelido">{apelidoDaEscala(escala)}</span>
-        <span className="linha-escala-texto">
-          <span className="cartao-nome">{escala.nome}</span>
-          <span className="cartao-meta">
-            {itens === 1 ? '1 item' : `${itens} itens`} · {resumoResultado(escala)}
-            {aConferir > 0 && <> <span className="a-conferir">{aConferir} a conferir</span></>}
-          </span>
+      <Link to={`/escalas/${escala.id}`} className="cartao-escala">
+        <span className="cartao-topo">
+          <span className="sigla">{escala.sigla ?? escala.nome.split(' ')[0]}</span>
+          {aConferir > 0 && <Selo tom="atencao">{aConferir === 1 ? '1 item a conferir' : `${aConferir} itens a conferir`}</Selo>}
+        </span>
+        <span className="cartao-nome">{escala.nome}</span>
+        {escala.nomeOriginal && <span className="cartao-original">{escala.nomeOriginal}</span>}
+        <span className="cartao-meta">
+          {itens === 1 ? '1 item' : `${itens} itens`} · {resumoResultado(escala)}
         </span>
       </Link>
     </li>
@@ -89,7 +90,7 @@ export function ListaEscalas() {
             <h2 id={`grupo-${categoria.id}`}>{categoria.nome}</h2>
             <p>{categoria.descricao}</p>
           </div>
-          <ul className="lista-escalas">
+          <ul className="grade-escalas">
             {escalas.map((e) => (
               <CartaoEscala key={e.id} escala={e} />
             ))}
@@ -103,14 +104,14 @@ export function ListaEscalas() {
             <h2 id="grupo-formularios">Formulários</h2>
             <p>Registros sem pontuação</p>
           </div>
-          <ul className="lista-escalas">
+          <ul className="grade-escalas">
             <li>
-              <Link to="/formularios/sbar" className="linha-escala">
-                <span className="apelido">SBAR</span>
-                <span className="linha-escala-texto">
-                  <span className="cartao-nome">Passagem de plantão</span>
-                  <span className="cartao-meta">Situação, breve histórico, avaliação e recomendação</span>
+              <Link to="/formularios/sbar" className="cartao-escala">
+                <span className="cartao-topo">
+                  <span className="sigla">SBAR</span>
                 </span>
+                <span className="cartao-nome">Passagem de plantão</span>
+                <span className="cartao-meta">Situação, breve histórico, avaliação e recomendação</span>
               </Link>
             </li>
           </ul>

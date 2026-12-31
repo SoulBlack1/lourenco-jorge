@@ -59,40 +59,36 @@ function CartaoResumo({ r, selecionada, onEscolher }: { r: ResumoEscala; selecio
   const amp = amplitudeDaEscala(r.escala);
   const complemento = complementoDoCartao(r.escala);
   const n = r.pontos.length;
-  // Só quando todos os valores são iguais e comparáveis: subir e voltar também é mudança.
-  const semMudanca = n > 1 && r.ultimaComparavel && r.totalComparavel && r.pontos.every((p) => p.rotulo === r.ultimo.rotulo);
   return (
     <li>
       <button type="button" className="cartao-resumo" aria-pressed={selecionada} onClick={onEscolher}>
         <span className="cartao-topo">
-          <strong className="resumo-nome">{nomeCurto(r)}</strong>
+          <span className="sigla">{nomeCurto(r)}</span>
           <span className="cartao-data">{formatarData(r.ultimo.x)}</span>
         </span>
-        <span className="resumo-linha">
-          <span className="resumo-valor">
-            <strong>{r.ultimo.rotulo}</strong>
-            {complemento && <span className="resumo-de"> {complemento}</span>}
+        <span className="cartao-nome">{r.escala.nome}</span>
+        <span className="resumo-valor">
+          <strong>{r.ultimo.rotulo}</strong>
+          {complemento && <span className="resumo-de"> {complemento}</span>}
+        </span>
+        {r.ultimo.faixa && r.escala.pontuacao?.modo !== 'regra' && <span className="resumo-faixa">{r.ultimo.faixa}</span>}
+        <span className="resumo-rodape">
+          <span className="resumo-variacao">
+            {r.variacaoUltima === null ? (
+              <span>1 avaliação</span>
+            ) : (
+              <>
+                <span><Variacao escala={r.escala} valor={r.variacaoUltima} comparavel={r.ultimaComparavel} /> desde a anterior</span>{' '}
+                <span><Variacao escala={r.escala} valor={r.variacaoTotal ?? 0} comparavel={r.totalComparavel} /> desde a 1ª</span>{' '}
+                <span>{n} avaliações</span>
+              </>
+            )}
           </span>
           <Minigrafico
             pontos={r.pontos}
             dominioY={[amp.minimo, amp.maximo]}
             rotulo={`Tendência de ${nomeCurto(r)}: ${r.pontos.map((p) => p.rotulo).join(', ')}`}
           />
-        </span>
-        {r.ultimo.faixa && r.escala.pontuacao?.modo !== 'regra' && <span className="resumo-faixa">{r.ultimo.faixa}</span>}
-        {r.escala.sigla && <span className="resumo-completo">{r.escala.nome}</span>}
-        <span className="resumo-variacao">
-          {r.variacaoUltima === null ? (
-            '1 avaliação'
-          ) : semMudanca ? (
-            `Sem mudança em ${n} avaliações`
-          ) : (
-            <>
-              <span><Variacao escala={r.escala} valor={r.variacaoUltima} comparavel={r.ultimaComparavel} /> desde a anterior</span>{' '}
-              <span><Variacao escala={r.escala} valor={r.variacaoTotal ?? 0} comparavel={r.totalComparavel} /> desde a 1ª</span>{' '}
-              <span>{n} avaliações</span>
-            </>
-          )}
         </span>
       </button>
     </li>
@@ -103,29 +99,29 @@ function CartaoResumo({ r, selecionada, onEscolher }: { r: ResumoEscala; selecio
 function TabelaEscala({ r, id }: { r: ResumoEscala; id: string }) {
   return (
     <div className="tabela-rolagem">
-      <table id={id} className="tabela tabela-empilhada" role="table">
+      <table id={id} className="tabela">
         <caption className="visualmente-oculto">Avaliações de {r.escala.nome}</caption>
-        <thead role="rowgroup">
-          <tr role="row">
-            <th role="columnheader" scope="col">Data</th>
-            <th role="columnheader" scope="col">Resultado</th>
-            {r.escala.pontuacao?.modo !== 'regra' && r.escala.interpretacao.faixas.length > 0 && <th role="columnheader" scope="col">Faixa</th>}
-            <th role="columnheader" scope="col">Variação</th>
-            <th role="columnheader" scope="col">Profissional</th>
-            <th role="columnheader" scope="col">Observações</th>
+        <thead>
+          <tr>
+            <th scope="col">Data</th>
+            <th scope="col">Resultado</th>
+            {r.escala.pontuacao?.modo !== 'regra' && r.escala.interpretacao.faixas.length > 0 && <th scope="col">Faixa</th>}
+            <th scope="col">Variação</th>
+            <th scope="col">Profissional</th>
+            <th scope="col">Observações</th>
           </tr>
         </thead>
-        <tbody role="rowgroup">
+        <tbody>
           {[...r.pontos].reverse().map((p, i, lista) => {
             const anterior = lista[i + 1];
             return (
-              <tr role="row" key={p.avaliacaoId}>
-                <td role="cell" className="c-data">{formatarDataHora(p.x)}</td>
-                <td role="cell" className="numero c-resultado">{p.rotulo}</td>
-                {r.escala.pontuacao?.modo !== 'regra' && r.escala.interpretacao.faixas.length > 0 && <td role="cell" className="c-faixa">{p.faixa ?? '—'}</td>}
-                <td role="cell" className="numero c-variacao">{anterior ? <Variacao escala={r.escala} valor={Math.round((p.y - anterior.y) * 10) / 10} comparavel={!r.naoComparaveis.has(p.avaliacaoId)} /> : '—'}</td>
-                <td role="cell" className="c-autor">{p.avaliadorNome ?? '—'}</td>
-                <td role="cell" className="c-obs">{p.observacoes ?? ''}</td>
+              <tr key={p.avaliacaoId}>
+                <td>{formatarDataHora(p.x)}</td>
+                <td className="numero">{p.rotulo}</td>
+                {r.escala.pontuacao?.modo !== 'regra' && r.escala.interpretacao.faixas.length > 0 && <td>{p.faixa ?? '—'}</td>}
+                <td className="numero">{anterior ? <Variacao escala={r.escala} valor={Math.round((p.y - anterior.y) * 10) / 10} comparavel={!r.naoComparaveis.has(p.avaliacaoId)} /> : '—'}</td>
+                <td>{p.avaliadorNome ?? '—'}</td>
+                <td>{p.observacoes ?? ''}</td>
               </tr>
             );
           })}
@@ -146,7 +142,7 @@ function GraficoEscala({ r }: { r: ResumoEscala }) {
   const serie: SerieGrafico = {
     id: r.escala.id,
     nome: r.escala.nome,
-    cor: 0,
+    cor: 1,
     degraus: regra,
     pontos: r.pontos.map((p) => ({
       x: p.x,

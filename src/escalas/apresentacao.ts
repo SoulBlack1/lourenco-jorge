@@ -157,8 +157,3 @@ export function passoNumerico(atual: number | undefined, direcao: 1 | -1, item: 
   const proximo = Number((base + direcao * item.passo).toFixed(casas));
   return Math.min(Math.max(proximo, item.minimo), item.maximo);
 }
-
-/** Nome curto para a lista: a sigla ou, sem ela, o nome próprio ("Escala de Braden" vira "Braden"). */
-export function apelidoDaEscala(escala: Pick<DefinicaoEscala, 'sigla' | 'nome'>): string {
-  return escala.sigla ?? / de (\p{Lu}\p{L}+)$/u.exec(escala.nome)?.[1] ?? escala.nome.split(' ')[0]!;
-}

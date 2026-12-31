@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ErroCarregar } from '../../componentes/ErroCarregar';
 import { itensAConferir } from '../../escalas/apresentacao';
@@ -13,7 +13,7 @@ import { Botao, Progresso } from '../../componentes/ui';
 
 const aConferir = () => escalasEmUso().filter((e) => itensAConferir(e).length > 0);
 
-function CartaoItem({ escala, item, fonte, onFonte }: { escala: DefinicaoEscala; item: ItemEscala; fonte: string; onFonte: () => void }) {
+function CartaoItem({ escala, item, fonte, onFonte }: { escala: DefinicaoEscala; item: ItemEscala; fonte: string; onFonte: (f: string) => void }) {
   const backend = useBackendAtivo();
   const { conferenciaDe, atualizar } = useConferencias();
   const atual = conferenciaDe(escala, item.id);
@@ -25,8 +25,6 @@ function CartaoItem({ escala, item, fonte, onFonte }: { escala: DefinicaoEscala;
   async function registrar(situacao: 'confere' | 'diverge', e?: FormEvent) {
     e?.preventDefault();
     if (!backend) return;
-    // Sem a fonte não há registro: leva ao campo, que explica o que falta.
-    if (fonte.trim().length < 5) return onFonte();
     setSalvando(true);
     setErro(null);
     try {
@@ -43,9 +41,9 @@ function CartaoItem({ escala, item, fonte, onFonte }: { escala: DefinicaoEscala;
 
   return (
     <li className="secao">
-      <h2>
+      <h3>
         {item.numero}. {item.enunciado}
-      </h2>
+      </h3>
       {item.instrucao && <p className="dica">{item.instrucao}</p>}
       {ehNumerico(item) ? (
         <p>
@@ -101,6 +99,12 @@ function CartaoItem({ escala, item, fonte, onFonte }: { escala: DefinicaoEscala;
           {erro}
         </p>
       )}
+      {/* A fonte vale para a escala toda, mas fica lembrada aqui quando falta. */}
+      {aberto && fonte.trim().length < 5 && (
+        <Botao tom="discreto" onClick={() => onFonte(escala.referencias.find((r) => r.papel === 'original')?.autores.split(',')[0] ?? '')}>
+          Falta a fonte, no topo da página
+        </Botao>
+      )}
     </li>
   );
 }
@@ -111,9 +115,6 @@ export function AbaConferencia() {
   const PENDENTES = aConferir();
   const [id, setId] = useState(PENDENTES[0]!.id);
   const [fontes, setFontes] = useState<Record<string, string>>({});
-  const [faltaFonte, setFaltaFonte] = useState(false);
-  const campoFonte = useRef<HTMLInputElement>(null);
-  const semFonte = faltaFonte && (fontes[id] ?? '').trim().length < 5;
   const escala = PENDENTES.find((e) => e.id === id) ?? PENDENTES[0]!;
   const total = PENDENTES.reduce((n, e) => n + itensAConferir(e).length, 0);
   const faltam = PENDENTES.reduce((n, e) => n + pendentes(e).length, 0);
@@ -122,6 +123,12 @@ export function AbaConferencia() {
       <p>
         Abra a ficha oficial ao lado e compare o texto, as opções e os pontos de cada item. O registro guarda seu nome, a data e a fonte. Item
         com divergência continua marcado “a conferir” para a equipe até o texto ser corrigido em <Link to="/coordenacao?aba=textos">Editar textos</Link>.
+      </p>
+      <p role="status">
+        <strong>
+          {total - faltam} de {total}
+        </strong>{' '}
+        itens conferidos.
       </p>
       <Progresso nome="Itens conferidos" valor={total - faltam} total={total} />
       <ErroCarregar erro={erro} onTentar={atualizar} />
@@ -138,18 +145,12 @@ export function AbaConferencia() {
         </label>
         <label>
           Fonte que você está usando
-          <input ref={campoFonte} aria-invalid={semFonte || undefined} aria-describedby="fonte-falta" value={fontes[id] ?? ''} onChange={(e) => setFontes({ ...fontes, [id]: e.target.value })} placeholder="Ex.: ficha oficial da VCU, p. 1" maxLength={300} />
-          <small id="fonte-falta" className={semFonte ? 'erro' : undefined} role={semFonte ? 'alert' : undefined}>
-            {semFonte ? 'Escreva a fonte antes de conferir os itens.' : 'Vale para todos os itens desta escala.'}
-          </small>
+          <input value={fontes[id] ?? ''} onChange={(e) => setFontes({ ...fontes, [id]: e.target.value })} placeholder="Ex.: ficha oficial da VCU, p. 1" maxLength={300} />
         </label>
       </div>
       <ul className="lista-conferir">
         {itensAConferir(escala).map((i) => (
-          <CartaoItem key={`${escala.id}-${versaoDoItem(escala, i.id)}-${i.id}`} escala={escala} item={i} fonte={fontes[id] ?? ''} onFonte={() => {
-              setFaltaFonte(true);
-              campoFonte.current?.focus();
-            }} />
+          <CartaoItem key={`${escala.id}-${versaoDoItem(escala, i.id)}-${i.id}`} escala={escala} item={i} fonte={fontes[id] ?? ''} onFonte={() => document.querySelector<HTMLInputElement>('.salvar input')?.focus()} />
         ))}
       </ul>
     </>

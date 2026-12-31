@@ -172,7 +172,7 @@ export function PaineisNoTempo({ titulo, idTabela, dias, series, juntar = false,
                 {q.series.map((s, k) => {
                   const pontos = s.pontos.filter((p) => p.y !== null);
                   return (
-                    <g key={s.id} className={`serie-${q.series.length > 1 ? k + 1 : 0}`}>
+                    <g key={s.id} className={`serie-${k + 1}`}>
                       <path className="serie-linha" d={pontos.map((p, j) => `${j === 0 || p.quebra ? 'M' : 'L'}${px(p.x).toFixed(1)},${py(p.y!).toFixed(1)}`).join(' ')} />
                       {pontos.map((p) => (
                         <Ponto key={p.x} forma={k} x={px(p.x)} y={py(p.y!)} r={Math.floor(p.x) === ativo ? 6 : 4} />
