@@ -269,6 +269,14 @@ A aba **Tudo junto** cruza ventilação e exames na mesma linha do tempo, com co
 
 Abaixo do topo, em todas as telas, passa uma fita com cada leito: dia de internação, suporte, RASS, IMS, valores críticos da última ficha e o que falta hoje. Tocar no leito abre a ficha. Roda sempre sozinho, mesmo com um paciente só ou com as animações desligadas no aparelho. Para com o mouse, com o teclado e no botão, e volta a andar ao recarregar. Atualiza a cada minuto e ao trocar de tela. Não leva iniciais, diagnóstico nem texto livre (`src/lib/letreiro.ts`), porque a tela fica à vista de quem passa.
 
+## Ensino
+
+Área de estudo em `/ensino`: fichas, aulas, perguntas, casos fictícios e simulador. O conteúdo fica em `src/ensino/`, e todo item tem código (F01, A1, P01, C1) e fonte.
+
+- **Liberação:** a trilha só aparece para a equipe depois que a coordenação confere o conteúdo e o id dela entra em `src/ensino/liberado.ts`. Antes disso, só quem coordena vê, com a marca "em revisão". Não libere por conta própria.
+- **Contas:** curvas e simulador usam o modelo de `pulmao.ts` (um compartimento, paciente passivo). `conteudo.test.ts` confere os números citados no texto; ao mudar um exemplo, mude o teste.
+- **Progresso:** só no aparelho, por pessoa. Nada vai para o banco.
+
 ## Demonstração no site
 
 `/demonstracao` abre o mesmo app com pacientes inventados, em outra aba e sem banco: usa o back-end de demonstração, guarda só na aba (`sessionStorage`) e tem chaves próprias de rascunho e de saída. É decidido uma vez, ao abrir a página (`src/lib/simulacao.ts`), então uma página real nunca vira simulada. A moldura amarela e a tarja na impressão evitam confusão com pacientes reais.

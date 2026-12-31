@@ -16,6 +16,7 @@ const TITULOS: [RegExp, string][] = [
   [/^\/roteiro-teste$/, 'Roteiro de teste'],
   [/^\/unidade$/, 'Unidade'],
   [/^\/coordenacao$/, 'Coordenação'],
+  [/^\/ensino(\/.*)?$/, 'Ensino'],
   [/^\/conta$/, 'Minha conta'],
   [/^\/pacientes$/, 'Pacientes'],
   [/^\/pacientes\/novo$/, 'Cadastrar paciente'],

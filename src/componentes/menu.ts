@@ -1,10 +1,11 @@
+import { mostraEnsino } from '../ensino/liberado';
 import { AREAS } from '../paginas/coordenacao/areas';
 
 export interface ItemMenu {
   para: string;
   nome: string;
 }
-export type IconeMenu = 'pacientes' | 'plantao' | 'unidade' | 'escalas' | 'coordenacao' | 'conta';
+export type IconeMenu = 'pacientes' | 'plantao' | 'unidade' | 'escalas' | 'ensino' | 'coordenacao' | 'conta';
 export interface SecaoMenu extends ItemMenu {
   icone: IconeMenu;
   /** Começos de endereço que pertencem à seção. */
@@ -19,6 +20,7 @@ export function secoesDoMenu(coordena: boolean): SecaoMenu[] {
     { para: '/unidade', nome: 'Unidade', icone: 'unidade', de: /^\/unidade$/, filhos: [] },
     { para: '/', nome: 'Escalas', icone: 'escalas', de: /^\/$|^\/escalas\/|^\/formularios\//, filhos: [{ para: '/formularios/sbar', nome: 'SBAR em branco' }] },
   ];
+  if (mostraEnsino(coordena)) secoes.push({ para: '/ensino', nome: 'Ensino', icone: 'ensino', de: /^\/ensino(\/|$)/, filhos: [] });
   if (coordena) {
     secoes.push({ para: '/coordenacao', nome: 'Coordenação', icone: 'coordenacao', de: /^\/coordenacao$/, filhos: AREAS.map((a) => ({ para: `/coordenacao?aba=${a.id}`, nome: a.nome })) });
   }

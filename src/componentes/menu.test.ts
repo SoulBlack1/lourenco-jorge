@@ -1,16 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { ehSimulacao } from '../lib/simulacao';
 import { criarSimulacao } from '../lib/carregar-backend';
+import { TRILHAS_LIBERADAS } from '../ensino/liberado';
 import { filhoAtual, secoesDoMenu } from './menu';
 
 const secaoDe = (caminho: string) => secoesDoMenu(true).filter((s) => s.de.test(caminho)).map((s) => s.nome);
 
 describe('menu lateral', () => {
   it('cada tela pertence a uma seção só', () => {
-    const telas = { '/pacientes/x/avaliar/ims': 'Pacientes', '/plantao/x': 'Plantão', '/': 'Escalas', '/escalas/ims': 'Escalas', '/formularios/sbar': 'Escalas', '/coordenacao': 'Coordenação', '/conta': 'Minha conta' };
+    const telas = { '/pacientes/x/avaliar/ims': 'Pacientes', '/plantao/x': 'Plantão', '/': 'Escalas', '/escalas/ims': 'Escalas', '/formularios/sbar': 'Escalas', '/coordenacao': 'Coordenação', '/ensino/parametros/fichas/vc': 'Ensino', '/conta': 'Minha conta' };
     for (const [caminho, nome] of Object.entries(telas)) expect(secaoDe(caminho)).toEqual([nome]);
   });
   it('coordenação só para quem coordena', () => expect(secoesDoMenu(false).some((s) => s.nome === 'Coordenação')).toBe(false));
+  it('ensino em revisão só aparece para quem coordena', () => {
+    expect(secoesDoMenu(true).some((s) => s.nome === 'Ensino')).toBe(true);
+    expect(secoesDoMenu(false).some((s) => s.nome === 'Ensino')).toBe(TRILHAS_LIBERADAS.length > 0);
+  });
   it('marca a área aberta', () => {
     const c = secoesDoMenu(true).find((s) => s.icone === 'coordenacao')!;
     expect(filhoAtual(c, '/coordenacao', '?aba=faixas')).toBe('/coordenacao?aba=faixas');

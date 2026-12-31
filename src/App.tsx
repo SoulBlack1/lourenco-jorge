@@ -12,6 +12,7 @@ import { useFocoNaRota } from './lib/foco-rota';
 import { useMovimentoNaRota } from './lib/movimento';
 import { ProvedorSessao, useSessao } from './lib/sessao';
 import { BASE_SIMULACAO, simulacao } from './lib/simulacao';
+import { mostraEnsino } from './ensino/liberado';
 import type { Backend } from './lib/tipos-dados';
 import { ListaEscalas } from './paginas/ListaEscalas';
 import { ListaPacientes } from './paginas/ListaPacientes';
@@ -36,6 +37,7 @@ const TELAS = {
   imprimir: () => import('./paginas/plantao/PaginaImprimirPlantao').then((m) => m.PaginaImprimirPlantao),
   unidade: () => import('./paginas/PaginaUnidade').then((m) => m.PaginaUnidade),
   coordenacao: () => import('./paginas/coordenacao/PaginaCoordenacao').then((m) => m.PaginaCoordenacao),
+  ensino: () => import('./paginas/ensino/PaginaEnsino').then((m) => m.PaginaEnsino),
   roteiro: () => import('./paginas/PaginaRoteiroTeste').then((m) => m.PaginaRoteiroTeste),
 } satisfies Record<string, () => Promise<ComponentType>>;
 
@@ -55,7 +57,7 @@ function useAdiantarTelas(entrou: boolean, coordena: boolean) {
     if (!entrou) return;
     const espera = window.setTimeout(() => {
       for (const [nome, baixar] of Object.entries(TELAS)) {
-        if (nome === 'convite' || nome === 'roteiro' || (nome === 'coordenacao' && !coordena)) continue;
+        if (nome === 'convite' || nome === 'roteiro' || (nome === 'ensino' && !mostraEnsino(coordena)) || (nome === 'coordenacao' && !coordena)) continue;
         void baixar().catch(() => undefined);
       }
     }, 1200);
@@ -140,6 +142,10 @@ const rotas = (backend: Backend) => createRoutesFromElements(
       <Route path="/roteiro-teste" {...sobDemanda('roteiro')} />
       <Route path="/unidade" {...sobDemanda('unidade')} />
       <Route path="/coordenacao" {...sobDemanda('coordenacao')} />
+      <Route path="/ensino" {...sobDemanda('ensino')} />
+      <Route path="/ensino/:trilha" {...sobDemanda('ensino')} />
+      <Route path="/ensino/:trilha/:parte" {...sobDemanda('ensino')} />
+      <Route path="/ensino/:trilha/:parte/:id" {...sobDemanda('ensino')} />
       <Route path="/conta" {...sobDemanda('conta')} />
       <Route path="/pacientes" element={<ListaPacientes />} />
       <Route path="/pacientes/novo" {...sobDemanda('novoPaciente')} />
