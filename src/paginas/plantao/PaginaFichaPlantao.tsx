@@ -6,6 +6,7 @@ import { situacaoPav } from '../../formularios/pav';
 import { PainelAlertas } from '../../componentes/PainelAlertas';
 import { avaliarValor, emVmInvasiva, menorDeIdade, PALAVRA, resumirAlertas, textoFaixa, type Avaliacao, type FaixaUnidade, type Referencia } from '../../formularios/alertas';
 import { EvolucaoPlantao } from '../../componentes/EvolucaoPlantao';
+import { Carregando } from '../../componentes/Carregando';
 import { ErroCarregar } from '../../componentes/ErroCarregar';
 import { diaDeInternacao, formatarData, formatarDataHora } from '../../escalas/evolucao';
 import {
@@ -1004,7 +1005,7 @@ function FichaDoPaciente({ pacienteId, onAviso }: { pacienteId: string; onAviso:
     <>
       <Trilha itens={[{ para: '/plantao', nome: 'Plantão' }, p && { para: `/pacientes/${pacienteId}`, nome: p.prontuario }]} />
       <ErroCarregar erro={plantao.erro} onTentar={plantao.atualizar} />
-      {plantao.carregando && <p className="dica" role="status">Carregando…</p>}
+      {plantao.carregando && <Carregando texto="Carregando…" linhas={5} />}
       {plantao.dados && !p && <p>Paciente não encontrado entre os internados.</p>}
       {plantao.dados && !p && parada && <GuardadaSemInternacao guardada={parada} onDescartar={() => void fila.tirarDaInternacao(parada.internacaoId)} />}
       {p && (

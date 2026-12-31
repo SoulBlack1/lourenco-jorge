@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ErroCarregar } from '../componentes/ErroCarregar';
-import { escalaCombinaComBusca } from '../escalas/apresentacao';
+import { apelidoDaEscala, escalaCombinaComBusca } from '../escalas/apresentacao';
 import { catalogo } from '../escalas/categorias';
 import { buscarEscala } from '../escalas/registro';
 import { formatarData } from '../escalas/evolucao';
 import { useCarregar } from '../lib/sessao';
-import { Selo, Trilha } from '../componentes/ui';
+import { Trilha } from '../componentes/ui';
 
 /** Escolha da escala para lançar uma avaliação do paciente. */
 export function PaginaNovaAvaliacao() {
@@ -70,17 +70,17 @@ export function PaginaNovaAvaliacao() {
           <div className="grupo-cabecalho">
             <h2>{g.categoria.nome}</h2>
           </div>
-          <ul className="grade-escalas">
+          <ul className="lista-escalas">
             {g.escalas.map((e) => {
               const ultima = ultimaPorEscala.get(e.id);
               return (
                 <li key={e.id}>
-                  <Link to={`/pacientes/${pacienteId}/avaliar/${e.id}`} className="cartao-escala">
-                    <span className="cartao-topo">
-                      <span className="sigla">{e.sigla ?? e.nome.split(' ')[0]}</span>
-                      {ultima && <Selo>última {formatarData(new Date(ultima).getTime())}</Selo>}
+                  <Link to={`/pacientes/${pacienteId}/avaliar/${e.id}`} className="linha-escala">
+                    <span className="apelido">{apelidoDaEscala(e)}</span>
+                    <span className="linha-escala-texto">
+                      <span className="cartao-nome">{e.nome}</span>
+                      {ultima && <span className="cartao-meta">Última em {formatarData(new Date(ultima).getTime())}</span>}
                     </span>
-                    <span className="cartao-nome">{e.nome}</span>
                   </Link>
                 </li>
               );
