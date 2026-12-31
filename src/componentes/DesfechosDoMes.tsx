@@ -5,10 +5,19 @@ import { diaDeInternacao, formatarData, textoDias } from '../escalas/evolucao';
 import { DESFECHOS, nomeDoMes, resumirMes, SEM_TIPO, somarMeses, TIPOS_DESFECHO, validarMes, type Desfecho, type InternacaoDoMes } from '../lib/desfechos';
 import { useHoje } from '../lib/hoje';
 import { useCarregar } from '../lib/sessao';
+import { Carregando } from './Carregando';
 import { ErroCarregar } from './ErroCarregar';
 import { SeloDesfecho } from './SeloDesfecho';
 import { Botao, Filtro, Vazio } from './ui';
 import { useItensNovos } from '../lib/movimento';
+
+function Seta({ para }: { para: 'esquerda' | 'direita' }) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d={para === 'esquerda' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
+    </svg>
+  );
+}
 
 const MESES_NA_LISTA = 24;
 type Escolha = Desfecho | 'todos' | 'sem';
@@ -71,17 +80,19 @@ export function ConteudoDesfechos({ lista, mes }: { lista: InternacaoDoMes[]; me
                 const dias = diaDeInternacao(i.entrada, undefined, i.alta);
                 return (
                   <li key={i.id}>
-                    <Link to={`/pacientes/${i.pacienteId}`} className="cartao-paciente sem-leito">
+                    <Link to={`/pacientes/${i.pacienteId}`} className="cartao-paciente linha sem-leito">
                       <span className="cartao-topo">
                         <span className="prontuario">{i.prontuario}</span>
-                        {i.iniciais && <span>{i.iniciais}</span>}
                       </span>
-                      <span className="selo-solto">
+                      <span className="cartao-corpo">
+                      <span className="cartao-quem">
                         <SeloDesfecho alta={i.alta!} desfecho={i.desfecho} comAno={false} />
+                        {i.iniciais && <span className="cartao-meta-linha">{i.iniciais}</span>}
                       </span>
                       <span className="cartao-meta">
                         {i.entrada ? `Entrou em ${formatarData(new Date(`${i.entrada}T12:00`).getTime(), true)}` : 'Data de entrada não informada'}
                         {dias !== null && ` · ${textoDias(dias)}`}
+                      </span>
                       </span>
                     </Link>
                   </li>
@@ -118,7 +129,7 @@ export function DesfechosDoMes() {
       <div className="escolher-mes">
         <h2 id="titulo-mes">Desfechos de {nomeDoMes(mes).toLowerCase()}</h2>
         <div className="acoes-linha">
-          <Botao onClick={() => irPara(somarMeses(mes, -1))}>Mês anterior</Botao>
+          <Botao aria-label="Mês anterior" onClick={() => irPara(somarMeses(mes, -1))}><Seta para="esquerda" /></Botao>
           <label>
             <span className="visualmente-oculto">Escolher o mês</span>
             <select value={mes} onChange={(e) => irPara(e.target.value)}>
@@ -129,13 +140,13 @@ export function DesfechosDoMes() {
               ))}
             </select>
           </label>
-          <Botao onClick={() => irPara(somarMeses(mes, 1))} disabled={mes === atual}>
-            Mês seguinte
+          <Botao aria-label="Mês seguinte" onClick={() => irPara(somarMeses(mes, 1))} disabled={mes === atual}>
+            <Seta para="direita" />
           </Botao>
         </div>
       </div>
       <ErroCarregar erro={dados.erro} onTentar={dados.atualizar} />
-      {dados.dados?.mes === mes ? <ConteudoDesfechos key={mes} lista={dados.dados.lista} mes={mes} /> : !dados.erro && <p className="dica" role="status">Carregando…</p>}
+      {dados.dados?.mes === mes ? <ConteudoDesfechos key={mes} lista={dados.dados.lista} mes={mes} /> : !dados.erro && <Carregando className="esqueleto esqueleto-linhas" linhas={5} />}
     </section>
   );
 }

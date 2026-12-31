@@ -26,7 +26,7 @@ export interface SerieGrafico {
   id: string;
   nome: string;
   /** Posição na paleta categórica fixa (1 a 8). */
-  cor: number;
+  cor: number; // 0: gráfico de uma linha só, na cor do app; 1 a 8: paleta categórica.
   pontos: PontoGrafico[];
   /** Linha em degraus, para resultados que só mudam de estado (ex.: CAM-ICU positiva/negativa). */
   degraus?: boolean;

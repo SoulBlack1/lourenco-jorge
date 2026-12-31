@@ -51,8 +51,10 @@ export function PaginaEscala() {
             {pacote.nome}: {pacote.escalas.indexOf(escala.id) + 1} de {pacote.escalas.length}
           </p>
         )}
-        {escala.sigla && <span className="sigla">{escala.sigla}</span>}
-        <h1>{escala.nome}</h1>
+        <h1>
+          {escala.nome}
+          {escala.sigla && escala.sigla !== escala.nome && <span className="sigla-titulo"> ({escala.sigla})</span>}
+        </h1>
         {escala.nomeOriginal && <p className="nome-original">{escala.nomeOriginal}</p>}
         <p className="descricao-escala">{escala.descricao}</p>
       </header>

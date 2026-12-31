@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { podar } from '../../vite.podar-css';
+import { arquivosQueFaltam, podar } from '../../vite.podar-css';
 
 const so = (css: string, ...usadas: string[]) => podar(css, new Set(usadas));
 
@@ -19,5 +19,36 @@ describe('poda do CSS do Astryx', () => {
     expect(so('@layer astryx-base{@media (hover:hover){.xaaaaaa{color:red}.xbbbbbb{color:blue}}}', 'xbbbbbb')).toBe(
       '@layer astryx-base{@media (hover:hover){.xbbbbbb{color:blue}}}',
     );
+  });
+});
+
+describe('arquivos do pacote', () => {
+  const tela = {
+    type: 'chunk' as const,
+    fileName: 'assets/index-AAAAAAAA.js',
+    code: 'const m=["assets/escala-9c541a1a.css","assets/Ficha-DK0P_t-p.js"]',
+  };
+  const estilo = {
+    type: 'asset' as const,
+    fileName: 'assets/escala-9c541a1a.css',
+    source: '',
+  };
+  const ficha = {
+    type: 'chunk' as const,
+    fileName: 'assets/Ficha-DK0P_t-p.js',
+    code: '',
+  };
+
+  it('aceita quando tudo o que as telas pedem existe', () => {
+    expect(arquivosQueFaltam({ tela, estilo, ficha })).toEqual([]);
+  });
+  it('acusa o estilo que mudou de nome: sem ele a tela não abre no site', () => {
+    expect(
+      arquivosQueFaltam({
+        tela,
+        estilo: { ...estilo, fileName: 'assets/escala-ffffffff.css' },
+        ficha,
+      }),
+    ).toEqual(['assets/escala-9c541a1a.css']);
   });
 });

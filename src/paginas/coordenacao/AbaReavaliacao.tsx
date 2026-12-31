@@ -48,9 +48,12 @@ function LinhaIntervalo({ escala, atual, onSalvo }: { escala: DefinicaoEscala; a
             placeholder="sem prazo"
           />
           horas
-          <Botao type="submit" disabled={!mudou}>
-            Salvar
-          </Botao>
+          {/* Só aparece quando há o que salvar, mas o lugar fica guardado para a linha não pular. */}
+          <span className={mudou ? undefined : 'guarda-lugar'}>
+            <Botao type="submit" disabled={!mudou}>
+              Salvar
+            </Botao>
+          </span>
         </span>
         {mensagem && (
           <span className={mensagem.ok ? 'sucesso' : 'erro'} role="status">

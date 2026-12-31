@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
 import { createBrowserRouter, createRoutesFromElements, Outlet, Route, RouterProvider } from 'react-router-dom';
+import { Carregando } from './componentes/Carregando';
 import { AvisoFila } from './componentes/AvisoFila';
 import { ProvedorVisual } from './componentes/ui';
 import { RotaProtegida } from './componentes/RotaProtegida';
@@ -14,19 +15,53 @@ import { BASE_SIMULACAO, simulacao } from './lib/simulacao';
 import type { Backend } from './lib/tipos-dados';
 import { ListaEscalas } from './paginas/ListaEscalas';
 import { ListaPacientes } from './paginas/ListaPacientes';
-import { PaginaConvite } from './paginas/PaginaConvite';
 import { PaginaEntrar, PaginaRedefinirSenha } from './paginas/PaginaEntrar';
 import { PaginaErro } from './paginas/PaginaErro';
-import { PaginaEscala } from './paginas/PaginaEscala';
-import { PaginaNovaAvaliacao } from './paginas/PaginaNovaAvaliacao';
-import { PaginaNovoPaciente } from './paginas/PaginaNovoPaciente';
-import { PaginaPaciente } from './paginas/PaginaPaciente';
-import { PaginaConta } from './paginas/PaginaConta';
-import { PaginaSbar, PaginaSbarPaciente } from './paginas/PaginaSbar';
-import { PaginaFichaPlantao } from './paginas/plantao/PaginaFichaPlantao';
-import { PaginaImprimirPlantao } from './paginas/plantao/PaginaImprimirPlantao';
 import { PaginaPlantao } from './paginas/plantao/PaginaPlantao';
-import { PaginaUnidade } from './paginas/PaginaUnidade';
+
+/*
+ * Entrada, Plantão, Pacientes e Escalas vêm no primeiro arquivo; o resto baixa em seguida, com o app já na tela.
+ * Assim a primeira abertura é mais leve, e na beira do leito a tela já está no aparelho quando se toca nela.
+ */
+const TELAS = {
+  convite: () => import('./paginas/PaginaConvite').then((m) => m.PaginaConvite),
+  escala: () => import('./paginas/PaginaEscala').then((m) => m.PaginaEscala),
+  novaAvaliacao: () => import('./paginas/PaginaNovaAvaliacao').then((m) => m.PaginaNovaAvaliacao),
+  novoPaciente: () => import('./paginas/PaginaNovoPaciente').then((m) => m.PaginaNovoPaciente),
+  paciente: () => import('./paginas/PaginaPaciente').then((m) => m.PaginaPaciente),
+  conta: () => import('./paginas/PaginaConta').then((m) => m.PaginaConta),
+  sbar: () => import('./paginas/PaginaSbar').then((m) => m.PaginaSbar),
+  sbarPaciente: () => import('./paginas/PaginaSbar').then((m) => m.PaginaSbarPaciente),
+  ficha: () => import('./paginas/plantao/PaginaFichaPlantao').then((m) => m.PaginaFichaPlantao),
+  imprimir: () => import('./paginas/plantao/PaginaImprimirPlantao').then((m) => m.PaginaImprimirPlantao),
+  unidade: () => import('./paginas/PaginaUnidade').then((m) => m.PaginaUnidade),
+  coordenacao: () => import('./paginas/coordenacao/PaginaCoordenacao').then((m) => m.PaginaCoordenacao),
+  roteiro: () => import('./paginas/PaginaRoteiroTeste').then((m) => m.PaginaRoteiroTeste),
+} satisfies Record<string, () => Promise<ComponentType>>;
+
+function TelaChegando() {
+  return (
+    <main id="conteudo">
+      <Carregando />
+    </main>
+  );
+}
+
+const sobDemanda = (tela: keyof typeof TELAS) => ({ lazy: async () => ({ Component: await TELAS[tela]() }), HydrateFallback: TelaChegando });
+
+/** Baixa as outras telas com o aparelho parado. Se a rede falhar, a tela tenta de novo quando for aberta. */
+function useAdiantarTelas(entrou: boolean, coordena: boolean) {
+  useEffect(() => {
+    if (!entrou) return;
+    const espera = window.setTimeout(() => {
+      for (const [nome, baixar] of Object.entries(TELAS)) {
+        if (nome === 'convite' || nome === 'roteiro' || (nome === 'coordenacao' && !coordena)) continue;
+        void baixar().catch(() => undefined);
+      }
+    }, 1200);
+    return () => window.clearTimeout(espera);
+  }, [entrou, coordena]);
+}
 
 const CHAVE_MENU = 'lourenco-jorge:menu';
 const LARGO = '(min-width: 1200px)';
@@ -46,6 +81,7 @@ function Estrutura() {
   const [gaveta, setGaveta] = useState(false);
   const ativo = estado.tipo === 'ativo';
   const coordena = ativo && estado.profissional.papel === 'coordenador';
+  useAdiantarTelas(ativo, coordena);
 
   /** No computador, mostra ou recolhe a coluna; nas telas menores, abre a gaveta. */
   function alternar() {
@@ -92,29 +128,25 @@ function Casca({ backend }: { backend: Backend }) {
 const rotas = (backend: Backend) => createRoutesFromElements(
   <Route element={<Casca backend={backend} />} errorElement={<PaginaErro />}>
     <Route path="/entrar" element={<PaginaEntrar />} />
-    <Route path="/convite" element={<PaginaConvite />} />
+    <Route path="/convite" {...sobDemanda('convite')} />
     <Route path="/redefinir-senha" element={<PaginaRedefinirSenha />} />
     <Route element={<RotaProtegida />}>
       <Route path="/" element={<ListaEscalas />} />
-      <Route path="/escalas/:id" element={<PaginaEscala />} />
-      <Route path="/formularios/sbar" element={<PaginaSbar />} />
+      <Route path="/escalas/:id" {...sobDemanda('escala')} />
+      <Route path="/formularios/sbar" {...sobDemanda('sbar')} />
       <Route path="/plantao" element={<PaginaPlantao />} />
-      <Route path="/plantao/imprimir" element={<PaginaImprimirPlantao />} />
-      <Route path="/plantao/:pacienteId" element={<PaginaFichaPlantao />} />
-      <Route path="/roteiro-teste" lazy={async () => ({ Component: (await import('./paginas/PaginaRoteiroTeste')).PaginaRoteiroTeste })} HydrateFallback={() => null} />
-      <Route path="/unidade" element={<PaginaUnidade />} />
-      <Route
-        path="/coordenacao"
-        lazy={async () => ({ Component: (await import('./paginas/coordenacao/PaginaCoordenacao')).PaginaCoordenacao })}
-        HydrateFallback={() => null}
-      />
-      <Route path="/conta" element={<PaginaConta />} />
+      <Route path="/plantao/imprimir" {...sobDemanda('imprimir')} />
+      <Route path="/plantao/:pacienteId" {...sobDemanda('ficha')} />
+      <Route path="/roteiro-teste" {...sobDemanda('roteiro')} />
+      <Route path="/unidade" {...sobDemanda('unidade')} />
+      <Route path="/coordenacao" {...sobDemanda('coordenacao')} />
+      <Route path="/conta" {...sobDemanda('conta')} />
       <Route path="/pacientes" element={<ListaPacientes />} />
-      <Route path="/pacientes/novo" element={<PaginaNovoPaciente />} />
-      <Route path="/pacientes/:pacienteId" element={<PaginaPaciente />} />
-      <Route path="/pacientes/:pacienteId/sbar" element={<PaginaSbarPaciente />} />
-      <Route path="/pacientes/:pacienteId/nova" element={<PaginaNovaAvaliacao />} />
-      <Route path="/pacientes/:pacienteId/avaliar/:id" element={<PaginaEscala />} />
+      <Route path="/pacientes/novo" {...sobDemanda('novoPaciente')} />
+      <Route path="/pacientes/:pacienteId" {...sobDemanda('paciente')} />
+      <Route path="/pacientes/:pacienteId/sbar" {...sobDemanda('sbarPaciente')} />
+      <Route path="/pacientes/:pacienteId/nova" {...sobDemanda('novaAvaliacao')} />
+      <Route path="/pacientes/:pacienteId/avaliar/:id" {...sobDemanda('escala')} />
     </Route>
   </Route>,
 );
