@@ -160,7 +160,7 @@ export function validarFaixa(n: NovaFaixa): NovaFaixa {
 
 /** Variáveis da ficha sem faixa única, com o motivo. */
 export const SEM_FAIXA = [
-  { rotulo: 'VT', motivo: 'depende do peso predito (6 a 8 mL/kg; na SDRA, 4 a 8), e a ficha não tem altura.' },
+  { rotulo: 'VC', motivo: 'depende do peso predito (6 a 8 mL/kg; na SDRA, 4 a 8), e a ficha não tem altura.' },
   { rotulo: 'PEEP, PS/PC, FiO₂, fluxo, T ins e VM', motivo: 'são ajustes: o valor certo depende do paciente e do modo.' },
   { rotulo: 'Cest', motivo: 'depende do tamanho do pulmão; acompanhe a tendência nos gráficos.' },
 ];
